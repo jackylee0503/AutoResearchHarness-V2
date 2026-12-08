@@ -9,6 +9,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from harness.dag.lean_check import FakeLeanChecker, LeanFileChecker
 from harness.gate_client import GateClient
 from harness.memory.events import EventStore
 from harness.memory.ssd import ssd_state_hash
@@ -37,8 +38,12 @@ def cmd_run(args: argparse.Namespace) -> int:
         k=args.k,
         max_cycles=args.max_cycles,
         max_lean_attempts=args.max_lean_attempts,
+        max_gap_loops=args.max_gap_loops,
+        max_split_depth=args.max_split_depth,
+        max_nodes=args.max_nodes,
     )
-    runner = Runner(cfg, load_router(Path(args.pools)), GateClient(shlex.split(args.gate_cmd)))
+    checker = FakeLeanChecker() if args.lean_check == "fake" else LeanFileChecker(cfg.lean_proj)
+    runner = Runner(cfg, load_router(Path(args.pools)), GateClient(shlex.split(args.gate_cmd)), checker)
     outcomes = runner.run()
     print(json.dumps({pid: o.value for pid, o in outcomes.items()}, indent=2))
     return 0
@@ -68,6 +73,11 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--k", type=int, default=5)
     run.add_argument("--max-cycles", type=int, default=50)
     run.add_argument("--max-lean-attempts", type=int)
+    run.add_argument("--max-gap-loops", type=int)
+    run.add_argument("--max-split-depth", type=int)
+    run.add_argument("--max-nodes", type=int)
+    run.add_argument("--lean-check", choices=["lean", "fake"], default="lean",
+                     help="assembly checks with the real Lean toolchain (default) or a text stand-in")
     run.set_defaults(func=cmd_run)
 
     replay = sub.add_parser("replay", help="verify the hash chain and rebuild SSD from events")

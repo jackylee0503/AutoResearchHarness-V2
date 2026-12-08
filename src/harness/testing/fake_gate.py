@@ -33,7 +33,9 @@ def judge(stmt: str, attempt_text: str | None) -> tuple[str, list[str], list[str
         return "VIOLATION", [], ["custom axiom declared"]
     if re.search(r"\b(sorry|admit)\b", attempt_text):
         return "FAIL", ["declaration uses 'sorry'"], []
-    header = _normalize(stmt.split(":=", 1)[0])
+    decls = list(re.finditer(r"^(?:theorem|lemma)\s", stmt, re.MULTILINE))
+    target = stmt[decls[-1].start():] if decls else stmt
+    header = _normalize(target.split(":=", 1)[0])
     if header not in _normalize(attempt_text):
         return "FAIL", [f"statement mismatch: expected `{header}`"], []
     return "PASS", [], []

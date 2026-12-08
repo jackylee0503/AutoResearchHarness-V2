@@ -1,0 +1,122 @@
+"""④ Sprint, gate calls and upward assembly (design §3.1, §4).
+
+A leaf's proof comes from the Lean agent; a split node's proof is assembled by the runner from
+its children's proofs and its skeleton. Both are judged by the gate, nothing else.
+"""
+
+from __future__ import annotations
+
+from dataclasses import replace
+
+from harness.core.schemas import EventKind, FailureKind, NodeStatus, ViolationKind
+from harness.dag.assembly import AssemblyError, assemble_parent_proof, full_stmt
+from harness.dag.workspace import (
+    Snapshot,
+    out_of_scope_writes,
+    prepare_attempt,
+    rollback,
+    snapshot,
+)
+from harness.gate_client import GateResult
+from harness.memory.layers import build_register_packet
+from harness.memory.ssd import SSDState
+from harness.roles import AgentCallError, run_prover
+from harness.runner_base import RunnerBase
+
+
+class ProvingSteps(RunnerBase):
+    def _sprint(self, cycle: int, pid: str, nid: str, state: SSDState) -> SSDState:
+        bp = state.blueprints[pid]
+        node = bp.nodes[nid]
+        cache = self.cache.get(pid, nid, expected_lean_stmt_sha=node.lean_stmt_sha)
+        if cache is None:
+            raise RuntimeError(f"{nid} is LEAF_READY without a valid PASS cache entry")
+        stmt = full_stmt(bp, nid)
+        write_path = prepare_attempt(self.cfg.lean_proj, nid)
+        register = build_register_packet(node=replace(node, lean_stmt=stmt), cache=cache,
+                                         last_errors=self._last_gate_errors(nid), write_path=write_path)
+        before = snapshot(self.cfg.lean_proj)
+        try:
+            run_prover(self.caller.bind(cycle=cycle, pid=pid, node=nid), register)
+        except AgentCallError:
+            pass  # the file may still hold a usable attempt; scope check and gate decide
+        call_id = self.caller.last_call_id
+
+        offending = out_of_scope_writes(before, write_path)
+        if offending:
+            rollback(before, offending)
+            self._violation(call_id, "lean", ViolationKind.WRITE_OUTSIDE, f"wrote outside {write_path}: {offending}")
+            _, state = self.events.append(cycle=cycle, pid=pid, node=nid, event=EventKind.GATE, detail={
+                "result": GateResult.VIOLATION.value, "source": "workspace",
+                "errors": [f"write outside allowed file: {p}" for p in offending]})
+        else:
+            state = self._gate(cycle, pid, nid, write_path, stmt, state, before=before, call_id=call_id)
+
+        node = state.blueprints[pid].nodes[nid]
+        cap = self.cfg.max_lean_attempts
+        if node.status != NodeStatus.PROVED and cap is not None and node.attempts >= cap:
+            return self._blocked(cycle, pid, nid, f"{node.attempts} gate attempts without PASS", "", state)
+        return self._close_upward(cycle, pid, nid, state)
+
+    def _gate(self, cycle: int, pid: str, nid: str, write_path: str, stmt: str, state: SSDState, *,
+              before: Snapshot | None, call_id: str | None) -> SSDState:
+        node = state.blueprints[pid].nodes[nid]
+        stmt_file = self.cfg.run_dir / "dram" / "expected_stmt.lean"
+        stmt_file.parent.mkdir(parents=True, exist_ok=True)
+        stmt_file.write_text(stmt, encoding="utf-8")
+        v = self.gate.verify_leaf(lean_proj=self.cfg.lean_proj, run_dir=self.cfg.run_dir, pid=pid,
+                                  node=nid, stmt_file=stmt_file, attempt=write_path)
+        log_path, _ = self.archive.write_gate_log(nid, node.attempts + 1, v.raw_log)
+        if v.result == GateResult.VIOLATION:
+            if before is not None:
+                rollback(before, [write_path])
+            kind = ViolationKind.SORRY_SMUGGLE if "sorry" in str(v.violations) else ViolationKind.AXIOM
+            self._violation(call_id, "lean" if call_id else "runner.assembly", kind,
+                            "; ".join(v.violations) or "gate violation")
+        if v.result == GateResult.PASS:
+            result = self._result_path(pid, nid)
+            result.parent.mkdir(parents=True, exist_ok=True)
+            result.write_bytes((self.cfg.lean_proj / write_path).read_bytes())
+        _, state = self.events.append(cycle=cycle, pid=pid, node=nid, event=EventKind.GATE, detail={
+            "result": v.result.value, "source": "gate" if before is not None else "assembly",
+            "checks": v.checks, "errors": v.errors, "violations": v.violations,
+            "gate_sha": v.gate_sha, "lean_version": v.lean_version, "log": log_path})
+        if v.result != GateResult.PASS and before is None:
+            state = self._fail(cycle, pid, nid, FailureKind.GATE_FAIL,
+                               "assembled parent proof rejected by gate", log_path, state)
+        return state
+
+    def _close_upward(self, cycle: int, pid: str, nid: str, state: SSDState) -> SSDState:
+        """While a PROVED node completes its parent's split, assemble the parent and gate it."""
+        while True:
+            bp = state.blueprints[pid]
+            node = bp.nodes[nid]
+            if node.status != NodeStatus.PROVED or node.parent is None:
+                return state
+            parent = bp.nodes[node.parent]
+            if parent.status != NodeStatus.SPLIT or not all(
+                    bp.nodes[c].status == NodeStatus.PROVED for c in parent.children):
+                return state
+            proofs = {c: self._result_path(pid, c).read_text(encoding="utf-8") for c in parent.children}
+            try:
+                source = assemble_parent_proof(bp, parent.id, proofs)
+            except AssemblyError as exc:
+                _, state = self.events.append(cycle=cycle, pid=pid, node=parent.id, event=EventKind.GATE,
+                                              detail={"result": GateResult.FAIL.value, "source": "assembly",
+                                                      "errors": [str(exc)]})
+                return self._fail(cycle, pid, parent.id, FailureKind.GATE_FAIL, str(exc), "", state)
+            write_path = prepare_attempt(self.cfg.lean_proj, parent.id)
+            (self.cfg.lean_proj / write_path).write_text(source, encoding="utf-8")
+            state = self._gate(cycle, pid, parent.id, write_path, full_stmt(bp, parent.id), state,
+                               before=None, call_id=None)
+            nid = parent.id
+
+    def _resume_pending_upward(self, cycle: int, state: SSDState) -> SSDState:
+        """After a crash between a child's PASS and its parent's assembly, finish the assembly."""
+        for pid in self._open_pids(state):
+            bp = state.blueprints[pid]
+            for node in bp.nodes.values():
+                if (node.status == NodeStatus.SPLIT and node.attempts == 0 and node.children
+                        and all(bp.nodes[c].status == NodeStatus.PROVED for c in node.children)):
+                    state = self._close_upward(cycle, pid, node.children[0], state)
+        return state

@@ -51,29 +51,33 @@ def ssd_state_hash(state: SSDState) -> str:
     return canonical_sha256(state.to_canonical_dict())
 
 
-def _propagate_proved_upward(bp: Blueprint, proved_node_id: str) -> Blueprint:
-    """If all children of a parent are PROVED, keep marking parents PROVED up to root (§3.1)."""
-    nodes = dict(bp.nodes)
-    cur_id: str | None = proved_node_id
-    outcome = bp.outcome
+def _with_root_outcome(bp: Blueprint, node: BlueprintNode) -> Blueprint:
+    """A PROVED root closes the problem. Parents are never marked PROVED here: the runner
+    assembles the parent proof from its children and the gate must pass it (§3.1)."""
+    if node.parent is not None or node.status != NodeStatus.PROVED:
+        return bp
+    if node.root_kind == RootKind.TARGET or node.id == bp.target_root_id:
+        return replace(bp, outcome=ProblemOutcome.SOLVED)
+    if node.root_kind == RootKind.NEGATION or node.id == bp.negation_root_id:
+        return replace(bp, outcome=ProblemOutcome.DISPROVED)
+    return bp
 
-    while cur_id is not None:
-        cur = nodes[cur_id]
-        if cur.parent is None:
-            if cur.status == NodeStatus.PROVED:
-                if cur.root_kind == RootKind.TARGET or cur.id == bp.target_root_id:
-                    outcome = ProblemOutcome.SOLVED
-                elif cur.root_kind == RootKind.NEGATION or cur.id == bp.negation_root_id:
-                    outcome = ProblemOutcome.DISPROVED
-            break
-        parent = nodes[cur.parent]
-        if parent.children and all(nodes[cid].status == NodeStatus.PROVED for cid in parent.children):
-            nodes[parent.id] = replace(parent, status=NodeStatus.PROVED)
-            cur_id = parent.id
-        else:
-            break
 
-    return replace(bp, nodes=nodes, outcome=outcome)
+def _kill_split(nodes: dict[str, BlueprintNode], parent_id: str) -> None:
+    """Drop a parent's split: its whole subtree dies (PROVED nodes keep their status but are
+    detached) and the parent reopens with no children and no skeleton."""
+    stack = list(nodes[parent_id].children)
+    while stack:
+        nid = stack.pop()
+        if nid not in nodes:
+            continue
+        node = nodes[nid]
+        if node.status not in (NodeStatus.PROVED, NodeStatus.BLOCKED, NodeStatus.DEAD):
+            nodes[nid] = replace(node, status=NodeStatus.DEAD)
+        stack.extend(node.children)
+    nodes[parent_id] = replace(
+        nodes[parent_id], status=NodeStatus.OPEN, children=[], skeleton=None, split_check=None
+    )
 
 
 def apply_event(state: SSDState, event: EventRecord) -> SSDState:
@@ -131,11 +135,15 @@ def apply_event(state: SSDState, event: EventRecord) -> SSDState:
                     )
                 nodes[child.id] = child
                 child_ids.append(child.id)
+            skeleton = detail.get("skeleton")
+            if not isinstance(skeleton, str) or not skeleton.strip():
+                raise SchemaViolationError("SPLIT_CHECK PASS requires the parent skeleton", "skeleton")
             nodes[parent.id] = replace(
                 parent,
                 status=NodeStatus.SPLIT,
                 children=child_ids,
                 split_check="PASS",
+                skeleton=skeleton,
             )
             blueprints[pid] = replace(bp, nodes=nodes)
 
@@ -157,11 +165,7 @@ def apply_event(state: SSDState, event: EventRecord) -> SSDState:
         elif verdict == PaperVerdict.FALSE:
             nodes[node.id] = replace(updated, status=NodeStatus.DEAD)
             if node.parent is not None and node.parent in nodes:
-                parent = nodes[node.parent]
-                for sib_id in parent.children:
-                    if sib_id in nodes and nodes[sib_id].status != NodeStatus.PROVED:
-                        nodes[sib_id] = replace(nodes[sib_id], status=NodeStatus.DEAD)
-                nodes[parent.id] = replace(parent, status=NodeStatus.OPEN, children=[])
+                _kill_split(nodes, node.parent)
         blueprints[pid] = replace(bp, nodes=nodes)
 
     elif event.event == EventKind.GATE:
@@ -172,8 +176,7 @@ def apply_event(state: SSDState, event: EventRecord) -> SSDState:
         result = detail.get("result")
         if result == "PASS":
             nodes[node.id] = replace(node, status=NodeStatus.PROVED, attempts=node.attempts + 1)
-            new_bp = replace(bp, nodes=nodes)
-            blueprints[pid] = _propagate_proved_upward(new_bp, node.id)
+            blueprints[pid] = _with_root_outcome(replace(bp, nodes=nodes), nodes[node.id])
         else:
             nodes[node.id] = replace(node, attempts=node.attempts + 1)
             blueprints[pid] = replace(bp, nodes=nodes)
@@ -187,11 +190,7 @@ def apply_event(state: SSDState, event: EventRecord) -> SSDState:
             node = nodes[event.node]
             nodes[node.id] = replace(node, status=new_status)
             if new_status == NodeStatus.BLOCKED and node.parent is not None and node.parent in nodes:
-                parent = nodes[node.parent]
-                for sib_id in parent.children:
-                    if sib_id != node.id and sib_id in nodes and nodes[sib_id].status != NodeStatus.PROVED:
-                        nodes[sib_id] = replace(nodes[sib_id], status=NodeStatus.DEAD)
-                nodes[parent.id] = replace(parent, status=NodeStatus.OPEN, children=[])
+                _kill_split(nodes, node.parent)
             blueprints[pid] = replace(bp, nodes=nodes)
         if "outcome" in detail and detail["outcome"] is not None:
             blueprints[pid] = replace(blueprints[pid], outcome=ProblemOutcome(detail["outcome"]))

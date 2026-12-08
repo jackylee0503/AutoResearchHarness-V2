@@ -216,6 +216,7 @@ class BlueprintNode:
     attempts: int
     created_cycle: int
     root_kind: RootKind | None = None
+    skeleton: str | None = None  # parent proof using children as lemmas (set by a passed split)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -232,6 +233,7 @@ class BlueprintNode:
             "attempts": self.attempts,
             "created_cycle": self.created_cycle,
             "root_kind": self.root_kind.value if self.root_kind is not None else None,
+            "skeleton": self.skeleton,
         }
 
     @classmethod
@@ -253,7 +255,7 @@ class BlueprintNode:
                 "attempts",
                 "created_cycle",
             },
-            {"root_kind"},
+            {"root_kind", "skeleton"},
             ctx="BlueprintNode",
         )
         rk_raw = d.get("root_kind")
@@ -272,6 +274,7 @@ class BlueprintNode:
             attempts=_require_int(d["attempts"], "attempts", minimum=0),
             created_cycle=_require_int(d["created_cycle"], "created_cycle", minimum=0),
             root_kind=rk,
+            skeleton=_optional_str(d.get("skeleton"), "skeleton", non_empty=True),
         )
 
 

@@ -10,8 +10,11 @@ import shutil
 import sys
 from pathlib import Path
 
+import pytest
+
 import harness.testing.fake_gate as fake_gate_module
 from harness.core.schemas import CallExit, ProblemOutcome, RoleKind, ViolationKind
+from harness.dag.lean_check import FakeLeanChecker
 from harness.gate_client import GateClient
 from harness.memory.archive import ArchiveStore
 from harness.memory.events import EventStore
@@ -28,10 +31,16 @@ def base_script() -> dict:
     return json.loads((FIXTURES / "script_solved.json").read_text(encoding="utf-8"))
 
 
-def make_runner(tmp: Path, script: dict, **cfg_overrides) -> Runner:
+def make_runner(tmp: Path, script: dict, *, checker=None, problems: dict | None = None,
+                **cfg_overrides) -> Runner:
     run_dir = tmp / "runs" / "r01"
     if not (run_dir / "problems").exists():
-        shutil.copytree(FIXTURES / "problems", run_dir / "problems")
+        if problems is None:
+            shutil.copytree(FIXTURES / "problems", run_dir / "problems")
+        else:
+            for rel, content in problems.items():
+                (run_dir / "problems" / rel).parent.mkdir(parents=True, exist_ok=True)
+                (run_dir / "problems" / rel).write_text(content, encoding="utf-8")
     lean_proj = tmp / "lean_proj"
     (lean_proj / "Library").mkdir(parents=True, exist_ok=True)
     (lean_proj / "Library" / "Locked.lean").write_text("-- locked library\n", encoding="utf-8")
@@ -45,7 +54,7 @@ def make_runner(tmp: Path, script: dict, **cfg_overrides) -> Runner:
     cfg = RunnerConfig(run_id="r01", run_dir=run_dir, lean_proj=lean_proj, prompts_dir=PROMPTS,
                        harness_sha="test", **cfg_overrides)
     gate = GateClient([sys.executable, fake_gate_module.__file__])
-    return Runner(cfg, load_router(tmp / "pools.json"), gate)
+    return Runner(cfg, load_router(tmp / "pools.json"), gate, checker or FakeLeanChecker())
 
 
 def roles_called(run_dir: Path) -> list[str]:
@@ -159,3 +168,99 @@ def test_informal_false_on_root_keeps_root_open(tmp_path: Path) -> None:
     assert [f.kind.value for f in state.failures["P1"]] == ["FALSE"]
     second_sketch = [c for c in ArchiveStore(run_dir).read_call_logs() if c.role == RoleKind.PAPER_SKETCH_A][1]
     assert "claimed counterexample" in (run_dir / second_sketch.instruction.prompt_path).read_text()
+
+
+SPLIT_PREAMBLE = "-- problem P1\nopen Nat\n\n"
+SPLIT_TARGET = SPLIT_PREAMBLE + "theorem target (p q r : Prop) (hpq : p → q) (hqr : q → r) : p → r := sorry\n"
+
+
+def split_script() -> dict:
+    def paper(n: int) -> dict:
+        return {"paper.sketchA": ["sketch A"] * n, "paper.sketchB": ["sketch B"] * n,
+                "paper.attackA": ["attack A"] * n, "paper.attackB": ["attack B"] * n}
+
+    def passed(ref: str) -> dict:
+        return {"stdout": {"verdict": "PASS", "outline": [f"apply {ref}"], "gaps": [], "refs": []}}
+
+    return {
+        "scheduler": [
+            {"stdout": {"action": "PAPER", "pid": "P1", "node": "P1.root"}},
+            {"stdout": {"action": "SPLIT", "pid": "P1", "node": "P1.root",
+                        "parent_proof_skeleton": "fun hp => step2 q r hqr (step1 p q hpq hp)",
+                        "children": [
+                            {"informal": "first hop",
+                             "lean_stmt": "theorem step1 (p q : Prop) (h : p → q) : p → q := sorry"},
+                            {"informal": "second hop",
+                             "lean_stmt": "theorem step2 (q r : Prop) (h : q → r) : q → r := sorry"}]}},
+            {"stdout": {"action": "PAPER", "pid": "P1", "node": "P1.n1"}},
+            {"stdout": {"action": "PAPER", "pid": "P1", "node": "P1.n2"}},
+        ],
+        **paper(3),
+        "redteam": [
+            {"stdout": {"verdict": "GAP", "outline": [], "gaps": ["go through q"], "refs": []}},
+            passed("h"), passed("h"),
+        ],
+        "lean": [
+            {"writes": {"Work/P1.n1/Attempt.lean":
+                        SPLIT_PREAMBLE + "theorem step1 (p q : Prop) (h : p → q) : p → q := h\n"}},
+            {"writes": {"Work/P1.n2/Attempt.lean":
+                        SPLIT_PREAMBLE + "theorem step2 (q r : Prop) (h : q → r) : q → r := h\n"}},
+        ],
+    }
+
+
+def _run_split_scenario(tmp_path: Path, checker=None) -> Runner:
+    runner = make_runner(tmp_path, split_script(), checker=checker,
+                         problems={"P1/Target.lean": SPLIT_TARGET, "P1/informal.md": "p→q→r chains"})
+    assert runner.run() == {"P1": ProblemOutcome.SOLVED}
+    return runner
+
+
+def test_split_then_prove_children_then_assemble_root(tmp_path: Path) -> None:
+    runner = _run_split_scenario(tmp_path)
+    run_dir = runner.cfg.run_dir
+    records, state = EventStore(run_dir).replay(verify_disk_ssd=True)
+    events = [(r.cycle, r.node, r.event.value, r.detail.get("result") or r.detail.get("verdict")) for r in records]
+    assert (2, "P1.root", "split_check", "PASS") in events
+    assert events[-1] == (4, "P1.root", "gate", "PASS")  # root proved by assembly, same cycle as last leaf
+    nodes = state.blueprints["P1"].nodes
+    assert {n: nodes[n].status.value for n in ("P1.root", "P1.n1", "P1.n2")} == dict.fromkeys(
+        ("P1.root", "P1.n1", "P1.n2"), "PROVED")
+    root_proof = (run_dir / "ssd" / "results" / "P1" / "P1.root.lean").read_text()
+    assert root_proof.count("open Nat") == 1 and "theorem step1" in root_proof and "sorry" not in root_proof
+
+    lean_prompt = (run_dir / ArchiveStore(run_dir).read_call_logs()[-1].instruction.prompt_path).read_text()
+    assert "open Nat" in lean_prompt  # child Register carries the problem preamble
+    assert ArchiveStore(run_dir).read_violations() == []
+
+
+@pytest.mark.skipif(shutil.which("lean") is None, reason="Lean toolchain not installed")
+def test_split_scenario_with_real_lean_assembly_check(tmp_path: Path) -> None:
+    from harness.dag.lean_check import LeanFileChecker
+
+    _run_split_scenario(tmp_path, checker=LeanFileChecker(tmp_path / "lean_proj"))
+
+
+def test_rejected_split_is_recorded_and_blocks_after_cap(tmp_path: Path) -> None:
+    script = split_script()
+    bad_split = json.loads(json.dumps(script["scheduler"][1]))
+    bad_split["stdout"]["parent_proof_skeleton"] = "FAKE_ERROR"
+    script["scheduler"] = [script["scheduler"][0], bad_split, bad_split]
+    runner = make_runner(tmp_path, script, max_gap_loops=2,
+                         problems={"P1/Target.lean": SPLIT_TARGET})
+    assert runner.run() == {"P1": ProblemOutcome.FAILED}
+
+    _, state = EventStore(runner.cfg.run_dir).replay(verify_disk_ssd=True)
+    assert [f.kind.value for f in state.failures["P1"]] == ["SPLIT_REJECTED", "SPLIT_REJECTED", "BLOCKED"]
+    assert "assembly check failed" in state.failures["P1"][0].reason
+    assert state.blueprints["P1"].nodes["P1.root"].status.value == "BLOCKED"
+
+
+def test_tampered_target_aborts_on_resume(tmp_path: Path) -> None:
+    from harness.runner import TreeInvariantError
+
+    runner = make_runner(tmp_path, base_script())
+    runner._init_problems()  # run started, then someone edits the locked target
+    (runner.cfg.run_dir / "problems" / "P1" / "Target.lean").write_text("theorem target : True := sorry\n")
+    with pytest.raises(TreeInvariantError, match="locked"):
+        make_runner(tmp_path, base_script()).run()

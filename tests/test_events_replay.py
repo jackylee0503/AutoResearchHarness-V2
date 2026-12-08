@@ -79,6 +79,7 @@ def test_full_lifecycle_replay_and_upward_propagation(tmp_path: Path) -> None:
         event=EventKind.SPLIT_CHECK,
         detail={
             "result": "PASS",
+            "skeleton": "fun h => l2 (l1 h)",
             "children": [
                 _make_node("P1.n1", "lemma l1 : A -> B := sorry", parent="P1.root", depth=1, created_cycle=2),
                 _make_node("P1.n2", "lemma l2 : B -> C := sorry", parent="P1.root", depth=1, created_cycle=2),
@@ -100,6 +101,12 @@ def test_full_lifecycle_replay_and_upward_propagation(tmp_path: Path) -> None:
     _, final_state = store.append(cycle=5, pid="P1", node="P1.n2", event=EventKind.GATE, detail={"result": "PASS"})
 
     assert final_state.blueprints["P1"].nodes["P1.n2"].status == NodeStatus.PROVED
+    # Children proved does not prove the parent: the assembled parent must pass the gate (§3.1).
+    assert final_state.blueprints["P1"].nodes["P1.root"].status == NodeStatus.SPLIT
+    assert final_state.blueprints["P1"].outcome == ProblemOutcome.IN_PROGRESS
+
+    _, final_state = store.append(cycle=5, pid="P1", node="P1.root", event=EventKind.GATE,
+                                  detail={"result": "PASS", "source": "assembly"})
     assert final_state.blueprints["P1"].nodes["P1.root"].status == NodeStatus.PROVED
     assert final_state.blueprints["P1"].outcome == ProblemOutcome.SOLVED
 
@@ -111,7 +118,7 @@ def test_full_lifecycle_replay_and_upward_propagation(tmp_path: Path) -> None:
 
     # Full replay with disk verification must match final_state hash exactly
     recs_all, replayed = store.replay(verify_disk_ssd=True)
-    assert len(recs_all) == 8
+    assert len(recs_all) == 9
     assert ssd_state_hash(replayed) == ssd_state_hash(final_state)
 
 
@@ -148,6 +155,7 @@ def test_false_child_kills_split_and_reopens_parent(tmp_path: Path) -> None:
         event=EventKind.SPLIT_CHECK,
         detail={
             "result": "PASS",
+            "skeleton": "fun h => l2 (l1 h)",
             "children": [
                 _make_node("P1.n1", "lemma l1 : A -> B := sorry", parent="P1.root", depth=1, created_cycle=1),
                 _make_node("P1.n2", "lemma l2 : B -> C := sorry", parent="P1.root", depth=1, created_cycle=1),
@@ -187,6 +195,7 @@ def test_empty_split_forbidden_in_projection(tmp_path: Path) -> None:
             event=EventKind.SPLIT_CHECK,
             detail={
                 "result": "PASS",
+                "skeleton": "fun h => l2 (l1 h)",
                 "children": [
                     _make_node("P1.n1", same_stmt, parent="P1.root", depth=1, created_cycle=1),
                 ],
