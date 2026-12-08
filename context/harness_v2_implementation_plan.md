@@ -299,9 +299,9 @@ Mac mini에서 Phase 5~6 들어가기 전 아래 값만 고정하면 된다.
 
 | 항목 | 현재 상태 | 결정 메모 |
 |---|---|---|
-| 문제 4개 `Target/Negation/NonVacuity` 사람 잠금 | 권장: 예 | Phase 6 전 확정 |
-| 자동 push 대상 (private repo / branch) | 미정 | `experiment-workspace` 전용 private repo 권장 |
-| 통제군 포함 여부 | 권장: 포함 | Phase 5 드라이런에 선행 사용 |
-| §8 정지조건 (노드 시도 상한, GAP 루프 상한, 깊이 N, 노드 수 M, 무진전 사이클, 전체 예산/시간) | TBD | Phase 5 통제군 결과 보고 확정 |
-| CLI 토큰 JSON 보고 여부 (`codex` / `agy` / `claude`) | 미확인 | Phase 0에서 실측 |
-| `comparator` / `--paranoid` 정확한 플래그 & Lean 버전 | 미확인 | Phase 0에서 실측 |
+| 문제 4개 `Target/Negation/NonVacuity` 사람 잠금 | **확정: 예** | 사람이 run 전 잠금 (`gate lock`) |
+| 자동 push 대상 (private repo / branch) | **확정: private** | `experiment-workspace` 전용 private repo에 자동 push |
+| 통제군 포함 여부 | 검토 중 (권장: 포함) | 이미 풀린 작은 Lean 정리 1~2개로 하네스 정상 동작 검증 + `k` 튜닝용 |
+| §8 정지조건 (노드 시도 상한, GAP 루프 상한, 깊이 N, 노드 수 M, 무진전 사이클, 전체 예산/시간) | **추후 확정 (TBD)** | 코드에는 `stop_conditions.example.json`으로 분리해 두고 실행 전 확정 |
+| CLI 토큰 JSON 보고 여부 (`codex` / `agy` / `claude`) | Mac mini에서 확인 | Mac mini 새 세션 Phase 0에서 실측 |
+| `comparator` / `--paranoid` 정확한 플래그 & Lean 버전 | Mac mini에서 확인 | Mac mini 새 세션 Phase 0에서 실측 |

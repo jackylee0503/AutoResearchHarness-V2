@@ -1,2 +1,9 @@
 # Local reference clone of private v1 harness (do not push to public V2 repo)
 previous_research_harness/autoresearch-harness/
+
+# Python build / test artifacts
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+

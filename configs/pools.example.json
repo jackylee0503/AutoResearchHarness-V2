@@ -1,0 +1,30 @@
+{
+  "_note": "Example pool configuration for Harness v2.0. Populate exact CLI commands/flags after Phase 0 on Mac mini.",
+  "pools": {
+    "codex": {
+      "adapter": "codex",
+      "model": "TBD",
+      "model_params": {}
+    },
+    "gemini": {
+      "adapter": "gemini",
+      "model": "TBD",
+      "model_params": {}
+    },
+    "antigravity": {
+      "adapter": "gemini",
+      "model": "TBD",
+      "model_params": {}
+    },
+    "claude": {
+      "adapter": "claude",
+      "model": "TBD",
+      "model_params": {}
+    }
+  },
+  "cross_validation": {
+    "paper_sketch_distinct_pools": true,
+    "paper_redteam_exclude_sketch_pools": true,
+    "lean_exclude_scheduler_pool": true
+  }
+}
