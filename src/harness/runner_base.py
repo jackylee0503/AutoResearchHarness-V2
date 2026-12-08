@@ -28,6 +28,7 @@ from harness.memory.layers import CacheStore, DRAMStore
 from harness.memory.ssd import SSDState
 from harness.pools.router import Router
 from harness.stop import RUN, evaluate
+from harness.workspace_git import RunCommitter
 
 FRONTIER = (NodeStatus.OPEN, NodeStatus.LEAF_READY)
 
@@ -49,12 +50,21 @@ class RunnerConfig:
 
 
 class RunnerBase:
-    def __init__(self, cfg: RunnerConfig, router: Router, gate: GateClient, checker: LeanChecker) -> None:
+    def __init__(
+        self,
+        cfg: RunnerConfig,
+        router: Router,
+        gate: GateClient,
+        checker: LeanChecker,
+        *,
+        committer: RunCommitter | None = None,
+    ) -> None:
         if cfg.lean_proj.resolve().is_relative_to(cfg.run_dir.resolve()):
             raise ValueError("lean_proj must live outside run_dir (the Lean agent's cwd is lean_proj)")
         self.cfg = cfg
         self.gate = gate
         self.checker = checker
+        self.committer = committer
         self.events = EventStore(cfg.run_dir)
         self.archive = ArchiveStore(cfg.run_dir)
         self.cache = CacheStore(cfg.run_dir)

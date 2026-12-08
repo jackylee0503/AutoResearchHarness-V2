@@ -75,11 +75,52 @@ def parse_verdict(returncode: int | None, stdout: str, stderr: str) -> GateVerdi
 
 
 class GateClient:
-    def __init__(self, argv_prefix: list[str], *, timeout_s: float = 1800.0) -> None:
+    def __init__(
+        self,
+        argv_prefix: list[str],
+        *,
+        timeout_s: float = 1800.0,
+        gate_repo: Path | None = None,
+        expected_sha: str | None = None,
+    ) -> None:
         if not argv_prefix:
             raise ValueError("gate command must not be empty")
         self.argv_prefix = list(argv_prefix)
         self.timeout_s = timeout_s
+        self.gate_repo = gate_repo
+        self.expected_sha = expected_sha
+
+    def _check_gate_repo(self, phase: str) -> None:
+        if self.gate_repo is None:
+            return
+        if not self.gate_repo.is_dir():
+            raise GateInfraError(f"gate repo missing ({phase}): {self.gate_repo}")
+        if not self.expected_sha:
+            raise GateInfraError(f"expected_sha must be set when gate_repo is configured ({phase})")
+        head = run_process(["git", "-C", str(self.gate_repo), "rev-parse", "HEAD"], timeout_s=30.0)
+        if head.returncode != 0:
+            raise GateInfraError(f"failed to read gate repo HEAD ({phase}): {head.stderr.strip()}")
+        actual_sha = head.stdout.strip()
+        if actual_sha != self.expected_sha:
+            raise GateInfraError(
+                f"gate repo HEAD {actual_sha!r} != expected {self.expected_sha!r} ({phase})"
+            )
+        status = run_process(["git", "-C", str(self.gate_repo), "status", "--porcelain"], timeout_s=30.0)
+        if status.returncode != 0:
+            raise GateInfraError(f"failed to check gate repo status ({phase}): {status.stderr.strip()}")
+        if status.stdout.strip():
+            raise GateInfraError(f"gate repo is dirty ({phase}): {status.stdout.strip()[:200]}")
+
+    def _invoke(self, argv: list[str]) -> GateVerdict:
+        self._check_gate_repo("before call")
+        res = run_process(argv, timeout_s=self.timeout_s)
+        self._check_gate_repo("after call")
+        verdict = parse_verdict(res.returncode, res.stdout, res.stderr)
+        if self.expected_sha is not None and verdict.gate_sha != self.expected_sha:
+            raise GateInfraError(
+                f"verdict gate_sha {verdict.gate_sha!r} != expected {self.expected_sha!r}"
+            )
+        return verdict
 
     def verify_leaf(
         self,
@@ -100,5 +141,25 @@ class GateClient:
             "--stmt-file", str(stmt_file),
             "--attempt", attempt,
         ]
-        res = run_process(argv, timeout_s=self.timeout_s)
-        return parse_verdict(res.returncode, res.stdout, res.stderr)
+        return self._invoke(argv)
+
+    def verify_root(
+        self,
+        *,
+        lean_proj: Path,
+        run_dir: Path,
+        pid: str,
+        node: str,
+        side: str,
+        attempt: str,
+    ) -> GateVerdict:
+        argv = [
+            *self.argv_prefix, "verify-root",
+            "--lean-proj", str(lean_proj),
+            "--run-dir", str(run_dir),
+            "--pid", pid,
+            "--node", node,
+            "--side", side,
+            "--attempt", attempt,
+        ]
+        return self._invoke(argv)

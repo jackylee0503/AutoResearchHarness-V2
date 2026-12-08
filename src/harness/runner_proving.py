@@ -7,7 +7,9 @@ its children's proofs and its skeleton. Both are judged by the gate, nothing els
 from __future__ import annotations
 
 from dataclasses import replace
+from typing import Any
 
+from harness.core.hashing import sha256_bytes
 from harness.core.schemas import EventKind, FailureKind, NodeStatus, ViolationKind
 from harness.dag.assembly import AssemblyError, assemble_parent_proof, full_stmt
 from harness.dag.workspace import (
@@ -73,14 +75,18 @@ class ProvingSteps(RunnerBase):
             kind = ViolationKind.SORRY_SMUGGLE if "sorry" in str(v.violations) else ViolationKind.AXIOM
             self._violation(call_id, "lean" if call_id else "runner.assembly", kind,
                             "; ".join(v.violations) or "gate violation")
+        detail: dict[str, Any] = {
+            "result": v.result.value, "source": "gate" if before is not None else "assembly",
+            "checks": v.checks, "errors": v.errors, "violations": v.violations,
+            "gate_sha": v.gate_sha, "lean_version": v.lean_version, "log": log_path,
+        }
         if v.result == GateResult.PASS:
             result = self._result_path(pid, nid)
             result.parent.mkdir(parents=True, exist_ok=True)
-            result.write_bytes((self.cfg.lean_proj / write_path).read_bytes())
-        _, state = self.events.append(cycle=cycle, pid=pid, node=nid, event=EventKind.GATE, detail={
-            "result": v.result.value, "source": "gate" if before is not None else "assembly",
-            "checks": v.checks, "errors": v.errors, "violations": v.violations,
-            "gate_sha": v.gate_sha, "lean_version": v.lean_version, "log": log_path})
+            raw = (self.cfg.lean_proj / write_path).read_bytes()
+            result.write_bytes(raw)
+            detail["result_sha"] = sha256_bytes(raw)
+        _, state = self.events.append(cycle=cycle, pid=pid, node=nid, event=EventKind.GATE, detail=detail)
         if v.result != GateResult.PASS and before is None:
             state = self._fail(cycle, pid, nid, FailureKind.GATE_FAIL,
                                "assembled parent proof rejected by gate", log_path, state)

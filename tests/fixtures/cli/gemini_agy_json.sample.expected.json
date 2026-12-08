@@ -1,0 +1,12 @@
+{
+  "returncode": 0,
+  "exit": "ok",
+  "stdout": "I didn't receive any content from stdin in your request, and the workspace directory (`/var/folders/kr/vk_xdf591xg3l9r2l7ydljm40000gn/T/tmp.Q5tFVnz1CI`) contains only empty `agy.out` and `agy.err` files.\n\nPlease paste the instructions directly into your message or point me to a file containing them, and I'll follow them right away.\n",
+  "tokens": {
+    "input": 20264,
+    "cached_input": 15851,
+    "output": 491,
+    "reasoning": 345,
+    "source": "cli_reported"
+  }
+}

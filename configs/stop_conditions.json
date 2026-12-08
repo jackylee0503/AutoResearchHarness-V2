@@ -1,0 +1,19 @@
+{
+  "_note": "Harness v2 §8 confirmed stop conditions finalized after Phase 5 control-group dry run (2026-12-09). Based on context/stop_conditions.md.",
+  "k_max_outline_steps": 5,
+  "node": {
+    "max_lean_attempts": 12,
+    "max_gap_loops": 5
+  },
+  "problem": {
+    "max_split_depth": 6,
+    "max_nodes": 120,
+    "max_budget_tokens": 30000000,
+    "max_no_progress_cycles": 30
+  },
+  "run": {
+    "max_total_budget_tokens": 120000000,
+    "max_wall_clock_seconds": 259200
+  },
+  "failure_default_expires_after_cycles": 20
+}

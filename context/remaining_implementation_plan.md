@@ -1,7 +1,7 @@
-# Harness v2.0 잔여 구현 플랜 (Phase 2.5 → Phase 6)
+# Harness v2.0 잔여 구현 플랜 (Phase 3 → Phase 6)
 
-작성: 2026-12-08 · 기준 커밋: `7fc9c39` (`phase2-walking-skeleton`)
-기준 문서: [`harness_v2_design.md`](harness_v2_design.md) · [`harness_v2_implementation_plan.md`](harness_v2_implementation_plan.md) · [`phase0_findings.md`](phase0_findings.md)
+작성: 2026-12-08 · 갱신: 2026-12-09 · 기준 커밋: `3a52acf` (`phase2-walking-skeleton`)
+기준 문서: [`harness_v2_design.md`](harness_v2_design.md) · [`harness_v2_implementation_plan.md`](harness_v2_implementation_plan.md) · [`phase0_findings.md`](phase0_findings.md) · [`stop_conditions.md`](stop_conditions.md)
 
 ---
 
@@ -11,45 +11,20 @@
 |---|---|---|---|
 | **Phase 0** | 부분 완료 | Lean 4.36.0 확인, `lake comparator --paranoid` + `sandbox-exec` 전략 확정, `claude` JSON 샘플 캡처 | `sandbox-exec` 프로필 실측, `codex`/`agy` 설치·샘플 캡처, Mathlib 빌드 시간 측정, `pmset`/`caffeinate` 설정 |
 | **Phase 1** | ✅ 완료 | `core/*`, `memory/*`, `prompts/*`, `configs/*` | 없음 |
-| **Phase 2** | 🟡 85% 완료 | `dag/{assembly,lean_check,lean_text,workspace}`, `roles/*`, `pools/router`, `pools/adapters/mock`, `runner*`, `gate_client`, `testing/fake_gate`, `cli (run/replay)`, 69 tests PASS | **Phase 2.5로 분리**: `stop.py` 전체 정지조건(내부노드 무진전·토큰·벽시계), `run_config.json` 연동, 자동 `commit/push`, `harness init/preflight`, `DISPROVED`/`PARTIAL` E2E 테스트 |
-| **Phase 3** | ⬜ 미착수 | — | 별도 private repo `harness-gate/` 전체 + `gate_client.py`의 `gate_sha`/clean 검증 |
-| **Phase 4** | ⬜ 미착수 | `claude` 출력 스펙 분석 완료 | `codex`/`gemini`/`claude` 어댑터, quota·rate-limit 라우팅, `backtranslate`/`redteam`, `eval.py` |
-| **Phase 5** | ⬜ 미착수 | — | 통제군 1~2문제로 무인 드라이런, `replay` 해시 검증, `k`·정지조건 튜닝, `Library/` 승격 |
+| **Phase 2** | ✅ 완료 | `dag/{assembly,lean_check,lean_text,workspace}`, `roles/*`, `pools/router`, `pools/adapters/mock`, `runner*`, `stop.py`, `gate_client`, `testing/fake_gate`, `cli (run/replay)`, 78 tests PASS (4종 결과 + 정지조건 전부 검증) | 운영 글루만 잔여: `harness init/preflight`, `run_config.json` 연동, 매 사이클 자동 `commit/push`, `monolith` 머지 (Phase 3/5에서 합류) |
+| **Phase 3** | ✅ 완료 | 별도 repo `~/dev/harness-gate` 구현·커밋(`0a192fc`), `sandbox-exec` + `lake comparator --paranoid` 실측, `gate canary` 5/5 PASS, `gate_client.py` `gate_sha`/clean 검증 | — |
+| **Phase 4** | ✅ 완료 | `claude`/`codex`/`gemini` 어댑터 + fixture 테스트, quota/rate-limit 라우터, `eval.py` + `harness eval` | `codex` CLI 설치(선택), `backtranslate`/`redteam` LLM 리뷰(선택) |
+| **Phase 5** | ✅ 완료 | `workspace_git.py`(매 사이클 자동 commit/push), `promote.py`(`Library/` 승격 + `gate lock`), `dryrun.py`, `unattended.py`, `ops.py`(`init`/`preflight`), `scripts/run_unattended.sh`, `~/dev/experiment-workspace` 구성 및 실제 `harness-gate`+Lean 4.36.0 무인 드라이런(`P1=SOLVED`, `P2=DISPROVED`, 위반 0건, `replay` 100% 일치, `promote` 완료, 총 40.3s), `configs/stop_conditions.json` 확정 | 본 실험용 Mathlib 추가 시 `lake comparator` 비용 재측정 |
 | **Phase 6** | ⬜ 미착수 | — | 본 문제 4개 잠금, `run_config.json` 고정, 본 실험 무인 실행 및 ledger 평가 |
 
 ---
 
-## Phase 2.5 — Phase 2 마무리 (`AutoResearchHarness-V2`)
+## Phase 2 잔여 운영 글루 (Phase 3/5에 합류)
 
-목표: Phase 3(`harness-gate`)에 들어가기 전에 오케스트레이터의 정지조건·설정·재현성 계약을 완전히 닫는다. (유료 호출 0회)
-
-### 작업 항목
-1. **`src/harness/stop.py` 신설 (§8 정지조건 + §5.6 원칙 5)**
-   - `core/config.py`의 `StopConditions`를 입력으로 받아 ④ write-back 직후에만 평가한다.
-   - 구현할 조건:
-     - **노드**: `max_lean_attempts`, `max_gap_loops` (기존 `runner.py` 분산 로직을 `stop.py`로 통합)
-     - **문제**: `max_split_depth`, `max_nodes`, `max_problem_budget_tokens` (`calls.jsonl`에서 `tokens.source == "cli_reported"` 합산), **`max_no_progress_cycles`**
-       - **핵심 (§5.6 원칙 5)**: 단순 잎 `PROVED` 개수가 아니라 **"조립으로 닫힌 내부 노드 수 증가 또는 루트까지 최단 미해결 깊이 감소"**만 진전으로 인정한다.
-     - **run**: 모든 문제 종료, `max_total_budget_tokens`, `max_wall_clock_seconds`
-2. **`run_config.json` 연동 + `harness init` / `harness preflight`**
-   - `RunnerConfig`가 `run_config.json` (`core/config.py`의 `RunConfig`)을 로드하도록 연결하고, `harness_sha` dirty 여부 경고/차단 옵션 추가.
-   - `harness init`: `runs/<run_id>/run_config.json` 생성 및 `problems/<pid>/` SHA 기록.
-   - `harness preflight`: `lean_proj` 위치 분리 검증, `pools.json` 교차검증, `gate preflight` + `gate canary` 호출(Phase 3 이후 활성화).
-3. **매 사이클 자동 `commit` / `push` (§1, §4)**
-   - 대상은 오직 `experiment-workspace/runs/<run_id>/` (private repo).
-   - `AutoResearchHarness-V2`가 dirty 상태면 커밋/푸시 대상에서 제외하며 `events.jsonl`에 `EventKind.COMMIT` 기록.
-4. **테스트셋 보강 (`tests/test_stop_conditions.py`, `tests/test_e2e_mock_cycle.py`)**
-   - `stop.py` 단위 테스트: 내부노드 무진전 판정(잎만 계속 추가해도 무진전으로 닫힘), 토큰 예산 초과, 벽시계 초과.
-   - E2E 4종 결과 전부 커버:
-     - `SOLVED` (단일 노드 + 분할/조립) — 기존 완료
-     - `DISPROVED` (`Negation.lean` → gate PASS) — **추가**
-     - `PARTIAL` (분할 후 일부 잎만 `PROVED` 상태에서 정지조건 도달) — **추가**
-     - `FAILED` (전체 실패/차단) — 기존 완료
-5. **브랜치 정리**: `phase2-walking-skeleton` → `monolith` 머지 및 태그(`v2-phase2`).
-
-### 완료 기준
-- `pytest` 전체 PASS (유료 호출 0회).
-- mock 시나리오에서 `SOLVED`, `DISPROVED`, `PARTIAL`, `FAILED` 4종 결과와 §8 정지조건 전 항목 작동 확인.
+`3a52acf`에서 `stop.py`(내부노드 무진전·토큰·벽시계), `DISPROVED`/`PARTIAL` E2E, v1 기반 기본 정지조건까지 Phase 2 핵심은 모두 완료됐다. 아래 3건은 실제 `harness-gate`와 `experiment-workspace`가 생기는 Phase 3/5에서 붙인다.
+1. `phase2-walking-skeleton` → `monolith` 머지.
+2. `harness init` / `harness preflight` + `run_config.json` 로드 (Phase 3 `gate preflight`/`canary` 연동과 함께).
+3. 매 사이클 `experiment-workspace/runs/<run_id>/` private repo 자동 `commit/push` + `EventKind.COMMIT` 기록 (Phase 5 드라이런 전).
 
 ---
 

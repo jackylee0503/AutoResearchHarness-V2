@@ -111,6 +111,9 @@ def apply_event(state: SSDState, event: EventRecord) -> SSDState:
         failures.setdefault(pid, [])
         return SSDState(blueprints=blueprints, failures=failures)
 
+    if event.event in (EventKind.COMMIT, EventKind.BUDGET) and pid == "*":
+        return SSDState(blueprints=blueprints, failures=failures)
+
     if pid not in blueprints:
         raise SchemaViolationError(f"unknown problem {pid!r} for event {event.event.value}", "pid")
     bp = blueprints[pid]

@@ -1,0 +1,31 @@
+{
+  "_note": "Control-group dry run (Phase 5): P1 true \u2192 SOLVED, P2 false \u2192 DISPROVED. Mock agents, zero paid calls.",
+  "pools": {
+    "mockA": {
+      "adapter": "mock",
+      "script": "script.json"
+    },
+    "mockB": {
+      "adapter": "mock",
+      "script": "script.json"
+    },
+    "mockC": {
+      "adapter": "mock",
+      "script": "script.json"
+    }
+  },
+  "roles": {
+    "scheduler": "mockA",
+    "paper.sketchA": "mockA",
+    "paper.attackA": "mockA",
+    "paper.sketchB": "mockB",
+    "paper.attackB": "mockB",
+    "redteam": "mockC",
+    "lean": "mockB"
+  },
+  "cross_validation": {
+    "paper_sketch_distinct_pools": true,
+    "paper_redteam_exclude_sketch_pools": true,
+    "lean_exclude_scheduler_pool": true
+  }
+}

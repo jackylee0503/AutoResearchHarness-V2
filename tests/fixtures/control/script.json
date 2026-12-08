@@ -1,0 +1,72 @@
+{
+  "scheduler": [
+    {
+      "stdout": {
+        "action": "PAPER",
+        "pid": "P1",
+        "node": "P1.root"
+      }
+    },
+    {
+      "stdout": {
+        "action": "PAPER",
+        "pid": "P2",
+        "node": "P2.neg"
+      }
+    }
+  ],
+  "paper.sketchA": [
+    "sketch A",
+    "sketch A"
+  ],
+  "paper.sketchB": [
+    "sketch B",
+    "sketch B"
+  ],
+  "paper.attackA": [
+    "attack A",
+    "attack A"
+  ],
+  "paper.attackB": [
+    "attack B",
+    "attack B"
+  ],
+  "redteam": [
+    {
+      "stdout": {
+        "verdict": "PASS",
+        "outline": [
+          "apply Nat.add_comm a b"
+        ],
+        "gaps": [],
+        "refs": [
+          "Nat.add_comm"
+        ]
+      }
+    },
+    {
+      "stdout": {
+        "verdict": "PASS",
+        "outline": [
+          "specialize at 0, Nat.succ_ne_self"
+        ],
+        "gaps": [],
+        "refs": [
+          "Nat.succ_ne_self"
+        ]
+      }
+    }
+  ],
+  "lean": [
+    {
+      "writes": {
+        "Work/P1.root/Attempt.lean": "theorem target (a b : Nat) : a + b = b + a := Nat.add_comm a b\n"
+      }
+    },
+    {
+      "writes": {
+        "Work/P2.neg/Attempt.lean": "theorem not_target : ¬ (∀ n : Nat, n + 1 = n) := fun h => Nat.succ_ne_self 0 (h 0)\n"
+      }
+    }
+  ]
+}

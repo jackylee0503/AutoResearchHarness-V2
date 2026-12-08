@@ -11,6 +11,7 @@ Not yet here: commit/push, gate sha/dirty checks.
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 from harness.core.hashing import sha256_text
@@ -37,7 +38,12 @@ from harness.dag.assembly import (
     root_of,
     verify_tree,
 )
-from harness.memory.ssd import SSDState, apply_event, build_scheduler_view
+from harness.memory.ssd import (
+    SSDState,
+    apply_event,
+    build_scheduler_view,
+    ssd_state_hash,
+)
 from harness.roles import AgentCallError, run_paper_session, run_scheduler
 from harness.runner_base import RunnerConfig, TreeInvariantError
 from harness.runner_proving import ProvingSteps
@@ -54,6 +60,7 @@ class Runner(ProvingSteps):
         cycle = (max(r.cycle for r in records) + 1) if records else 1
         self._assert_tree(state, with_lean=True)
         state = self._resume_pending_upward(cycle, state)
+        last_cycle = cycle - 1
         while cycle <= self.cfg.max_cycles:
             state = self._close_stuck(cycle, state)
             if not self._open_pids(state):
@@ -61,14 +68,48 @@ class Runner(ProvingSteps):
             state = self.run_cycle(cycle, state)
             self._assert_tree(state, with_lean=False)
             state, run_over = self._check_stop(cycle, state)
+            state = self._commit_cycle(cycle, state)
+            last_cycle = cycle
             if run_over:
                 break
             cycle += 1
         for pid in self._open_pids(state):
             state = self._close(cycle, pid, state, "max_cycles reached")
+            last_cycle = cycle
+        self._write_final_state(state)
+        if self.committer is not None:
+            self.committer.commit_cycle(last_cycle)
         return {pid: bp.outcome for pid, bp in state.blueprints.items()}
 
+    def _commit_cycle(self, cycle: int, state: SSDState) -> SSDState:
+        if self.committer is None:
+            return state
+        info = self.committer.commit_cycle(cycle)
+        if info is None:
+            return state
+        _, state = self.events.append(
+            cycle=cycle,
+            pid="*",
+            node=None,
+            event=EventKind.COMMIT,
+            detail={"sha": info.sha, "pushed": info.pushed, "error": info.error},
+        )
+        return state
+
+    def _write_final_state(self, state: SSDState) -> None:
+        records, _ = self.events.replay(verify_disk_ssd=False)
+        payload = {
+            "ssd_hash": ssd_state_hash(state),
+            "outcomes": {pid: bp.outcome.value for pid, bp in sorted(state.blueprints.items())},
+            "events": len(records),
+            "last_event_hash": records[-1].event_hash if records else None,
+        }
+        out = self.cfg.run_dir / "final_state.json"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(payload, indent=2, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
+
     def run_cycle(self, cycle: int, state: SSDState) -> SSDState:
+        self.caller.router.begin_cycle()
         for pid in self._open_pids(state):
             for nid, node in sorted(state.blueprints[pid].nodes.items()):
                 if node.status == NodeStatus.LEAF_READY:

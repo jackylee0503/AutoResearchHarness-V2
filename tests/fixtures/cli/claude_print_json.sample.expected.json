@@ -1,0 +1,13 @@
+{
+  "returncode": 0,
+  "exit": "ok",
+  "stdout": "{\"ok\": true}",
+  "model": "claude-haiku-5-5",
+  "tokens": {
+    "input": 3472,
+    "cached_input": 649,
+    "output": 9,
+    "reasoning": 0,
+    "source": "cli_reported"
+  }
+}

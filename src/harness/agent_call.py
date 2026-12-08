@@ -75,44 +75,52 @@ class AgentCaller:
               input_layer: InputLayer, payload: dict[str, Any], parse: Callable[[str], T]) -> T:
         template, template_sha = load_prompt_template(self.prompts_dir, template_id)
         prompt = render_prompt(template, input_layer, payload)
-        call_id = self.archive.next_call_id()
-        self.last_call_id = call_id
-        prompt_path, prompt_sha = self.archive.write_call_prompt(call_id, prompt)
-        pool, adapter = self.router.adapter_for(role)
+        input_sha = canonical_sha256(payload)
 
-        started_at, t0 = utc_now(), time.monotonic()
-        if role == RoleKind.LEAN:
-            result = adapter.run(prompt, role=role.value, cwd=self.lean_proj, timeout_s=self.timeout_s)
-        else:
-            with tempfile.TemporaryDirectory(prefix="harness-agent-") as tmp:
-                result = adapter.run(prompt, role=role.value, cwd=Path(tmp), timeout_s=self.timeout_s)
-        duration = time.monotonic() - t0
-        out_path, out_sha = self.archive.write_call_output(call_id, result.stdout)
-        self.archive.write_call_raw(call_id, result.raw_log)
+        while True:
+            pool, adapter = self.router.adapter_for(role)
+            call_id = self.archive.next_call_id()
+            self.last_call_id = call_id
+            prompt_path, prompt_sha = self.archive.write_call_prompt(call_id, prompt)
 
-        exit_kind, parsed, error = result.exit_kind, None, None
-        if exit_kind == CallExit.OK:
-            try:
-                parsed = parse(result.stdout)
-            except SchemaViolationError as exc:
-                exit_kind, error = CallExit.SCHEMA_ERROR, exc
+            started_at, t0 = utc_now(), time.monotonic()
+            if role == RoleKind.LEAN:
+                result = adapter.run(prompt, role=role.value, cwd=self.lean_proj, timeout_s=self.timeout_s)
+            else:
+                with tempfile.TemporaryDirectory(prefix="harness-agent-") as tmp:
+                    result = adapter.run(prompt, role=role.value, cwd=Path(tmp), timeout_s=self.timeout_s)
+            duration = time.monotonic() - t0
+            out_path, out_sha = self.archive.write_call_output(call_id, result.stdout)
+            self.archive.write_call_raw(call_id, result.raw_log)
 
-        self.archive.append_call_log(CallLog(
-            call_id=call_id, run_id=self.run_id, harness_sha=self.harness_sha,
-            cycle=cycle, pid=pid, node=node, role=role, pool=pool, model=result.model,
-            model_params={}, started_at=started_at, ended_at=utc_now(), duration_s=duration,
-            tokens=result.tokens,
-            instruction=InstructionRef(template_id=template_id, template_sha=template_sha,
-                                       prompt_sha=prompt_sha, prompt_path=prompt_path),
-            input_layer=input_layer, input_sha=canonical_sha256(payload),
-            output=OutputRef(path=out_path, sha=out_sha, schema_valid=exit_kind == CallExit.OK),
-            exit=exit_kind,
-        ))
-        if error is not None:
-            self.archive.append_violation(ViolationRecord(
-                ts=utc_now(), call_id=call_id, role=role.value,
-                kind=ViolationKind.SCHEMA, detail=str(error),
+            exit_kind, parsed, error = result.exit_kind, None, None
+            if exit_kind == CallExit.OK:
+                self.router.report_ok(pool)
+                try:
+                    parsed = parse(result.stdout)
+                except SchemaViolationError as exc:
+                    exit_kind, error = CallExit.SCHEMA_ERROR, exc
+            elif exit_kind == CallExit.RATE_LIMITED:
+                self.router.report_rate_limited(pool, retry_after_s=result.retry_after_s)
+
+            self.archive.append_call_log(CallLog(
+                call_id=call_id, run_id=self.run_id, harness_sha=self.harness_sha,
+                cycle=cycle, pid=pid, node=node, role=role, pool=pool, model=result.model,
+                model_params={}, started_at=started_at, ended_at=utc_now(), duration_s=duration,
+                tokens=result.tokens,
+                instruction=InstructionRef(template_id=template_id, template_sha=template_sha,
+                                           prompt_sha=prompt_sha, prompt_path=prompt_path),
+                input_layer=input_layer, input_sha=input_sha,
+                output=OutputRef(path=out_path, sha=out_sha, schema_valid=exit_kind == CallExit.OK),
+                exit=exit_kind,
             ))
-        if exit_kind != CallExit.OK:
-            raise AgentCallError(call_id, exit_kind.value, str(error) if error else "agent call failed")
-        return parsed  # type: ignore[return-value]
+            if exit_kind == CallExit.RATE_LIMITED:
+                continue
+            if error is not None:
+                self.archive.append_violation(ViolationRecord(
+                    ts=utc_now(), call_id=call_id, role=role.value,
+                    kind=ViolationKind.SCHEMA, detail=str(error),
+                ))
+            if exit_kind != CallExit.OK:
+                raise AgentCallError(call_id, exit_kind.value, str(error) if error else "agent call failed")
+            return parsed  # type: ignore[return-value]
