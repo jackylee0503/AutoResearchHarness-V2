@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 import harness.testing.fake_gate as fake_gate_module
+from harness.core.config import StopConditions
 from harness.core.schemas import CallExit, ProblemOutcome, RoleKind, ViolationKind
 from harness.dag.lean_check import FakeLeanChecker
 from harness.gate_client import GateClient
@@ -51,8 +52,9 @@ def make_runner(tmp: Path, script: dict, *, checker=None, problems: dict | None 
         spec["script"] = "script.json"
     (tmp / "pools.json").write_text(json.dumps(pools), encoding="utf-8")
 
+    stop_kw = {k: cfg_overrides.pop(k) for k in list(cfg_overrides) if k in StopConditions.__dataclass_fields__}
     cfg = RunnerConfig(run_id="r01", run_dir=run_dir, lean_proj=lean_proj, prompts_dir=PROMPTS,
-                       harness_sha="test", **cfg_overrides)
+                       harness_sha="test", stop=StopConditions(**stop_kw), **cfg_overrides)
     gate = GateClient([sys.executable, fake_gate_module.__file__])
     return Runner(cfg, load_router(tmp / "pools.json"), gate, checker or FakeLeanChecker())
 
@@ -264,3 +266,42 @@ def test_tampered_target_aborts_on_resume(tmp_path: Path) -> None:
     (runner.cfg.run_dir / "problems" / "P1" / "Target.lean").write_text("theorem target : True := sorry\n")
     with pytest.raises(TreeInvariantError, match="locked"):
         make_runner(tmp_path, base_script()).run()
+
+
+def test_negation_proved_gives_disproved(tmp_path: Path) -> None:
+    neg_proof = "theorem not_target : ¬ (∀ n : Nat, n + 1 = n) := fun h => Nat.succ_ne_self 0 (h 0)\n"
+    script = base_script()
+    script["scheduler"] = [{"stdout": {"action": "PAPER", "pid": "P1", "node": "P1.neg"}}]
+    script["lean"] = [{"writes": {"Work/P1.neg/Attempt.lean": neg_proof}}]
+    runner = make_runner(tmp_path, script, problems={
+        "P1/Target.lean": "theorem target : ∀ n : Nat, n + 1 = n := sorry\n",
+        "P1/Negation.lean": "theorem not_target : ¬ (∀ n : Nat, n + 1 = n) := sorry\n",
+    })
+    assert runner.run() == {"P1": ProblemOutcome.DISPROVED}
+    _, state = EventStore(runner.cfg.run_dir).replay(verify_disk_ssd=True)
+    assert state.blueprints["P1"].nodes["P1.root"].status.value == "OPEN"  # target untouched
+
+
+def test_no_progress_stop_closes_split_problem_as_partial(tmp_path: Path) -> None:
+    """Leaf n1 proves, n2 keeps failing: proving leaves is not progress (§5.6 p.5), so the
+    no-progress cap closes the problem, and the proved leaf in the live tree makes it PARTIAL."""
+    script = split_script()
+    script["lean"] = [script["lean"][0], {"writes": {"Work/P1.n2/Attempt.lean": "sorry"}}]
+    runner = make_runner(tmp_path, script, max_no_progress_cycles=4,
+                         problems={"P1/Target.lean": SPLIT_TARGET})
+    assert runner.run() == {"P1": ProblemOutcome.PARTIAL}
+
+    records, state = EventStore(runner.cfg.run_dir).replay(verify_disk_ssd=True)
+    assert records[-1].event.value == "stop_check" and records[-1].cycle == 4
+    assert "no upward progress for 4 cycles" in records[-1].detail["reason"]
+    assert state.blueprints["P1"].nodes["P1.n1"].status.value == "PROVED"
+
+
+def test_problem_token_budget_stops_after_the_cycle(tmp_path: Path) -> None:
+    script = base_script()
+    script["paper.sketchA"] = [{"stdout": "sketch", "tokens": {"input": 400, "cached_input": 9000, "output": 200}}]
+    script["lean"] = [{"writes": {ATTEMPT: "theorem target (a b : Nat) : a + b = b + a := sorry\n"}}]
+    runner = make_runner(tmp_path, script, max_problem_budget_tokens=500)
+    assert runner.run() == {"P1": ProblemOutcome.FAILED}
+    records, _ = EventStore(runner.cfg.run_dir).replay()
+    assert records[-1].cycle == 1 and "problem token budget spent (600 >= 500)" in records[-1].detail["reason"]

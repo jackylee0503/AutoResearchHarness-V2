@@ -3,10 +3,12 @@ RunnerBase → ProvingSteps (runner_proving.py) → Runner (runner.py)."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from pathlib import Path
 
 from harness.agent_call import AgentCaller, utc_now
+from harness.core.config import StopConditions
 from harness.core.hashing import sha256_file
 from harness.core.schemas import (
     EventKind,
@@ -17,6 +19,7 @@ from harness.core.schemas import (
     ViolationKind,
     ViolationRecord,
 )
+from harness.dag.assembly import live_nodes
 from harness.dag.lean_check import LeanChecker
 from harness.gate_client import GateClient
 from harness.memory.archive import ArchiveStore
@@ -24,6 +27,7 @@ from harness.memory.events import EventStore
 from harness.memory.layers import CacheStore, DRAMStore
 from harness.memory.ssd import SSDState
 from harness.pools.router import Router
+from harness.stop import RUN, evaluate
 
 FRONTIER = (NodeStatus.OPEN, NodeStatus.LEAF_READY)
 
@@ -39,13 +43,9 @@ class RunnerConfig:
     lean_proj: Path
     prompts_dir: Path
     harness_sha: str
-    k: int = 5
-    max_cycles: int = 50
-    max_lean_attempts: int | None = None
-    max_gap_loops: int | None = None  # rejected splits of one node before it is BLOCKED
-    max_split_depth: int | None = None
-    max_nodes: int | None = None
-    failure_expiry_cycles: int = 20
+    stop: StopConditions = field(default_factory=StopConditions)
+    max_cycles: int = 50  # safety net; the §8 conditions in `stop` are the real limits
+    call_timeout_s: float = 3600.0  # per agent call (v1: 30 min)
 
 
 class RunnerBase:
@@ -60,7 +60,8 @@ class RunnerBase:
         self.cache = CacheStore(cfg.run_dir)
         self.dram = DRAMStore(cfg.run_dir)
         self.caller = AgentCaller(run_id=cfg.run_id, harness_sha=cfg.harness_sha, archive=self.archive,
-                                  router=router, prompts_dir=cfg.prompts_dir, lean_proj=cfg.lean_proj)
+                                  router=router, prompts_dir=cfg.prompts_dir, lean_proj=cfg.lean_proj,
+                                  timeout_s=cfg.call_timeout_s)
 
     @staticmethod
     def _open_pids(state: SSDState) -> list[str]:
@@ -99,7 +100,7 @@ class RunnerBase:
               state: SSDState) -> SSDState:
         rec = FailureRecord(pid=pid, node=nid, kind=kind, claim=state.blueprints[pid].nodes[nid].lean_stmt,
                             reason=reason or kind.value, evidence=evidence, cycle=cycle,
-                            expires_after_cycles=self.cfg.failure_expiry_cycles)
+                            expires_after_cycles=self.cfg.stop.failure_default_expires_after_cycles)
         _, state = self.events.append(cycle=cycle, pid=pid, node=nid, event=EventKind.FAILURE_RECORDED,
                                       detail={"failure": rec.to_dict()})
         return state
@@ -112,3 +113,33 @@ class RunnerBase:
                  state: SSDState) -> SSDState:
         state = self._set_status(cycle, pid, nid, NodeStatus.BLOCKED, state)
         return self._fail(cycle, pid, nid, FailureKind.BLOCKED, reason, evidence, state)
+
+    def _check_stop(self, cycle: int, state: SSDState) -> tuple[SSDState, bool]:
+        """§8 write-back stop check. Returns (state, whether the whole run is over)."""
+        records, _ = self.events.replay()
+        decisions = evaluate(state=state, records=records, calls=self.archive.read_call_logs(),
+                             stop=self.cfg.stop, open_pids=self._open_pids(state),
+                             now=datetime.now(UTC))
+        run_reasons = [d.reason for d in decisions if d.scope == RUN]
+        for d in decisions:
+            if d.scope != RUN and d.scope in self._open_pids(state):
+                state = self._close(cycle, d.scope, state, d.reason)
+        if run_reasons:
+            for pid in self._open_pids(state):
+                state = self._close(cycle, pid, state, "; ".join(run_reasons))
+        return state, bool(run_reasons)
+
+    def _close_stuck(self, cycle: int, state: SSDState) -> SSDState:
+        for pid in self._open_pids(state):
+            if not any(n.status in FRONTIER for n in state.blueprints[pid].nodes.values()):
+                state = self._close(cycle, pid, state, "no frontier node left")
+        return state
+
+    def _close(self, cycle: int, pid: str, state: SSDState, reason: str) -> SSDState:
+        bp = state.blueprints[pid]
+        partial = any(bp.nodes[n].status == NodeStatus.PROVED and bp.nodes[n].parent is not None
+                      for n in live_nodes(bp))
+        outcome = ProblemOutcome.PARTIAL if partial else ProblemOutcome.FAILED
+        _, state = self.events.append(cycle=cycle, pid=pid, node=None, event=EventKind.STOP_CHECK,
+                                      detail={"reason": reason, "outcome": outcome.value})
+        return state

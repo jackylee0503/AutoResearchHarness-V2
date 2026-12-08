@@ -26,5 +26,10 @@
     "paper_sketch_distinct_pools": true,
     "paper_redteam_exclude_sketch_pools": true,
     "lean_exclude_scheduler_pool": true
+  },
+  "quota": {
+    "_note": "Phase 4 router. v1 parked a pool below 20% of its 5h quota (50% on the personal account) and every overnight window ended 'budget exhausted'; v2 spends deeper.",
+    "stop_below_fraction": 0.05,
+    "personal_account_stop_below_fraction": 0.25
   }
 }

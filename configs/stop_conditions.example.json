@@ -1,19 +1,19 @@
 {
-  "_note": "Placeholder stop conditions (harness_v2_design.md section 8). Finalize numbers before Phase 5/6.",
+  "_note": "Harness v2 §8 defaults, derived from v1 and loosened because v1's caps stopped work too early. Provenance per value: context/stop_conditions.md. Fix the final numbers before Phase 5/6.",
   "k_max_outline_steps": 5,
   "node": {
-    "max_lean_attempts": null,
-    "max_gap_loops": null
+    "max_lean_attempts": 12,
+    "max_gap_loops": 5
   },
   "problem": {
-    "max_split_depth": null,
-    "max_nodes": null,
-    "max_budget_tokens": null,
-    "max_no_progress_cycles": null
+    "max_split_depth": 6,
+    "max_nodes": 120,
+    "max_budget_tokens": 30000000,
+    "max_no_progress_cycles": 30
   },
   "run": {
-    "max_total_budget_tokens": null,
-    "max_wall_clock_seconds": null
+    "max_total_budget_tokens": 120000000,
+    "max_wall_clock_seconds": 259200
   },
   "failure_default_expires_after_cycles": 20
 }

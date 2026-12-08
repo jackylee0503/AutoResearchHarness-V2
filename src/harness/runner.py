@@ -6,7 +6,7 @@ Cycle:  LEAF_READY exists → ④ sprint directly (skip ②③)
 State lives in logs/events.jsonl; everything else is a projection or an archive. A restarted
 runner replays the events, re-verifies the tree against the locked roots, and continues.
 
-Not yet here: stop.py budget/no-progress conditions, commit/push, gate sha/dirty checks.
+Not yet here: commit/push, gate sha/dirty checks.
 """
 
 from __future__ import annotations
@@ -39,7 +39,7 @@ from harness.dag.assembly import (
 )
 from harness.memory.ssd import SSDState, apply_event, build_scheduler_view
 from harness.roles import AgentCallError, run_paper_session, run_scheduler
-from harness.runner_base import FRONTIER, RunnerConfig, TreeInvariantError
+from harness.runner_base import RunnerConfig, TreeInvariantError
 from harness.runner_proving import ProvingSteps
 
 __all__ = ["Runner", "RunnerConfig", "TreeInvariantError"]
@@ -60,6 +60,9 @@ class Runner(ProvingSteps):
                 break
             state = self.run_cycle(cycle, state)
             self._assert_tree(state, with_lean=False)
+            state, run_over = self._check_stop(cycle, state)
+            if run_over:
+                break
             cycle += 1
         for pid in self._open_pids(state):
             state = self._close(cycle, pid, state, "max_cycles reached")
@@ -105,7 +108,7 @@ class Runner(ProvingSteps):
             informal=node.informal, lean_stmt=full_stmt(bp, nid),
             parent_informal=parent.informal if parent else None,
             failures=[f for f in state.failures.get(pid, []) if f.node == nid and f.is_active(cycle)],
-            k=self.cfg.k,
+            k=self.cfg.stop.k_max_outline_steps,
         )
         self.dram.write(packet)
         try:
@@ -133,10 +136,11 @@ class Runner(ProvingSteps):
         parent = bp.nodes[choice.node]
         skeleton = choice.parent_proof_skeleton or ""
         try:
-            if self.cfg.max_split_depth is not None and parent.depth + 1 > self.cfg.max_split_depth:
-                raise SplitRejected(f"split depth {parent.depth + 1} exceeds {self.cfg.max_split_depth}")
-            if self.cfg.max_nodes is not None and len(bp.nodes) + len(choice.children) > self.cfg.max_nodes:
-                raise SplitRejected(f"node count would exceed {self.cfg.max_nodes}")
+            depth_cap, node_cap = self.cfg.stop.max_split_depth, self.cfg.stop.max_nodes
+            if depth_cap is not None and parent.depth + 1 > depth_cap:
+                raise SplitRejected(f"split depth {parent.depth + 1} exceeds {depth_cap}")
+            if node_cap is not None and len(bp.nodes) + len(choice.children) > node_cap:
+                raise SplitRejected(f"node count would exceed {node_cap}")
             check_split(bp, parent.id, skeleton, choice.children)
             n_existing = sum(1 for n in bp.nodes.values() if n.parent is not None)
             ids = [f"{pid}.n{n_existing + i + 1}" for i in range(len(choice.children))]
@@ -153,7 +157,7 @@ class Runner(ProvingSteps):
             _, state = self.events.append(cycle=cycle, pid=pid, node=parent.id, event=EventKind.SPLIT_CHECK,
                                           detail={"result": "FAIL", "reason": str(exc)})
             state = self._fail(cycle, pid, parent.id, FailureKind.SPLIT_REJECTED, str(exc), "", state)
-            cap = self.cfg.max_gap_loops
+            cap = self.cfg.stop.max_gap_loops
             if cap is not None and self._count_events(parent.id, EventKind.SPLIT_CHECK, result="FAIL") >= cap:
                 state = self._blocked(cycle, pid, parent.id, f"{cap} rejected splits", "", state)
             return state
@@ -183,17 +187,3 @@ class Runner(ProvingSteps):
                              informal=informal, lean_stmt=stmt, lean_stmt_sha=sha256_text(stmt),
                              split_check=None, depth=0, visits=0, attempts=0, created_cycle=0,
                              root_kind=kind).to_dict()
-
-    def _close_stuck(self, cycle: int, state: SSDState) -> SSDState:
-        for pid in self._open_pids(state):
-            if not any(n.status in FRONTIER for n in state.blueprints[pid].nodes.values()):
-                state = self._close(cycle, pid, state, "no frontier node left")
-        return state
-
-    def _close(self, cycle: int, pid: str, state: SSDState, reason: str) -> SSDState:
-        bp = state.blueprints[pid]
-        partial = any(n.status == NodeStatus.PROVED and n.parent is not None for n in bp.nodes.values())
-        outcome = ProblemOutcome.PARTIAL if partial else ProblemOutcome.FAILED
-        _, state = self.events.append(cycle=cycle, pid=pid, node=None, event=EventKind.STOP_CHECK,
-                                      detail={"reason": reason, "outcome": outcome.value})
-        return state

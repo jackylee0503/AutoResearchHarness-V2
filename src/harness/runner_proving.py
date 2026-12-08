@@ -53,7 +53,7 @@ class ProvingSteps(RunnerBase):
             state = self._gate(cycle, pid, nid, write_path, stmt, state, before=before, call_id=call_id)
 
         node = state.blueprints[pid].nodes[nid]
-        cap = self.cfg.max_lean_attempts
+        cap = self.cfg.stop.max_lean_attempts
         if node.status != NodeStatus.PROVED and cap is not None and node.attempts >= cap:
             return self._blocked(cycle, pid, nid, f"{node.attempts} gate attempts without PASS", "", state)
         return self._close_upward(cycle, pid, nid, state)

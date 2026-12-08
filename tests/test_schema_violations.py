@@ -148,7 +148,8 @@ def test_stop_conditions_example_loads_and_run_config_roundtrips(tmp_path: Path)
     cfg_path = Path(__file__).resolve().parents[1] / "configs" / "stop_conditions.example.json"
     sc = StopConditions.load(cfg_path)
     assert sc.k_max_outline_steps == 5
-    assert sc.max_lean_attempts is None  # TBD until user finalizes
+    assert sc.max_lean_attempts == 12
+    assert sc.max_no_progress_cycles == 30
 
     run_cfg = RunConfig(
         run_id="r01",

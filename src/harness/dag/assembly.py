@@ -118,6 +118,12 @@ def _postorder(bp: Blueprint, root_id: str) -> list[str]:
     return out
 
 
+def live_nodes(bp: Blueprint) -> list[str]:
+    """Nodes still attached to a root through passed splits (what a PARTIAL result submits)."""
+    roots = [r for r in (bp.target_root_id, bp.negation_root_id) if r is not None]
+    return [nid for rid in roots for nid in _postorder(bp, rid)]
+
+
 @dataclass(frozen=True)
 class TreeSource:
     source: str

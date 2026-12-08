@@ -2,7 +2,8 @@
 
 Script format: {"<role>": [step, ...], ...}. Each step is consumed once, in order, and is either
 a plain string (stdout) or an object:
-    {"stdout": str | object, "writes": {"<path relative to cwd>": "<content>"}, "exit": "ok"}
+    {"stdout": str | object, "writes": {"<path relative to cwd>": "<content>"}, "exit": "ok",
+     "tokens": {"input": int, "output": int, ...}}   # reported as cli_reported; omitted → null
 An object `stdout` is serialized as JSON, so scripts can hold agent JSON outputs readably.
 `writes` simulates an agent editing files in its cwd (e.g. the Lean agent writing Attempt.lean).
 """
@@ -13,7 +14,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from harness.core.schemas import CallExit
+from harness.core.schemas import CallExit, TokenUsage
 from harness.pools.adapters.base import NULL_TOKENS, AdapterResult
 
 
@@ -49,10 +50,15 @@ class MockAdapter:
         stdout = step.get("stdout", "")
         if not isinstance(stdout, str):
             stdout = json.dumps(stdout, ensure_ascii=False)
+        tokens = NULL_TOKENS
+        if "tokens" in step:
+            t = step["tokens"]
+            tokens = TokenUsage(input=t.get("input"), cached_input=t.get("cached_input"),
+                                output=t.get("output"), reasoning=t.get("reasoning"), source="cli_reported")
         return AdapterResult(
             stdout=stdout,
             exit_kind=CallExit(step.get("exit", "ok")),
-            tokens=NULL_TOKENS,
+            tokens=tokens,
             raw_log=stdout,
             model="mock",
         )

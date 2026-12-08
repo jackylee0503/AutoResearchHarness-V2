@@ -9,6 +9,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from harness.core.config import StopConditions
 from harness.dag.lean_check import FakeLeanChecker, LeanFileChecker
 from harness.gate_client import GateClient
 from harness.memory.events import EventStore
@@ -35,12 +36,9 @@ def cmd_run(args: argparse.Namespace) -> int:
         lean_proj=Path(args.lean_proj).resolve(),
         prompts_dir=Path(args.prompts_dir).resolve(),
         harness_sha=harness_sha(),
-        k=args.k,
+        stop=StopConditions.load(Path(args.stop_conditions)),
         max_cycles=args.max_cycles,
-        max_lean_attempts=args.max_lean_attempts,
-        max_gap_loops=args.max_gap_loops,
-        max_split_depth=args.max_split_depth,
-        max_nodes=args.max_nodes,
+        call_timeout_s=args.call_timeout,
     )
     checker = FakeLeanChecker() if args.lean_check == "fake" else LeanFileChecker(cfg.lean_proj)
     runner = Runner(cfg, load_router(Path(args.pools)), GateClient(shlex.split(args.gate_cmd)), checker)
@@ -70,12 +68,10 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--gate-cmd", required=True, help='e.g. "gate" or "python -m harness.testing.fake_gate"')
     run.add_argument("--prompts-dir", default=str(REPO_ROOT / "prompts"))
     run.add_argument("--run-id")
-    run.add_argument("--k", type=int, default=5)
-    run.add_argument("--max-cycles", type=int, default=50)
-    run.add_argument("--max-lean-attempts", type=int)
-    run.add_argument("--max-gap-loops", type=int)
-    run.add_argument("--max-split-depth", type=int)
-    run.add_argument("--max-nodes", type=int)
+    run.add_argument("--stop-conditions", default=str(REPO_ROOT / "configs" / "stop_conditions.example.json"),
+                     help="§8 stop conditions JSON (k, attempt caps, budgets, wall clock)")
+    run.add_argument("--max-cycles", type=int, default=10_000, help="safety net only")
+    run.add_argument("--call-timeout", type=float, default=3600.0, help="seconds per agent call")
     run.add_argument("--lean-check", choices=["lean", "fake"], default="lean",
                      help="assembly checks with the real Lean toolchain (default) or a text stand-in")
     run.set_defaults(func=cmd_run)
