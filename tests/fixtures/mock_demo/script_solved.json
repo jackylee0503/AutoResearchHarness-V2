@@ -1,0 +1,9 @@
+{
+  "scheduler": [{"stdout": {"action": "PAPER", "pid": "P1", "node": "P1.root"}}],
+  "paper.sketchA": ["Commutativity is Nat.add_comm; induction on b otherwise."],
+  "paper.sketchB": ["Induct on a: base 0 + b = b + 0 by Nat.zero_add; step via Nat.succ_add."],
+  "paper.attackA": ["B's induction is fine but longer than needed."],
+  "paper.attackB": ["A relies on a library lemma; acceptable, it exists in core."],
+  "redteam": [{"stdout": {"verdict": "PASS", "outline": ["apply Nat.add_comm a b"], "gaps": [], "refs": ["Nat.add_comm"]}}],
+  "lean": [{"stdout": "wrote proof", "writes": {"Work/P1.root/Attempt.lean": "theorem target (a b : Nat) : a + b = b + a := Nat.add_comm a b\n"}}]
+}

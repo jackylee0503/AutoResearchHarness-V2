@@ -41,6 +41,7 @@ from harness.core.schemas import (
 )
 
 __all__ = [
+    "GENESIS_HASH",
     "Blueprint",
     "BlueprintNode",
     "CacheEntry",
@@ -50,7 +51,6 @@ __all__ = [
     "EventRecord",
     "FailureKind",
     "FailureRecord",
-    "GENESIS_HASH",
     "InputLayer",
     "InstructionRef",
     "NodeStatus",

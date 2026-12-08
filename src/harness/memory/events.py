@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
 import json
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -23,7 +23,7 @@ class HashChainError(ValueError):
 
 
 def _utc_now_iso() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 class EventStore:
@@ -32,6 +32,15 @@ class EventStore:
     def __init__(self, run_dir: Path) -> None:
         self.run_dir = run_dir
         self.events_path = run_dir / "logs" / "events.jsonl"
+        # (size, mtime_ns) of the file as this store last wrote it, plus the replayed tail.
+        # Lets append() skip a full replay when nobody else touched the file since.
+        self._tail: tuple[tuple[int, int], list[EventRecord], SSDState] | None = None
+
+    def _file_stamp(self) -> tuple[int, int] | None:
+        if not self.events_path.is_file():
+            return None
+        st = self.events_path.stat()
+        return (st.st_size, st.st_mtime_ns)
 
     def append(
         self,
@@ -45,7 +54,10 @@ class EventStore:
         sync_ssd: bool = True,
     ) -> tuple[EventRecord, SSDState]:
         """Validate, hash-chain, append one event, and optionally materialize SSD projection."""
-        records, current_state = self.replay(verify_disk_ssd=False)
+        if self._tail is not None and self._tail[0] == self._file_stamp():
+            records, current_state = self._tail[1], self._tail[2]
+        else:
+            records, current_state = self.replay(verify_disk_ssd=False)
         next_seq = len(records)
         prev_hash = records[-1].event_hash if records else GENESIS_HASH
         timestamp = ts or _utc_now_iso()
@@ -94,6 +106,10 @@ class EventStore:
         with self.events_path.open("a", encoding="utf-8") as fh:
             fh.write(json.dumps(final_record.to_dict(), sort_keys=True, ensure_ascii=False) + "\n")
             fh.flush()
+
+        stamp = self._file_stamp()
+        assert stamp is not None
+        self._tail = (stamp, [*records, final_record], new_state)
 
         if sync_ssd:
             write_ssd_projection(self.run_dir, new_state)

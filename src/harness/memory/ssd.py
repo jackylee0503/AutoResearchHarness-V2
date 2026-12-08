@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field, replace
 import json
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -149,6 +149,10 @@ def apply_event(state: SSDState, event: EventRecord) -> SSDState:
         if verdict == PaperVerdict.PASS:
             nodes[node.id] = replace(updated, status=NodeStatus.LEAF_READY)
         elif verdict == PaperVerdict.GAP:
+            nodes[node.id] = replace(updated, status=NodeStatus.OPEN)
+        elif verdict == PaperVerdict.FALSE and node.parent is None:
+            # An informal FALSE never refutes a root (§3.1): only Negation.lean passing the gate
+            # does. The root stays OPEN; the runner records the claim as a failure.
             nodes[node.id] = replace(updated, status=NodeStatus.OPEN)
         elif verdict == PaperVerdict.FALSE:
             nodes[node.id] = replace(updated, status=NodeStatus.DEAD)

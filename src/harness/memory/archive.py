@@ -42,6 +42,15 @@ class ArchiveStore:
     def write_call_output(self, call_id: str, output_text: str) -> tuple[str, str]:
         return self._write_once(self.archive_dir / "calls" / f"{call_id}.output.txt", output_text)
 
+    def write_call_raw(self, call_id: str, raw_log: str) -> tuple[str, str]:
+        return self._write_once(self.archive_dir / "calls" / f"{call_id}.raw.txt", raw_log)
+
+    def next_call_id(self) -> str:
+        """Next free call id, derived from the archive so it survives restarts."""
+        calls_dir = self.archive_dir / "calls"
+        n = len(list(calls_dir.glob("*.prompt.txt"))) if calls_dir.is_dir() else 0
+        return f"c{n + 1:06d}"
+
     def write_paper_artifact(
         self, node_id: str, session_id: str, filename: str, content: str
     ) -> tuple[str, str]:

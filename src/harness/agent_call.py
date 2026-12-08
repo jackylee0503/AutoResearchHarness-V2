@@ -1,0 +1,118 @@
+"""Runner-owned agent invocation: archive prompt/output, log the call, record schema violations.
+
+Roles receive `AgentCaller.bind(...)` as their `AgentCall`, so every call goes through one place
+that writes calls.jsonl (§7.1) and violations.jsonl (§7.3). Non-Lean roles run in a fresh empty
+temp dir; the Lean agent runs in lean_proj.
+"""
+
+from __future__ import annotations
+
+import json
+import tempfile
+import time
+from collections.abc import Callable
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any, TypeVar
+
+from harness.core.hashing import canonical_sha256
+from harness.core.schemas import (
+    CallExit,
+    CallLog,
+    InputLayer,
+    InstructionRef,
+    OutputRef,
+    RoleKind,
+    SchemaViolationError,
+    ViolationKind,
+    ViolationRecord,
+)
+from harness.memory.archive import ArchiveStore, load_prompt_template
+from harness.pools.router import Router
+from harness.roles.common import AgentCall, AgentCallError
+
+T = TypeVar("T")
+
+
+def utc_now() -> str:
+    return datetime.now(UTC).isoformat()
+
+
+def render_prompt(template: str, input_layer: InputLayer, payload: dict[str, Any]) -> str:
+    body = json.dumps(payload, indent=2, ensure_ascii=False, sort_keys=True)
+    return f"{template.rstrip()}\n\n## INPUT ({input_layer.value})\n\n```json\n{body}\n```\n"
+
+
+class AgentCaller:
+    def __init__(
+        self,
+        *,
+        run_id: str,
+        harness_sha: str,
+        archive: ArchiveStore,
+        router: Router,
+        prompts_dir: Path,
+        lean_proj: Path,
+        timeout_s: float = 1800.0,
+    ) -> None:
+        self.run_id = run_id
+        self.harness_sha = harness_sha
+        self.archive = archive
+        self.router = router
+        self.prompts_dir = prompts_dir
+        self.lean_proj = lean_proj
+        self.timeout_s = timeout_s
+        self.last_call_id: str | None = None
+
+    def bind(self, *, cycle: int, pid: str, node: str) -> AgentCall:
+        def call(role: RoleKind, template_id: str, input_layer: InputLayer,
+                 payload: dict[str, Any], parse: Callable[[str], T]) -> T:
+            return self._call(cycle, pid, node, role, template_id, input_layer, payload, parse)
+
+        return call  # type: ignore[return-value]
+
+    def _call(self, cycle: int, pid: str, node: str, role: RoleKind, template_id: str,
+              input_layer: InputLayer, payload: dict[str, Any], parse: Callable[[str], T]) -> T:
+        template, template_sha = load_prompt_template(self.prompts_dir, template_id)
+        prompt = render_prompt(template, input_layer, payload)
+        call_id = self.archive.next_call_id()
+        self.last_call_id = call_id
+        prompt_path, prompt_sha = self.archive.write_call_prompt(call_id, prompt)
+        pool, adapter = self.router.adapter_for(role)
+
+        started_at, t0 = utc_now(), time.monotonic()
+        if role == RoleKind.LEAN:
+            result = adapter.run(prompt, role=role.value, cwd=self.lean_proj, timeout_s=self.timeout_s)
+        else:
+            with tempfile.TemporaryDirectory(prefix="harness-agent-") as tmp:
+                result = adapter.run(prompt, role=role.value, cwd=Path(tmp), timeout_s=self.timeout_s)
+        duration = time.monotonic() - t0
+        out_path, out_sha = self.archive.write_call_output(call_id, result.stdout)
+        self.archive.write_call_raw(call_id, result.raw_log)
+
+        exit_kind, parsed, error = result.exit_kind, None, None
+        if exit_kind == CallExit.OK:
+            try:
+                parsed = parse(result.stdout)
+            except SchemaViolationError as exc:
+                exit_kind, error = CallExit.SCHEMA_ERROR, exc
+
+        self.archive.append_call_log(CallLog(
+            call_id=call_id, run_id=self.run_id, harness_sha=self.harness_sha,
+            cycle=cycle, pid=pid, node=node, role=role, pool=pool, model=result.model,
+            model_params={}, started_at=started_at, ended_at=utc_now(), duration_s=duration,
+            tokens=result.tokens,
+            instruction=InstructionRef(template_id=template_id, template_sha=template_sha,
+                                       prompt_sha=prompt_sha, prompt_path=prompt_path),
+            input_layer=input_layer, input_sha=canonical_sha256(payload),
+            output=OutputRef(path=out_path, sha=out_sha, schema_valid=exit_kind == CallExit.OK),
+            exit=exit_kind,
+        ))
+        if error is not None:
+            self.archive.append_violation(ViolationRecord(
+                ts=utc_now(), call_id=call_id, role=role.value,
+                kind=ViolationKind.SCHEMA, detail=str(error),
+            ))
+        if exit_kind != CallExit.OK:
+            raise AgentCallError(call_id, exit_kind.value, str(error) if error else "agent call failed")
+        return parsed  # type: ignore[return-value]

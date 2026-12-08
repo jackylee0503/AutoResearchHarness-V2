@@ -255,3 +255,20 @@ def test_detects_manual_disk_tampering_of_ssd_projection(tmp_path: Path) -> None
 
     with pytest.raises(SSDTamperError, match="on-disk SSD projection tampered"):
         store.replay(verify_disk_ssd=True)
+
+
+def test_append_notices_writes_from_another_store(tmp_path: Path) -> None:
+    """The append fast path must not reuse a stale tail after someone else appended."""
+    a, b = EventStore(tmp_path), EventStore(tmp_path)
+    stmt = "theorem t : True := sorry"
+    root = {"id": "P1.root", "parent": None, "children": [], "status": "OPEN", "informal": "",
+            "lean_stmt": stmt, "lean_stmt_sha": sha256_text(stmt), "split_check": None, "depth": 0,
+            "visits": 0, "attempts": 0, "created_cycle": 0, "root_kind": "TARGET"}
+    a.append(cycle=0, pid="P1", node=None, event=EventKind.PROBLEM_INIT,
+             detail={"target_root": root, "negation_root": None})
+    b.append(cycle=1, pid="P1", node="P1.root", event=EventKind.PAPER_VERDICT, detail={"verdict": "GAP"})
+    rec, _ = a.append(cycle=2, pid="P1", node="P1.root", event=EventKind.PAPER_VERDICT,
+                      detail={"verdict": "GAP"})
+    assert rec.seq == 2
+    records, state = a.replay(verify_disk_ssd=True)
+    assert len(records) == 3 and state.blueprints["P1"].nodes["P1.root"].visits == 2

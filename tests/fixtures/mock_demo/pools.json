@@ -1,0 +1,22 @@
+{
+  "_note": "Mock pools for the paid-call-free E2E loop. One pool per letter so cross-validation holds.",
+  "pools": {
+    "mockA": {"adapter": "mock", "script": "script_solved.json"},
+    "mockB": {"adapter": "mock", "script": "script_solved.json"},
+    "mockC": {"adapter": "mock", "script": "script_solved.json"}
+  },
+  "roles": {
+    "scheduler": "mockA",
+    "paper.sketchA": "mockA",
+    "paper.attackA": "mockA",
+    "paper.sketchB": "mockB",
+    "paper.attackB": "mockB",
+    "redteam": "mockC",
+    "lean": "mockB"
+  },
+  "cross_validation": {
+    "paper_sketch_distinct_pools": true,
+    "paper_redteam_exclude_sketch_pools": true,
+    "lean_exclude_scheduler_pool": true
+  }
+}
