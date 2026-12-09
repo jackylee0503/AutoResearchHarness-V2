@@ -142,11 +142,19 @@ class CodexAdapter:
         self.command = list(command) if command is not None else ["codex"]
 
     def argv(self, role: str) -> list[str]:
-        args = ["exec", "--json", "--skip-git-repo-check", "--model", self.model]
-        if role != RoleKind.LEAN.value:
-            args.extend(["--sandbox", "read-only"])
-        args.append("-")
-        return args
+        sandbox = "workspace-write" if role == RoleKind.LEAN.value else "read-only"
+        return [
+            "-a",
+            "never",
+            "exec",
+            "--json",
+            "--skip-git-repo-check",
+            "--sandbox",
+            sandbox,
+            "--model",
+            self.model,
+            "-",
+        ]
 
     def run(self, prompt: str, *, role: str, cwd: Path, timeout_s: float) -> AdapterResult:
         proc = run_process(

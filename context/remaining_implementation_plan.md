@@ -14,8 +14,8 @@
 | **Phase 2** | ✅ 완료 | `dag/{assembly,lean_check,lean_text,workspace}`, `roles/*`, `pools/router`, `pools/adapters/mock`, `runner*`, `stop.py`, `gate_client`, `testing/fake_gate`, `cli (run/replay)`, 78 tests PASS (4종 결과 + 정지조건 전부 검증) | 운영 글루만 잔여: `harness init/preflight`, `run_config.json` 연동, 매 사이클 자동 `commit/push`, `monolith` 머지 (Phase 3/5에서 합류) |
 | **Phase 3** | ✅ 완료 | 별도 repo `~/dev/harness-gate` 구현·커밋(`0a192fc`), `sandbox-exec` + `lake comparator --paranoid` 실측, `gate canary` 5/5 PASS, `gate_client.py` `gate_sha`/clean 검증 | — |
 | **Phase 4** | ✅ 완료 | `claude`/`codex`/`gemini` 어댑터 + fixture 테스트, quota/rate-limit 라우터, `eval.py` + `harness eval` | `codex` CLI 설치(선택), `backtranslate`/`redteam` LLM 리뷰(선택) |
-| **Phase 5** | ✅ 완료 | `workspace_git.py`(매 사이클 자동 commit/push), `promote.py`(`Library/` 승격 + `gate lock`), `dryrun.py`, `unattended.py`, `ops.py`(`init`/`preflight`), `scripts/run_unattended.sh`, `~/dev/experiment-workspace` 구성 및 실제 `harness-gate`+Lean 4.36.0 무인 드라이런(`P1=SOLVED`, `P2=DISPROVED`, 위반 0건, `replay` 100% 일치, `promote` 완료, 총 40.3s), `configs/stop_conditions.json` 확정 | 본 실험용 Mathlib 추가 시 `lake comparator` 비용 재측정 |
-| **Phase 6** | ⬜ 미착수 | — | 본 문제 4개 잠금, `run_config.json` 고정, 본 실험 무인 실행 및 ledger 평가 |
+| **Phase 5** | ✅ 완료 | `workspace_git.py`(매 사이클 자동 commit/push), `promote.py`(`Library/` 승격 + `gate lock`), `dryrun.py`, `unattended.py`, `ops.py`(`init`/`preflight`), `scripts/run_unattended.sh`, `~/dev/experiment-workspace` 구성 및 실제 `harness-gate`+Lean 4.36.0 무인 드라이런(`P1=SOLVED`, `P2=DISPROVED`, 위반 0건, `replay` 100% 일치, `promote` 완료, 총 40.3s), `configs/stop_conditions.json` 확정, Mathlib `v4.36.0` + `Library/GrainOfTruth`(30모듈) 이식 및 `lake comparator --paranoid` 실측 완료(57.55s) | — |
+| **Phase 6** | ⬜ 미착수 | — | Batch 1 (`P1=T2Plus`, `P2=Task1a`) 잠금([`BATCH1_TARGET_SPEC.md`](../research/got/BATCH1_TARGET_SPEC.md)), `run_config.json` 고정, 무인 실행 및 ledger 평가 → 이후 Batch 2+ (`1b+2`, `3A`, 잔여 T2/Target 2b) |
 
 ---
 

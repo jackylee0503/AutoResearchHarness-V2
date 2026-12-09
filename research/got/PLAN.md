@@ -99,16 +99,19 @@
 
 (세션 전 가설 원문: H5는 "O에 대해 상대화해도 Def 1이 성립할 가능성이 높다", B는 "오라클의 본질은 반측도 완성". 둘 다 위와 같이 수정됨.)
 
-## 5. 순서 (2026-12-09 갱신)
+## 5. 순서 (2026-12-09 갱신 — Batch 분할 확정, 상세는 [BATCH1_TARGET_SPEC.md](BATCH1_TARGET_SPEC.md))
 
+### Batch 1 (첫 실전 무인 루프 — 먼저 완료)
 1. **T2+ 검증 → Lean (최우선).** 가장 확실하고 가장 큰 진전이다.
    - (a) 새로움 확인: **완료** ([literature/15](literature/15_새로움_확인_T2plus_2026-12-09.md)). 선점 없음. 단 Nachbar 1997 Remark 7이 MP에 대해 증명 없이 주장 → "Remark 7의 증명 + 일반화 + δ·P 균일성 + 형식화"로 위치. 등급 4. 남은 위험: Nachbar 2005 출판본, Remark 7 피인용 추적.
    - (b) 새 Lean 보조정리 두 개: 일반 사전판 `marker_tree_evidence_floor`, 측도 사전에서 C_sec의 가치 ≥ g.
-   - (c) Target.lean 잠금 → 스프린트.
-2. 과제 1a (adjunction ⇒ Def 2) Lean 보조정리 + 프리프린트 문구 수정.
-3. 과제 3A 상대화: 종이 증명 먼저. Lean은 `ComputableIn` 기반 작업 비용을 보고 정한다.
-4. 과제 1b + 2 (확률 상대 / 보편 혼합): 래퍼를 환경 수준으로 옮긴 ν가 l.s.c.인지 종이 세션으로 확인한다.
-5. 잔여 T2 (0-보안, 일반 MM), 1c, Target 2b: 열린 문제로 남긴다.
+   - (c) Target.lean 잠금 → 무인 루프 ([BATCH1_TARGET_SPEC.md](BATCH1_TARGET_SPEC.md) §2.1).
+2. **과제 1a (adjunction ⇒ Def 2)** Lean 보조정리 + 프리프린트 문구 수정 ([BATCH1_TARGET_SPEC.md](BATCH1_TARGET_SPEC.md) §2.2).
+
+### Batch 2+ (Batch 1 완료 후 진행 — 종이 확정 뒤 잠금)
+3. 과제 1b + 2 (확률 상대 / 보편 혼합): 래퍼를 환경 수준으로 옮긴 ν가 l.s.c.인지 종이 세션으로 먼저 확인한다.
+4. 과제 3A 상대화: 종이 증명 먼저. Lean은 `ComputableIn` 기반 작업 비용을 보고 정한다.
+5. 잔여 T2 (0-보안, 일반 MM), 1c, Target 2b: Batch 1·2 이후 종이 탐색(잔여 T2는 종이 전용).
 
 ## 6. 그대로 이어 쓰는 규칙
 
@@ -122,3 +125,4 @@
 - 2026-12-09: 사용자가 과제 5개(prefix-compilation 완화, stochastic opponent, 불가능성·필요조건, reflective oracle 관계, zero-counter·measure-valued)를 정함. 가정 분해 틀과 4→1→2→3→5 순서를 채택함.
 - 2026-12-09: H5 가설을 약화하고 가설 B(측도 완성)를 주 가설로 둠. 과제 4에서 확인한다.
 - 2026-12-09: 과제 4 진단 결과 가설 B는 단독 설명으로 기각. 제1 파단점은 결정론적 Def 1(Purity). 측도판 T2+(양수 보안가치, ε가 δ·P와 무관)가 종이에서 참으로 나와 최우선 타깃이 됨.
+- 2026-12-09: 첫 실전 무인 루프는 Batch 1(T2+ + 과제 1a)로 먼저 진행하고, 나머지 3개(1b+2, 3A, 잔여 T2/Target 2b)는 Batch 1 완료 후 Batch 2+로 진행하기로 확정([BATCH1_TARGET_SPEC.md](BATCH1_TARGET_SPEC.md)).

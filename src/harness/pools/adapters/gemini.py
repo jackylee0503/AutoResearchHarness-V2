@@ -134,16 +134,17 @@ class GeminiAdapter:
         self.command = list(command) if command is not None else ["agy"]
 
     def argv(self, role: str) -> list[str]:
-        args = ["--output-format", "json", "--model", self.model]
-        if role != RoleKind.LEAN.value:
-            args.extend(["--tools", ""])
+        args = ["--output-format", "json", "--model", self.model, "--disable-slash-commands"]
+        if role == RoleKind.LEAN.value:
+            args.extend(["--dangerously-skip-permissions", "--sandbox"])
+        else:
+            args.extend(["--mode", "plan"])
         return args
 
     def run(self, prompt: str, *, role: str, cwd: Path, timeout_s: float) -> AdapterResult:
         proc = run_process(
-            [*self.command, *self.argv(role)],
+            [*self.command, *self.argv(role), f"--print={prompt}"],
             cwd=cwd,
-            stdin_text=prompt,
             timeout_s=timeout_s,
         )
         return parse_result(proc, default_model=self.model)
