@@ -102,7 +102,7 @@
 ## 5. 순서 (2026-12-09 갱신)
 
 1. **T2+ 검증 → Lean (최우선).** 가장 확실하고 가장 큰 진전이다.
-   - (a) 새로움 확인: Nachbar 2005 출판본, Norman 2022, Noguchi 2015와 대조한다. ε가 P와 무관한 측도판 결과가 있는지 본다.
+   - (a) 새로움 확인: **완료** ([literature/15](literature/15_새로움_확인_T2plus_2026-12-09.md)). 선점 없음. 단 Nachbar 1997 Remark 7이 MP에 대해 증명 없이 주장 → "Remark 7의 증명 + 일반화 + δ·P 균일성 + 형식화"로 위치. 등급 4. 남은 위험: Nachbar 2005 출판본, Remark 7 피인용 추적.
    - (b) 새 Lean 보조정리 두 개: 일반 사전판 `marker_tree_evidence_floor`, 측도 사전에서 C_sec의 가치 ≥ g.
    - (c) Target.lean 잠금 → 스프린트.
 2. 과제 1a (adjunction ⇒ Def 2) Lean 보조정리 + 프리프린트 문구 수정.
