@@ -1,0 +1,78 @@
+<!-- A_attack · gemini · 2026-12-09 01:19 -->
+
+## Verdict: REPAIRABLE
+
+[inference] 진단의 핵심 결론—$O$-상대화에서 결정적 병목은 확률 근사 불가능성(`H5`)이나 측도 완성(`B`)이 아니라, 반사 오라클의 동률 무작위화에서 비롯되는 단일값 근사·순수 선택자(`exists_pure_selector`) 및 결정론적 재생 상대 $K$의 부재(`marker_tree_evidence_floor`)라는 점—은 수학적으로 건전합니다. 그러나 (1) `Def 2(ii)`/래퍼가 전 지지 `M^O_refl` 사전에서도 깨진다는 주장, (2) §0 표에서 `Termination = 0 / evidence`를 `BREAKS`로 분류해 §3과 모순되는 점, (3) `Def 1`의 $O$-추정 가능성(`O`-estimability) 생존과 확률적 $K$의 1스텝 마커 붕괴·재방문 불일치 누락, (4) §4 지도(Map)의 숨은 가정과 `0'` 구성의 정밀도 스케일링 누락, (5) 존재하지 않는 `arxiv.org/html/1609.05058` 링크 등 여러 `MAJOR`·`MINOR` 오류가 있어 수정이 필요합니다.
+
+---
+
+## Objections
+
+1. **`MAJOR` — `Def 2(ii)` / 래퍼 하계는 전 지지 완성 사전에서 실제로 깨지지 않음 (§0 행 4, §2 문단 4)**
+   - **해당 단계:** §0 표의 `Wrapper q, Def 2(ii) | BREAKS | 97%` 및 §2 문단 4(*"L.s.c. weights, full support, and multiplicative dominance of each component do not give an injective $J$ with $w_{J(p)} \ge \lambda w_p$ for one $\lambda > 0$..."*).
+   - **반론 및 반례 논증:** [inference] LTF의 l.s.c. 가중치 가정만으로 코드 수준의 단사 컴파일러 $J$와 $w_{J(p)} \ge \lambda w_p$ (문자 그대로의 `Def 2(ii)`)가 따라 나오지 않는다는 지적 자체는 옳습니다. 그러나 **정리 4의 래퍼 하계(`utm_wrapped_marker_value_lower`)는 개별 프로그램 위의 단사 $J$를 필요로 하지 않으며**, §0 Row 5와 §2 문단 4가 전제하는 **전 지지(full support) l.s.c. 사전** 아래에서는 혼합 자체의 자기지배(self-dominance)로 그대로 살아남습니다([14_과제1](file:///Users/ljyai/AutoResearchHarness-V2/research/got/literature/14_%EA%B3%BC%EC%A0%9C1_%EB%B3%B4%ED%8E%B8%EA%B8%B0%EA%B3%84_%EC%A0%95%EC%9D%98_%ED%99%95%EC%9D%B8_2026-12-09.md#L41-L47)의 합성 논증과 동일 구조).
+     - [verified: [reflective_oracles_recent.md](file:///Users/ljyai/Desktop/RSI%20is%20REAL/GrainOfTruth/research/literature/logs/2026-12-03/reflective_oracles_recent.md#L30-L31), [01_문헌별_정리.md](file:///Users/ljyai/Desktop/RSI%20is%20REAL/GrainOfTruth/research/literature/01_%EB%AC%B8%ED%97%8C%EB%B3%84_%EC%A0%95%EB%A6%AC.md#L193) — LTF Prop. 20; arXiv:2508.16245v1 Thm. 8–9, Thm. 20] LTF Prop. 20(또는 동시 게임 전략 클래스 $P^O_{\rm refl}$에 대한 Wyeth Thm. 20)에 의해 $O$-완성 혼합 $\bar\xi$는 $M^O_{\rm refl}$(또는 $P^O_{\rm refl}$)에 속하며 모든 원소 $\nu$를 지배합니다($\bar\xi(u) \ge w(\nu)\nu(u)$). 또한 Wyeth Thm. 8–9에 의해 $\bar\xi$는 거의 확실히 정지하는 $O$-샘플러 $S_{\bar\xi}$를 가집니다.
+     - [inference] 이제 $f := \texttt{finiteMarkerCut}$에 대해 입력 이력 $h$에서 $S_{\bar\xi}(f(h))$를 실행하는 단일 $O$-pTM을 잡으면, 거의 확실히 정지하므로 $O$-완성에 의해 불변이고 그 유도 커널 $\nu_f(\cdot \mid h) := \bar\xi(\cdot \mid f(h))$는 $P^O_{\rm refl} \subseteq M^O_{\rm refl}$에 속합니다($f$가 현재 행동 $a_t$를 보지 않으므로 동시 게임 조건 유지). 전 지지에 의해 $\lambda := w(\nu_f) > 0$이며, 임의의 `markerClean` 마커 $h$에서 $L_{\nu_f}(h) = \bar\xi(h)$이므로 임의의 후속 이력 $x$에 대해
+       $$\bar\xi(x \mid h) = \frac{\bar\xi(h \cdot x)}{\bar\xi(h)} \ge \frac{w(\nu_f)\,\nu_f(h \cdot x)}{\bar\xi(h)} = \lambda\,\nu_f(x \mid h).$$
+       여기에 §3의 $\mu z^2$ 논증을 $\nu_f$ 하나에만 적용하면 $V_{\rm norm}^{r^*}(h) \ge \lambda\mu\,\bar\xi(b \mid h)^2$가 $\pi, \delta$와 무관한 단일 상수 $\lambda = w(\nu_f) > 0$로 성립합니다(즉 정규화 사전은 물론 비정규 l.s.c. 가중치의 $O$-완성 혼합 $\bar\xi$에서도 성립).
+     - [inference] 반대로 LTF Cor. 24의 문자 그대로의 조건(전 지지 불필요)을 취하면 `Def 2(i)`(Row 5)부터 먼저 깨집니다.
+   - **수정:** §0 행 4를 분리하여 "코드 수준 단사 컴파일러 `Def 2(ii)`"는 임의 l.s.c. 가중치에서 보장되지 않지만, 증명이 실제로 쓰는 **래퍼 하계(의미론적 자기지배)**는 전 지지 $M^O_{\rm refl}$/$P^O_{\rm refl}$ 사전에서 `SURVIVES`로 정정하십시오.
+
+2. **`MAJOR` — §0 행 6(`Termination = 0 / evidence | BREAKS`)과 §3의 내부 모순**
+   - **해당 단계:** §0 표 행 6(*"Termination = 0 / evidence | BREAKS | 99% | Completion fills missing mass. Evidence and its monotonicity survive, but the proof loses its deterministic witness for a positive floor across the replay tree."*).
+   - **반론:** [inference] §3 자체가 증명하듯, `Termination = 0`이 완성(측도화)으로 제거되는 것은 정리를 **깨뜨리지 않습니다**. 반측도 결손(hell twins)은 불가능성 증명의 의존 가정이 아니라 극복해야 할 장애물(Obstacle 1)이었고, 완성된 측도에서도 `finite_evidence_step`, `finite_replay_transfer`([FiniteGames.lean](file:///Users/ljyai/Desktop/RSI%20is%20REAL/GrainOfTruth/GrainOfTruth/Games/FiniteGames.lean#L361-L430), [L1359-L1597](file:///Users/ljyai/Desktop/RSI%20is%20REAL/GrainOfTruth/GrainOfTruth/Games/FiniteGames.lean#L1359-L1597))가 그대로 성립하며 래퍼 하계도 §3의 $\lambda\mu(E(h_{\rm safe})/E(h))^2$로 유지됩니다(진단 §5 Target 2가 이를 확인). `marker_tree_evidence_floor`([FiniteGames.lean](file:///Users/ljyai/Desktop/RSI%20is%20REAL/GrainOfTruth/GrainOfTruth/Games/FiniteGames.lean#L1256-L1308))가 깨지는 원인은 **측도 완성이 아니라 순수 $O$-계산 가능 $K$의 부재(행 2–3)** 입니다. 따라서 행 6을 `BREAKS`로 두면 가설 `B`에 대한 §3의 반박과 정면으로 충돌합니다.
+   - **수정:** `Termination = 0` 의미론(완성으로 대체)은 증명을 깨뜨리지 않으므로 `SURVIVES (benignly removed)`로 두고, `marker_tree_evidence_floor`의 실패는 행 2–3의 결정론적 $K$ 부재의 결과로만 귀속시키십시오.
+
+3. **`MAJOR` — `Def 1`의 $O$-추정 가능성 생존·확률적 $K$의 실패 방식·원시 부분기계 이진탐색에 대한 부정확한 서술 (§0 행 1, §2 문단 2, §3 문단 1)**
+   - **해당 단계:**
+     1. §0 행 1(*"Def 1 (computable $\pi$) | BREAKS | ... Def 1 needs a single-valued approximation function"*).
+     2. §2 문단 2(*"The quantitative failure is the call to `marker_tree_evidence_floor`... For example, a prescribed sequence of $t$ fair binary tie outcomes has likelihood $2^{-t}$..."*).
+     3. §3 문단 1(*"For a total binary sampler... For a raw partial sampler the unconstrained region can be the whole interval $[\Pr(1), 1-\Pr(0)]$. Bisection there concerns completion..."*).
+   - **반론:**
+     - **(a) `Def 1`의 자연스러운 상대화:** [verified: arXiv:2508.16245v1 Def. 1 & Thm. 8] LTF/Wyeth에서 `Def 1`에 대응하는 확률 근사 개념은 실행마다 단일한 유리수를 요구하지 않고 모든 실행(확률 1)에서 오차 $2^{-k}$ 이내의 유리수를 내는 **$O$-estimability**(Wyeth Thm. 8의 이진 탐색 $B_T$)이며, 이는 모든 $\bar\lambda^O_T \in M^O_{\rm refl}$에 대해 **성립**합니다. 깨지는 것은 `Def 1`의 **단일값 결정론(single-valuedness)** 뿐입니다.
+     - **(b) 확률적 $K$의 추가 붕괴 지점 누락:** [inference] `Def 1`을 다중값 $O$-estimability($B_T$)로 완화하고 확률적 $K^O \in M^O_{\rm refl}$을 허용해도 증명은 깨지지만, 그 실패는 길이 $t$인 무한 트리(`2^{-t}`)까지 갈 필요도 없이 **단일 마커 $h$(깊이 1)** 에서 이미 발생합니다. 마커 $h$에서 `select`가 $B_T$의 동률 분기로 확률 $1/2$씩 두 행동을 고르면 $K^O(h)$가 $(1/2, 1/2)$로 섞여 `evidence(h_safe)/evidence(h) > 1 - a`([FiniteGames.lean](file:///Users/ljyai/Desktop/RSI%20is%20REAL/GrainOfTruth/GrainOfTruth/Games/FiniteGames.lean#L2970)), `small_discount_marker_gain`, `utm_wrapped_marker_value_lower`가 그 한 스텝에서 즉시 무너집니다. 또한 `blockReplay`([FiniteGames.lean](file:///Users/ljyai/Desktop/RSI%20is%20REAL/GrainOfTruth/GrainOfTruth/Games/FiniteGames.lean#L1053-L1070))가 매 라운드 `u.take i`에서 `detect`와 `bestAct`를 재실행할 때 $B_T$가 실행마다 다른 값을 내면 과거 감지/정렬 판정이 라운드마다 뒤집혀 `detected_block_rules`([FiniteGames.lean](file:///Users/ljyai/Desktop/RSI%20is%20REAL/GrainOfTruth/GrainOfTruth/Games/FiniteGames.lean#L2218-L2246))도 성립하지 않습니다.
+     - **(c) 원시 부분기계에 대한 이진탐색 논증 틈:** [verified: [01_문헌별_정리.md](file:///Users/ljyai/Desktop/RSI%20is%20REAL/GrainOfTruth/research/literature/01_%EB%AC%B8%ED%97%8C%EB%B3%84_%EC%A0%95%EB%A6%AC.md#L189) — LTF Def. 2] [inference] LTF Def. 2 자체는 미정지 구간 $[\lambda^O_T(1|x), 1 - \lambda^O_T(0|x)]$ 위에서 $O(T, x, p)$가 $p$에 대해 단조일 것을 강제하지 않으므로(예: $\lambda(1)=\lambda(0)=0$일 때 $O(T,x,1/2), O(T,x,1/4), O(T,x,3/4)$가 모두 $1/2$ 확률로 무작위화), 원시 부분기계 $T$에 직접 이진탐색을 돌리면 각 실행 구간 $[L, U]$가 기대값 $\bar\lambda^O_T(1|x) = \mathbb E[B_T]$를 포함한다는 보장이 없습니다. §3의 구간 이분법 논증은 $T$가 아니라 Wyeth Thm. 9의 완성된 전정지 샘플러 $S_T$(또는 Wyeth Thm. 8의 $q^O$-일관 분해)에 적용해야 엄밀합니다.
+   - **수정:** §0 행 1에 "$O$-estimability는 생존, 단일값성만 붕괴"를 명시하고, §2에 깊이 1 마커 비율 붕괴와 `blockReplay` 재평가 불일치를 추가하며, §3의 이진탐색을 완성 샘플러 $S_T$ 기준으로 기술하십시오.
+
+4. **`MAJOR` — §4 지도(Map)와 보조 논증의 숨은 가정·누락 (§4 행 6, 행 8, `Fixed-δ measure bound`)**
+   - **해당 단계:** §4 표 행 6(`Measure | O-computable`), 행 8(`Measure completed by O | X-computable`) 및 하단 `Fixed-δ measure bound`·`0'` 설명 문단.
+   - **반론:**
+     - **(a) 행 6(`Measure | O-computable`):** [verified: arXiv:2508.16245v1 Thm. 18 & §7] Wyeth Thm. 18은 환경 조건부가 **$O$-estimable**할 것을 요구합니다. 반면 §4 머리글은 "Priors cover the same-power pure opponents"만을 요구하며, 실제 Wyeth §7("Algorithm idea")과 §9도 단순 l.s.c. 가중치 혼합 $\zeta' = \sum w_\pi \pi$의 조건부가 $O$-estimable하지 않을 수 있음을 지적합니다(이를 $O$로 완성해야 행 9가 됨). 따라서 행 6은 "임의의/비정규 l.s.c. 측도 사전"에는 미적용이며, `$O$-estimable measure predictor`라는 별도 가정이 숨어 있습니다.
+     - **(b) 행 8(`Measure completed by O | X-computable`)과 `0'` 구성:**
+       1. [verified: [reflective_oracles_recent.md](file:///Users/ljyai/Desktop/RSI%20is%20REAL/GrainOfTruth/research/literature/logs/2026-12-03/reflective_oracles_recent.md#L33,L118) — LTF Cor. 7, Wyeth Thm. 28] 행 8이 `Impossible (if covers all X-pure)`와 `Possible (fixed limit-O mixture, X ≥_T 0')`를 나란히 둔 것은 모순이 아니나 그 이유를 적지 않았습니다: 한계 계산 가능 $O$에 대해 $M^O_{\rm refl} \subset \Delta_2$이고 반사 오라클은 정지 오라클이 아니므로(LTF Cor. 7), $M^O_{\rm refl}$은 $0'$-순수 상대를 모두 포함할 필요가 없습니다.
+       2. [verified: [reflective_oracles_recent.md](file:///Users/ljyai/Desktop/RSI%20is%20REAL/GrainOfTruth/research/literature/logs/2026-12-03/reflective_oracles_recent.md#L108-L111) — Wyeth §9] LTF의 l.s.c. 사전 $w$가 비정규 반분포(예: $2^{-K(T)}$)이면 순진한 혼합 샘플러는 거의 확실히 정지하지 않으므로, $0'$이 추정해야 하는 대상은 원래 혼합의 샘플러가 아니라 $O$-완성 혼합 $\bar\xi \in M^O_{\rm refl}$의 완성 샘플러(LTF Prop. 20 + Wyeth Thm. 9)입니다.
+       3. [inference] 마지막 문장(*"Finite expectimax with computable tails gives uniformly approximate greedy choices"*)은 정밀도 스케일링이 빠져 있습니다. 각 단계 $t$의 1스텝 벨만 오차가 상수 $\eta$이면, 도달 가능 이력 전체에서의 **균일** 후회 상계는 $\sum_{s\ge t} (\Gamma_s/\Gamma_t)\eta \sim \eta/(1-\delta)$로 커집니다. 전체 균일 오차 $\le \varepsilon$를 얻으려면 단계 $t$의 유한 expectimax 정밀도와 지평선 $H_t$를 $\eta_t = O(\varepsilon(1-\delta))$ 또는 $\eta_t = O(\varepsilon \gamma_t/\Gamma_t)$ ($\gamma_t > 0$일 때; $\gamma_t = 0$이면 다음 양수 $\gamma_s$까지 선독)로 스케일링해야 합니다(고정 $\delta$ 및 계산 가능 $\gamma, \Gamma$마다 $0'$으로 가능).
+     - **(c) `Fixed-δ measure bound` 논증의 2가지 틈:** [inference]
+       1. $s$를 따를 때 다른 열 $b \ne c(s(h_t))$도 $P(b \mid h_t) > 0$을 가질 수 있으므로, 단일 경로 $h_t$가 아니라 $h_t$ 아래 **$P$-양수 $s$-부분트리 전체** 위에서 벨만 망원합을 전개해야 합니다(모든 노드가 $\pi(s(\cdot)|\cdot) \ge p_0 > 0$에 의해 도달 가능하므로 전개 자체는 유효하며, 사실 측도가 아닌 반측도에서도 성립해 `ProgramOpponentPrior.lean`과 같은 $(1-\delta)^2$ 차수를 줍니다).
+       2. 이 논증은 계산 가능하지 않을 수 있는 $V^*$에 대한 후회 $R \ge p_0\mu(1-\delta)^2$만 하한하므로, 행 4의 `Impossible`을 완결하려면 증인 이력에서 행 10의 **유한 지평선 조회 테이블로 계산 가능한 $\rho$를 구성하는 단계**를 명시적으로 연결해야 합니다.
+   - **수정:** 행 6에 `$O$-estimable` 사전 가정을 명시하고, 행 8에 $M^O_{\rm refl}$의 $0'$-비포괄성·$\bar\xi$ 완성 샘플러·$(1-\delta)$ 정밀도 스케일링을 보완하며, `Fixed-δ measure bound`를 $s$-부분트리 전개 + 계산 가능 $\rho$ 절단으로 보강하십시오.
+
+5. **`MINOR` — 깨진 arXiv HTML 링크 및 세부 출처·표기 오류 (§0, §2, §3, §4, §5)**
+   - **해당 위치:**
+     - [inference] §0 행 8, §2 문단 4, §3 문단 1의 `https://arxiv.org/html/1609.05058`, `#S3.SS2`, `#S2`: 2016년 논문인 `1609.05058`은 `arxiv.org/html/` 경로가 존재하지 않습니다(`arxiv.org/abs/1609.05058`, `arxiv.org/pdf/1609.05058`, 또는 `ar5iv.labs.arxiv.org/html/1609.05058` 사용 필요).
+     - [verified: [01_문헌별_정리.md](file:///Users/ljyai/Desktop/RSI%20is%20REAL/GrainOfTruth/research/literature/01_%EB%AC%B8%ED%97%8C%EB%B3%84_%EC%A0%95%EB%A6%AC.md#L23,L43,L56)] §4에서 Nachbar (1997) 출처가 비공식 스크랩 사이트(`paperzz.com`)로 연결되어 있으며, 행 4에 Prop. 5를 인용할 때 Prop. 5가 요구하는 추가 가정(유리수 편향 동전·유리수 $\delta$·양 플레이어 모두 약우월 행동 없음—반면 `(G1)-(G4)`는 상대에게 약우월 열 예컨대 영열 `(0,0)^T`을 허용)과의 차이를 밝혀야 합니다.
+     - [inference] §2 문단 1에서 *"choose a valid history $h_i$ of each length $i$. Define a binary policy that, at length $i$, outputs the complement of the answer to $O(T_i, h, 1/2)$"*의 $h$와 $h_i$ 표기가 어긋나 있습니다(길이 $i$의 모든 $h$에 대해 정의하면 $h_i$ 선택이 불필요합니다).
+     - [inference] §3 문단 2(`The wrapped kernel agrees up to h`)와 §5 Target 2에서 `markerClean h` 및 `|h| = j^2` 조건(`finiteMarkerCut_prefix`가 $h$의 모든 접두사를 보존하기 위한 전제)이 생략되어 있고, Target 2의 `countable mixture`에 $\sum_p w_p \le 1$ 명시도 빠져 있습니다.
+     - [inference] §4 행 3(`Raw semimeasure | O-computable`): 일반 Def-2 형 사전은 미결(Open)이지만, $O$-기계 정지 문제에 대한 대각화로 **설계된(planted) 원시 $O$-반측도 혼합**에서는 $\delta$-독립 하계가 나올 여지가 있음을 주석으로 구분하면 더 정확합니다.
+   - **수정:** 링크를 정식 `arxiv.org/abs/1609.05058` 및 *Econometrica* 서지(또는 Levine 아카이브)로 교체하고, 위 표기·전제(`markerClean`, $\sum w_p \le 1$, Nachbar 가정 차이)를 명시하십시오.
+
+---
+
+## What is solid
+
+아래 핵심 구성 요소들은 Lean 4 코드베이스 및 1차 문헌 검증을 통해 반박되지 않았습니다.
+
+- **§1 Lean 4 증명 의존성 목록:** [FiniteGames.lean](file:///Users/ljyai/Desktop/RSI%20is%20REAL/GrainOfTruth/GrainOfTruth/Games/FiniteGames.lean#L43-L3454), [Computability.lean](file:///Users/ljyai/Desktop/RSI%20is%20REAL/GrainOfTruth/GrainOfTruth/Core/Computability.lean#L147-L201), [InitialBayes.lean](file:///Users/ljyai/Desktop/RSI%20is%20REAL/GrainOfTruth/GrainOfTruth/Semimeasure/InitialBayes.lean#L170-L189)에 인용된 모든 선언 이름, 구조, 의존 관계(`prefixFree_kraft`, `exists_pure_selector`, `exists_computable_stage_tools`, `blockReplay`, `marker_tree_evidence_floor`, `finite_replay_transfer`, `utm_wrapped_marker_value_lower`, `detected_mixture_loss`, `undetected_safe_value`, `utm_finite_dichotomy`)가 실제 파일과 정확히 일치합니다 [verified: 위 3개 `.lean` 파일 직접 대조].
+- **순수 $O$-선택자 부재 대각화(§2 문단 1) 및 매칭 페니 관점(§2 문단 3):** 길이 $i$에서 $1 - O(T_i, h, 1/2)$를 출력하는 이진 정책은 모든 총 순수 $O$-계산 가능 선택자 $T_i$와 달라 `exists_pure_selector`의 $O$-상대화를 직접 반박하며([verified: arXiv:2508.16245v1 §8]), 이는 `exists_computable_stage_tools`의 순수 `bestAct` 선택도 함께 깸을 보입니다 [inference]. (단, §2의 $K$가 순수 $O$-클래스에 없음을 보이려면 $T_i$ 대각화로 `select`가 순수 총 함수일 수 없음을 보인 것이 유효합니다.)
+- **가설 `H5` 및 `B`에 대한 본질적 판정(§3):**
+  - `H5`에 대해, 완성된 정책 $\bar\lambda^O_T$의 확률 근사 자체는 이진 탐색 $B_T$로 가능하지만([verified: arXiv:2508.16245v1 Thm. 8]), 실행 간 단일값성과 순수 선택자 추출이 깨진다는 구분은 정당합니다 [inference].
+  - `B`에 대해, 확률적 측도/부분확률 커널로 확장한 래퍼 하계 $V_{\rm norm}^{r^*}(h) \ge \lambda\mu (E(h_{\rm safe})/E(h))^2$ 유도([FiniteGames.lean](file:///Users/ljyai/Desktop/RSI%20is%20REAL/GrainOfTruth/GrainOfTruth/Games/FiniteGames.lean#L1708-L1881)의 `finiteMarkerCut` 기반, `markerClean` 마커에서 $(1-\delta)z_p\mu + \delta z_p^2\mu \ge z_p^2\mu$ 및 젠센 부등식)는 정확하며, `1 - 1/16 > 1/\sqrt{2}`이므로 기존 상수 체계와도 호환됩니다 [inference]. 따라서 **측도 완성이 아니라 동률 무작위화·자기참조를 통한 순수성 위반이 오라클의 결정적 역할**이라는 통찰은 굳건합니다 [inference].
+- **할인율·최적성 개념·$\rho$ 계산 가능성 비교(§0 행 8–10, §2 문단 5):**
+  - 계산 가능한 기하 할인 $\gamma_t = \delta^{t-1}$ ($\delta \in (0,1)\cap\mathbb Q$)은 LTF Assumption 17에 포함되며, 일반 계산 가능 합산 할인 $\gamma_t = 1/[t(t+1)]$ ($\Gamma_t = 1/t$)에서는 제곱수 마커 이후 $j$스텝 꼬리 비율 $\Gamma_{t+j}/\Gamma_t = t/(t+j) \to 1$이 되어 제곱 블록 길이가 직접 실패한다는 반례 계산도 정확합니다 [verified: [reflective_oracles_recent.md](file:///Users/ljyai/Desktop/RSI%20is%20REAL/GrainOfTruth/research/literature/logs/2026-12-03/reflective_oracles_recent.md#L31); 수식 검산].
+  - LTF Def. 19 + Cor. 24의 전 이력 정확 최적성은 도달 가능 이력에서의 증인 존재를 직접 배제합니다 [verified: [reflective_oracles_recent.md](file:///Users/ljyai/Desktop/RSI%20is%20REAL/GrainOfTruth/research/literature/logs/2026-12-03/reflective_oracles_recent.md#L34-L41); arXiv:1609.05058 Def. 19].
+  - 고정 이력·고정 $\delta$에서의 엄격 우위 비교자 $\rho$는 유한 지평선($\delta^N$ 오차 이내) 최적 행동표를 하드코딩하면 사전이나 오라클 없이도 계산 가능하게 유지됩니다 [inference].
+- **§5의 차기 타깃 1–3의 비선점성과 비자명성:**
+  - **Target 1 (T2):** 측도 믿음 + 계산 가능 무작위 정책 + $\delta$-독립 $\varepsilon_{P,G}$는 Nachbar(1997/2005, $\varepsilon$가 $\delta$ 또는 $1/(1-\delta)$ 정화 손실에 의존), Norman(2022, Cor. 1의 $\varepsilon(\lambda)$ 및 on-path 완화), Leike 학위논문 Thm. 5.13(ex ante 조밀성)에 의해 선점되지 않았으며, 고정 사전 양화 순서 덕분에 LH COLT 2015 Thm. 7의 dogmatic 반례로 자명히 거짓이지도 않습니다 [verified: [01_문헌별_정리.md](file:///Users/ljyai/Desktop/RSI%20is%20REAL/GrainOfTruth/research/literature/01_%EB%AC%B8%ED%97%8C%EB%B3%84_%EC%A0%95%EB%A6%AC.md#L40-L92,L155), [reflective_oracles_recent.md](file:///Users/ljyai/Desktop/RSI%20is%20REAL/GrainOfTruth/research/literature/logs/2026-12-03/reflective_oracles_recent.md#L179-L230)].
+  - **Target 2 (컴파일러 포함 확률·측도 확장):** [FiniteGames.lean](file:///Users/ljyai/Desktop/RSI%20is%20REAL/GrainOfTruth/GrainOfTruth/Games/FiniteGames.lean#L361-L1598)의 재생·전이 보조정리들과 §3의 제곱 사후 하계가 결합되어 실제로 참이며(`markerClean` 및 $\sum w_p \le 1$ 명시 시) 비자명합니다 [inference].
+  - **Target 3 (Task 3A, 튜링 오라클 $X$-상대화):** 단일값 결정론적 튜링 오라클 $X$에 대해서는 `Exists_pure_selector`, `exists_computable_stage_tools`, `blockReplay`, `finiteMarkerCut`이 모두 $X$에 대해 단일값으로 상대화되므로 성립하며, 선행 문헌에 없는 새로운 상대화 결과입니다 [inference; [13_오라클_경계_신규문헌](file:///Users/ljyai/AutoResearchHarness-V2/research/got/literature/13_%EC%98%A4%EB%9D%BC%ED%81%B4_%EA%B2%BD%EA%B3%84_%EC%8B%A0%EA%B7%9C%EB%AC%B8%ED%97%8C_2026-12-09.md#L46)].
+
