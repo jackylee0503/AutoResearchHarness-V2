@@ -137,8 +137,6 @@ class GeminiAdapter:
         args = ["--output-format", "json", "--model", self.model, "--disable-slash-commands"]
         if role == RoleKind.LEAN.value:
             args.extend(["--dangerously-skip-permissions", "--sandbox"])
-        else:
-            args.extend(["--mode", "plan"])
         return args
 
     def run(self, prompt: str, *, role: str, cwd: Path, timeout_s: float) -> AdapterResult:

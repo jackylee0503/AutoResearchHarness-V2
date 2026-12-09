@@ -61,16 +61,22 @@ class Runner(ProvingSteps):
         self._assert_tree(state, with_lean=True)
         state = self._resume_pending_upward(cycle, state)
         last_cycle = cycle - 1
+        consecutive_noop = 0
         while cycle <= self.cfg.max_cycles:
             state = self._close_stuck(cycle, state)
             if not self._open_pids(state):
                 break
+            prev_hash = ssd_state_hash(state)
             state = self.run_cycle(cycle, state)
             self._assert_tree(state, with_lean=False)
             state, run_over = self._check_stop(cycle, state)
             state = self._commit_cycle(cycle, state)
             last_cycle = cycle
-            if run_over:
+            if ssd_state_hash(state) == prev_hash:
+                consecutive_noop += 1
+            else:
+                consecutive_noop = 0
+            if run_over or consecutive_noop >= 10:
                 break
             cycle += 1
         for pid in self._open_pids(state):
