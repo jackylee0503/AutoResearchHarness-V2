@@ -4,6 +4,7 @@ Harness v2.0 설계에 참고할 배경 자료.
 
 | 파일 | 내용 |
 |---|---|
+| [`CURRENT_STATUS.md`](CURRENT_STATUS.md) | **현재 프로젝트 & 실험 실시간 현황** (Harness v2.1, Batch 1 완료, Batch 2 실행 중, 다음 단계) |
 | [`harness_v1_experience_report.pdf`](harness_v1_experience_report.pdf) | 원본: "An Automated Research Harness for Formal Mathematics" (v0–v4 경험 보고서, 2026-12) |
 | [`harness_v1_summary.md`](harness_v1_summary.md) | 위 PDF 정리 + Harness v2.0 시사점 메모 |
 | [`harness_v2_design.md`](harness_v2_design.md) | **Harness v2.0 설계 문서** (철학, DAG, 사이클, 메모리 계층, 권한, 측정) |

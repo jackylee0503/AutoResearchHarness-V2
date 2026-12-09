@@ -11,10 +11,10 @@
 
 | 가정 | 내용 | 과제 | 현재 상태 |
 |---|---|---|---|
-| H1 | 고정 접두 컴파일 (Def 2(ii)) | 1 | 표준(adjunction) UTM 정의에서 나옴 (lit/14). 결정론 프로그램 위 임의 가중치: OPEN |
-| H2 | 상대 클래스 = 결정론 프로그램 | 2 | 확률적 상대(l.s.c. 반측도 혼합): OPEN, 성립할 것으로 예상 |
+| H1 | 고정 접두 컴파일 (Def 2(ii)) | 1 | 표준(adjunction) UTM 정의에서 나옴 (`lit/14`, **1a Lean 형식화 완료 `got-batch1` `P2=SOLVED`, `Library/` 승격**). 1b(`ξ_lsc`)는 `got-batch2` 진행 중. 결정론 프로그램 위 임의 가중치(1c): OPEN |
+| H2 | 상대 클래스 = 결정론 프로그램 | 2 | **확률적 상대(l.s.c. 반측도 혼합 `ξ_lsc`): `got-batch2` (`P1`+`P2`) 실행 중** (1차 시도에서 `P1` 4분 만에 Lean 완증명 확인, 정식 잠금 후 재검증 중) |
 | H3 | (G1) 0-반격 + 종료 = 보수 0 | 5 | 추상 기계: 빼면 FALSE (종이). 유효 기계: OPEN |
-| H4 | 믿음 = 반측도 (측도 아님) | 5 | **측도로 바꿔도 불가능 유지** (양수 보안가치 게임, 종이, §4). 0-보안·일반 MM: OPEN |
+| H4 | 믿음 = 반측도 (측도 아님) | 5 | **측도로 바꿔도 불가능 유지** (양수 보안가치 게임, **T2+ Lean 형식화 완료 `got-batch1` `P1=SOLVED`**). 0-보안·일반 MM: OPEN |
 | H5 | π의 행동 확률을 계산할 수 있음 (Def 1) | 4 | **제1 파단점.** 결정론적 근사기 → 순수 선택자 → Purity. 반사 오라클은 동률 무작위화로 이것을 깬다 (§4) |
 | H6 | 균일 최적성 (도달 가능한 모든 이력) | 3 | ex ante는 가능(Leike 5.13), Foster–Young 2003 가설 검정형은 오라클 없이 가능 |
 | — | 에이전트 계산 수준 (튜링 오라클 X) | 3 | 상대화: 결정론적 X는 Purity를 보존하므로 실패할 것 (종이 98%, 미검증). Mathlib `RecursiveIn`은 있으나 조합기 부족 |
@@ -39,7 +39,7 @@
 ### 과제 1. Prefix-compilation 완화 — 문헌 확인 완료 (2026-12-09, [literature/14](literature/14_과제1_보편기계_정의_확인_2026-12-09.md))
 - **확인 결과:** 표준 정의("universal by adjunction", WSH Def 2)에서 Def 2(ii)가 바로 나온다 [분석]. 그래서 Thm 4는 이미 모든 adjunction-보편 기계를 덮는다. **프리프린트의 "강한 구조 가정" 서술을 고쳐야 한다** (Definition 2 뒤 문단, §7).
 - **타깃 (재정의):**
-  - 1a: adjunction ⇒ Def 2. Lean 보조정리 하나, 작음 (~90%).
+  - 1a: adjunction ⇒ Def 2. **Lean 형식화 완료 (`got-batch1`, `P2=SOLVED`, 2026-12-09).** 프리프린트 문구 수정만 남음.
   - 1b: 확률 환경 위 보편 혼합 / 보편 지배 사전에서 Thm 4. 자기 지배 ξ ≥ c·ξ∘f가 래퍼를 대신한다. 관건은 합성 환경이 l.s.c.인가 (~60%). **과제 2와 합친다.**
   - 1c: 결정론 프로그램 위 임의의 양수 가중치 사전, 사전별 마진: OPEN (~50/50). w_q 계열에서 단일 사전 반례부터 찾는다.
   - 1d: ε는 U에 대해 균일하지 않다 (LH-COLT Thm 7 + WSH Lemma 13의 게임판). 짧은 종이 논증으로 Remark 6을 보강한다 (~85%).
@@ -90,7 +90,7 @@
 |---|---|---|
 | 반측도 | 계산 가능 | 불가능 (Thm 4, ε는 U에 의존) |
 | 반측도 | 결정론적 튜링 오라클 X | 불가능 예상 (상대화, 98%, 종이) |
-| 측도 | 계산 가능, 인내심, 양수 보안가치 | **불가능, ε는 δ·P와 무관 (T2+, 종이, 새 결과 후보)** |
+| 측도 | 계산 가능, 인내심, 양수 보안가치 | **불가능, ε는 δ·P와 무관 (T2+, Lean 형식화 완료 `got-batch1` `P1=SOLVED`)** |
 | 측도 | 계산 가능, 인내심, 0-보안 (G1)–(G4) 또는 일반 MM | OPEN (잔여 T2) |
 | 측도 (O로 완성) | O-계산 가능 | 가능 (LTF, Wyeth) |
 | 비완성 반측도 | O-계산 가능 | ∃U^O 불가능 (정지 가젯, 종이 95%), ∀U^O OPEN |
@@ -101,17 +101,21 @@
 
 ## 5. 순서 (2026-12-09 갱신 — Batch 분할 확정, 상세는 [BATCH1_TARGET_SPEC.md](BATCH1_TARGET_SPEC.md))
 
-### Batch 1 (첫 실전 무인 루프 — 먼저 완료)
-1. **T2+ 검증 → Lean (최우선).** 가장 확실하고 가장 큰 진전이다.
+### Batch 1 (첫 실전 무인 루프 — ✅ 완료, 2026-12-09 `got-batch1`)
+1. **T2+ 검증 → Lean (`P1=SOLVED`, 완료).**
    - (a) 새로움 확인: **완료** ([literature/15](literature/15_새로움_확인_T2plus_2026-12-09.md)). 선점 없음. 단 Nachbar 1997 Remark 7이 MP에 대해 증명 없이 주장 → "Remark 7의 증명 + 일반화 + δ·P 균일성 + 형식화"로 위치. 등급 4. 남은 위험: Nachbar 2005 출판본, Remark 7 피인용 추적.
-   - (b) 새 Lean 보조정리 두 개: 일반 사전판 `marker_tree_evidence_floor`, 측도 사전에서 C_sec의 가치 ≥ g.
-   - (c) Target.lean 잠금 → 무인 루프 ([BATCH1_TARGET_SPEC.md](BATCH1_TARGET_SPEC.md) §2.1).
-2. **과제 1a (adjunction ⇒ Def 2)** Lean 보조정리 + 프리프린트 문구 수정 ([BATCH1_TARGET_SPEC.md](BATCH1_TARGET_SPEC.md) §2.2).
+   - (b) 무인 루프 실행 및 검증 완료 (`got-batch1`: `P1=SOLVED`, 164 calls / ~6h 39m, gate 위반 0건, `replay` 100% 일치). 상세는 [BATCH1_TARGET_SPEC.md](BATCH1_TARGET_SPEC.md) §5.
+2. **과제 1a (adjunction ⇒ Def 2) (`P2=SOLVED`, 완료).**
+   - 무인 루프 검증 완료 (`got-batch1`: `P2=SOLVED`, 13 calls / ~13m). `harness promote`로 Batch 1 증명 **20개 전체 `Library/got-batch1/` 승격 + `gate lock` 완료**. 프리프린트 문구 수정 남음.
 
-### Batch 2+ (Batch 1 완료 후 진행 — 종이 확정 뒤 잠금)
-3. 과제 1b + 2 (확률 상대 / 보편 혼합): 래퍼를 환경 수준으로 옮긴 ν가 l.s.c.인지 종이 세션으로 먼저 확인한다.
-4. 과제 3A 상대화: 종이 증명 먼저. Lean은 `ComputableIn` 기반 작업 비용을 보고 정한다.
-5. 잔여 T2 (0-보안, 일반 MM), 1c, Target 2b: Batch 1·2 이후 종이 탐색(잔여 T2는 종이 전용).
+### Batch 2 (현재 실행 중 — 2026-12-09 `got-batch2`, H1·H2 완결 배치)
+3. **과제 1b + 2 (`P1`: `Task1b2Statement` + `P2`: `LSCUniversalMixtureBridgeStatement`)** — `gate lock --replace` 정식 잠금 후 Harness v2.1로 무인 실행 중.
+   - `P1`: `CoversComputablePureOpponents ∧ PreprocessorSelfDominating`을 만족하는 임의의 확률적 반측도 혼합 `P`에서의 균일 불가능성.
+   - `P2`: 모든 l.s.c. 확률 상대 반측도를 포괄하는 보편 혼합 `ξ_lsc`가 위 조건을 만족한다는 존재/연결 정리 (`NonVacuity.lean` Lean 4 무오류 검증 완료).
+
+### Batch 3+ (Batch 2 완료 후 진행)
+4. 과제 3A 상대화 (결정론적 튜링 오라클 `X`): 종이 증명 먼저. Lean은 `ComputableIn` 기반 작업 비용을 보고 정한다.
+5. 잔여 T2 (0-보안, 일반 MM), 1c, Target 2b (`∀ U^O`), 과제 3C: Batch 2·3 이후 종이 탐색(잔여 T2는 종이 전용).
 
 ## 6. 그대로 이어 쓰는 규칙
 
@@ -126,3 +130,6 @@
 - 2026-12-09: H5 가설을 약화하고 가설 B(측도 완성)를 주 가설로 둠. 과제 4에서 확인한다.
 - 2026-12-09: 과제 4 진단 결과 가설 B는 단독 설명으로 기각. 제1 파단점은 결정론적 Def 1(Purity). 측도판 T2+(양수 보안가치, ε가 δ·P와 무관)가 종이에서 참으로 나와 최우선 타깃이 됨.
 - 2026-12-09: 첫 실전 무인 루프는 Batch 1(T2+ + 과제 1a)로 먼저 진행하고, 나머지 3개(1b+2, 3A, 잔여 T2/Target 2b)는 Batch 1 완료 후 Batch 2+로 진행하기로 확정([BATCH1_TARGET_SPEC.md](BATCH1_TARGET_SPEC.md)).
+- 2026-12-09 (저녁): Harness v2.1 리팩토링(`4f6dceb`, `14b4094` — Lean 정의 자동 주입, 병렬 스케치 + `REVISE` 루프, 단순 리프 Fast-track, 2-풀 graceful degrade, `gemini-4-neon-medium`, SVG DAG 대시보드) 적용 후 Batch 1 (`got-batch1`) `P1`+`P2` 전부 `SOLVED` 및 `Library/got-batch1/` 20개 파일 승격·잠금 완료.
+- 2026-12-09 (밤): Batch 2 (`got-batch2`)에 `P1` (`Task1b2Statement`) + `P2` (`LSCUniversalMixtureBridgeStatement`, H1·H2 완결용 `ξ_lsc` 연결 정리)를 `gate lock --replace`로 정식 잠금 후 가동 중. 상세 현황은 [CURRENT_STATUS.md](../../context/CURRENT_STATUS.md).
+- 2026-12-09: Batch 1 무인 루프(`got-batch1`) 완료 — `P1` (`T2Plus`) = `SOLVED`, `P2` (`Task1a`) = `SOLVED`, `harness replay` 100% 일치(`events=122`), gate 위반 0건. `Library/` 승격·프리프린트 반영 후 Batch 2+로 넘어간다.
