@@ -38,12 +38,14 @@ from harness.dag.assembly import (
     root_of,
     verify_tree,
 )
+from harness.dag.lean_context import extract_lean_context
 from harness.memory.ssd import (
     SSDState,
     apply_event,
     build_scheduler_view,
     ssd_state_hash,
 )
+from harness.pools.router import NoPoolAvailable
 from harness.roles import AgentCallError, run_paper_session, run_scheduler
 from harness.runner_base import RunnerConfig, TreeInvariantError
 from harness.runner_proving import ProvingSteps
@@ -139,28 +141,49 @@ class Runner(ProvingSteps):
         view["problems"] = [p for p in view["problems"] if p["pid"] in open_pids]
         try:
             choice = run_scheduler(self.caller.bind(cycle=cycle, pid="*", node="*"), view)
-        except AgentCallError:
+        except (AgentCallError, NoPoolAvailable):
             return state  # logged by the caller; the cycle is spent
         if choice.action == SchedulerAction.SPLIT:
             return self._split(cycle, choice, state)
         return self._paper(cycle, choice.pid, choice.node, state)
 
     # ---- ③ ------------------------------------------------------------------
+    @staticmethod
+    def _is_simple_leaf(node: BlueprintNode) -> bool:
+        return (
+            node.parent is not None
+            and node.depth >= 3
+            and node.attempts == 0
+            and len(node.lean_stmt.splitlines()) <= 8
+            and len(node.lean_stmt) <= 600
+        )
+
     def _paper(self, cycle: int, pid: str, nid: str, state: SSDState) -> SSDState:
         bp = state.blueprints[pid]
         node = bp.nodes[nid]
+        if self._is_simple_leaf(node) and self.cache.get(pid, nid, expected_lean_stmt_sha=node.lean_stmt_sha) is None:
+            return self._fast_track_sprint(cycle, pid, nid, state)
+
         parent = bp.nodes.get(node.parent) if node.parent else None
+        stmt = full_stmt(bp, nid)
+        lean_context = extract_lean_context(self.cfg.lean_proj, stmt)
         packet = TaskPacket(
             cycle=cycle, pid=pid, node=nid, action=SchedulerAction.PAPER,
-            informal=node.informal, lean_stmt=full_stmt(bp, nid),
+            informal=node.informal, lean_stmt=stmt,
             parent_informal=parent.informal if parent else None,
             failures=[f for f in state.failures.get(pid, []) if f.node == nid and f.is_active(cycle)],
             k=self.cfg.stop.k_max_outline_steps,
+            lean_context=lean_context,
         )
         self.dram.write(packet)
+        checkpoint_path = self.cfg.run_dir / "dram" / "paper_checkpoint.json"
         try:
-            verdict = run_paper_session(self.caller.bind(cycle=cycle, pid=pid, node=nid), packet)
-        except AgentCallError:
+            verdict = run_paper_session(
+                self.caller.bind(cycle=cycle, pid=pid, node=nid),
+                packet,
+                checkpoint_path=checkpoint_path,
+            )
+        except (AgentCallError, NoPoolAvailable):
             return state
         finally:
             self.dram.clear()

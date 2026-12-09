@@ -54,6 +54,7 @@ class FailureKind(StrEnum):
 
 class PaperVerdict(StrEnum):
     PASS = "PASS"
+    REVISE = "REVISE"
     GAP = "GAP"
     FALSE = "FALSE"
 
@@ -391,9 +392,10 @@ class TaskPacket:
     parent_informal: str | None
     failures: list[FailureRecord]
     k: int
+    lean_context: str = ""
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        out: dict[str, Any] = {
             "cycle": self.cycle,
             "pid": self.pid,
             "node": self.node,
@@ -404,6 +406,9 @@ class TaskPacket:
             "failures": [f.to_dict() for f in self.failures],
             "k": self.k,
         }
+        if self.lean_context:
+            out["lean_context"] = self.lean_context
+        return out
 
     @classmethod
     def from_dict(cls, data: Any) -> TaskPacket:
@@ -411,6 +416,7 @@ class TaskPacket:
         _check_keys(
             d,
             {"cycle", "pid", "node", "action", "informal", "lean_stmt", "parent_informal", "failures", "k"},
+            {"lean_context"},
             ctx="TaskPacket",
         )
         if not isinstance(d["failures"], list):
@@ -425,6 +431,7 @@ class TaskPacket:
             parent_informal=_optional_str(d["parent_informal"], "parent_informal"),
             failures=[FailureRecord.from_dict(item) for item in d["failures"]],
             k=_require_int(d["k"], "k", minimum=1),
+            lean_context=_optional_str(d.get("lean_context"), "lean_context") or "",
         )
 
 
@@ -595,6 +602,7 @@ class PaperVerdictOutput:
     gaps: list[str]
     refs: list[str]
     reason: str | None = None
+    target_sketch: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         out: dict[str, Any] = {
@@ -605,6 +613,8 @@ class PaperVerdictOutput:
         }
         if self.reason is not None:
             out["reason"] = self.reason
+        if self.target_sketch is not None:
+            out["target_sketch"] = self.target_sketch
         return out
 
     @classmethod
@@ -613,7 +623,7 @@ class PaperVerdictOutput:
         _check_keys(
             d,
             {"verdict", "outline", "gaps", "refs"},
-            {"reason"},
+            {"reason", "target_sketch"},
             ctx="PaperVerdictOutput",
         )
         verdict = _require_enum(d["verdict"], PaperVerdict, "verdict")
@@ -621,6 +631,11 @@ class PaperVerdictOutput:
         gaps = _require_str_list(d["gaps"], "gaps", non_empty_items=True)
         refs = _require_str_list(d["refs"], "refs", non_empty_items=True)
         reason = _optional_str(d.get("reason"), "reason", non_empty=True)
+        target_sketch = _optional_str(d.get("target_sketch"), "target_sketch", non_empty=True)
+        if target_sketch is not None and target_sketch not in ("A", "B"):
+            raise SchemaViolationError(
+                f"target_sketch must be 'A' or 'B', got {target_sketch!r}", "target_sketch"
+            )
 
         if verdict == PaperVerdict.PASS:
             if not outline:
@@ -631,14 +646,21 @@ class PaperVerdictOutput:
                 )
             if gaps:
                 raise SchemaViolationError("PASS verdict must have empty gaps", "gaps")
-        elif verdict == PaperVerdict.GAP:
+        elif verdict in (PaperVerdict.GAP, PaperVerdict.REVISE):
             if not gaps:
-                raise SchemaViolationError("GAP verdict requires at least one gap", "gaps")
+                raise SchemaViolationError(f"{verdict.value} verdict requires at least one gap", "gaps")
         elif verdict == PaperVerdict.FALSE:
             if not reason:
                 raise SchemaViolationError("FALSE verdict requires a non-empty reason", "reason")
 
-        return cls(verdict=verdict, outline=outline, gaps=gaps, refs=refs, reason=reason)
+        return cls(
+            verdict=verdict,
+            outline=outline,
+            gaps=gaps,
+            refs=refs,
+            reason=reason,
+            target_sketch=target_sketch,
+        )
 
 
 # ---------------------------------------------------------------------------

@@ -109,7 +109,22 @@ def parse_result(proc: ProcessResult, *, default_model: str = "") -> AdapterResu
         or parsed.get("is_error")
         or parsed.get("status") == "ERROR"
     )
-    if (has_error or proc.returncode != 0) and any(pat.search(raw_log) for pat in _RATE_LIMIT_PATTERNS):
+    silent_empty = (
+        not has_error
+        and proc.returncode == 0
+        and not response.strip()
+        and (
+            "run ended with no output and no recorded error" in raw_log.lower()
+            or (
+                isinstance(parsed.get("usage"), dict)
+                and parsed["usage"].get("total_tokens") == 0
+            )
+        )
+    )
+    if (
+        ((has_error or proc.returncode != 0) and any(pat.search(raw_log) for pat in _RATE_LIMIT_PATTERNS))
+        or silent_empty
+    ):
         exit_kind = CallExit.RATE_LIMITED
     elif has_error or proc.returncode != 0:
         exit_kind = CallExit.SCHEMA_ERROR

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import threading
 from pathlib import Path
 
 from harness.core.hashing import sha256_text
@@ -26,6 +27,8 @@ class ArchiveStore:
         self.archive_dir = run_dir / "archive"
         self.calls_log_path = run_dir / "logs" / "calls.jsonl"
         self.violations_log_path = run_dir / "logs" / "violations.jsonl"
+        self._lock = threading.Lock()
+        self._next_id: int | None = None
 
     def _write_once(self, path: Path, content: str) -> tuple[str, str]:
         """Write an immutable archive file (fails if already exists). Returns (rel_path, sha256)."""
@@ -46,10 +49,13 @@ class ArchiveStore:
         return self._write_once(self.archive_dir / "calls" / f"{call_id}.raw.txt", raw_log)
 
     def next_call_id(self) -> str:
-        """Next free call id, derived from the archive so it survives restarts."""
-        calls_dir = self.archive_dir / "calls"
-        n = len(list(calls_dir.glob("*.prompt.txt"))) if calls_dir.is_dir() else 0
-        return f"c{n + 1:06d}"
+        """Next free call id, thread-safe and derived from the archive so it survives restarts."""
+        with self._lock:
+            if self._next_id is None:
+                calls_dir = self.archive_dir / "calls"
+                self._next_id = len(list(calls_dir.glob("*.prompt.txt"))) if calls_dir.is_dir() else 0
+            self._next_id += 1
+            return f"c{self._next_id:06d}"
 
     def write_paper_artifact(
         self, node_id: str, session_id: str, filename: str, content: str
@@ -64,10 +70,11 @@ class ArchiveStore:
         )
 
     def append_call_log(self, record: CallLog) -> None:
-        self.calls_log_path.parent.mkdir(parents=True, exist_ok=True)
-        with self.calls_log_path.open("a", encoding="utf-8") as fh:
-            fh.write(json.dumps(record.to_dict(), sort_keys=True, ensure_ascii=False) + "\n")
-            fh.flush()
+        with self._lock:
+            self.calls_log_path.parent.mkdir(parents=True, exist_ok=True)
+            with self.calls_log_path.open("a", encoding="utf-8") as fh:
+                fh.write(json.dumps(record.to_dict(), sort_keys=True, ensure_ascii=False) + "\n")
+                fh.flush()
 
     def read_call_logs(self) -> list[CallLog]:
         if not self.calls_log_path.is_file():
@@ -79,10 +86,11 @@ class ArchiveStore:
         ]
 
     def append_violation(self, record: ViolationRecord) -> None:
-        self.violations_log_path.parent.mkdir(parents=True, exist_ok=True)
-        with self.violations_log_path.open("a", encoding="utf-8") as fh:
-            fh.write(json.dumps(record.to_dict(), sort_keys=True, ensure_ascii=False) + "\n")
-            fh.flush()
+        with self._lock:
+            self.violations_log_path.parent.mkdir(parents=True, exist_ok=True)
+            with self.violations_log_path.open("a", encoding="utf-8") as fh:
+                fh.write(json.dumps(record.to_dict(), sort_keys=True, ensure_ascii=False) + "\n")
+                fh.flush()
 
     def read_violations(self) -> list[ViolationRecord]:
         if not self.violations_log_path.is_file():

@@ -10,7 +10,13 @@ from dataclasses import replace
 from typing import Any
 
 from harness.core.hashing import sha256_bytes
-from harness.core.schemas import EventKind, FailureKind, NodeStatus, ViolationKind
+from harness.core.schemas import (
+    EventKind,
+    FailureKind,
+    NodeStatus,
+    RegisterPacket,
+    ViolationKind,
+)
 from harness.dag.assembly import AssemblyError, assemble_parent_proof, full_stmt
 from harness.dag.workspace import (
     Snapshot,
@@ -22,6 +28,7 @@ from harness.dag.workspace import (
 from harness.gate_client import GateResult
 from harness.memory.layers import build_register_packet
 from harness.memory.ssd import SSDState
+from harness.pools.router import NoPoolAvailable
 from harness.roles import AgentCallError, run_prover
 from harness.runner_base import RunnerBase
 
@@ -40,7 +47,7 @@ class ProvingSteps(RunnerBase):
         before = snapshot(self.cfg.lean_proj)
         try:
             run_prover(self.caller.bind(cycle=cycle, pid=pid, node=nid), register)
-        except AgentCallError:
+        except (AgentCallError, NoPoolAvailable):
             pass  # the file may still hold a usable attempt; scope check and gate decide
         call_id = self.caller.last_call_id
 
@@ -59,6 +66,44 @@ class ProvingSteps(RunnerBase):
         if node.status != NodeStatus.PROVED and cap is not None and node.attempts >= cap:
             return self._blocked(cycle, pid, nid, f"{node.attempts} gate attempts without PASS", "", state)
         return self._close_upward(cycle, pid, nid, state)
+
+    def _fast_track_sprint(self, cycle: int, pid: str, nid: str, state: SSDState) -> SSDState:
+        """One direct Lean attempt for a short deep leaf before spending a Paper session."""
+        bp = state.blueprints[pid]
+        node = bp.nodes[nid]
+        stmt = full_stmt(bp, nid)
+        write_path = prepare_attempt(self.cfg.lean_proj, nid)
+        register = RegisterPacket(
+            node=nid,
+            lean_stmt=stmt,
+            outline=["Direct Lean attempt (simple leaf fast-track)."],
+            refs=[],
+            last_errors=self._last_gate_errors(nid),
+            write_path=write_path,
+        )
+        before = snapshot(self.cfg.lean_proj)
+        try:
+            run_prover(self.caller.bind(cycle=cycle, pid=pid, node=nid), register)
+        except (AgentCallError, NoPoolAvailable):
+            pass
+        call_id = self.caller.last_call_id
+
+        offending = out_of_scope_writes(before, write_path)
+        if offending:
+            rollback(before, offending)
+            self._violation(call_id, "lean", ViolationKind.WRITE_OUTSIDE, f"wrote outside {write_path}: {offending}")
+            _, state = self.events.append(cycle=cycle, pid=pid, node=nid, event=EventKind.GATE, detail={
+                "result": GateResult.VIOLATION.value, "source": "workspace",
+                "errors": [f"write outside allowed file: {p}" for p in offending]})
+        else:
+            state = self._gate(cycle, pid, nid, write_path, stmt, state, before=before, call_id=call_id)
+
+        node = state.blueprints[pid].nodes[nid]
+        if node.status == NodeStatus.PROVED:
+            return self._close_upward(cycle, pid, nid, state)
+        errs = self._last_gate_errors(nid)
+        reason = "; ".join(errs) if errs else "fast-track Lean attempt failed"
+        return self._fail(cycle, pid, nid, FailureKind.GATE_FAIL, reason, "", state)
 
     def _gate(self, cycle: int, pid: str, nid: str, write_path: str, stmt: str, state: SSDState, *,
               before: Snapshot | None, call_id: str | None) -> SSDState:

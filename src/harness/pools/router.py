@@ -10,6 +10,7 @@ optional `wait_s` hint.
 from __future__ import annotations
 
 import json
+import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -126,6 +127,7 @@ class Router:
     _quota_remaining: dict[str, float] = field(init=False, repr=False, default_factory=dict)
     _cooldown_until: dict[str, float] = field(init=False, repr=False, default_factory=dict)
     _consecutive_limits: dict[str, int] = field(init=False, repr=False, default_factory=dict)
+    _lock: threading.RLock = field(init=False, repr=False, default_factory=threading.RLock)
 
     def __post_init__(self) -> None:
         errors: list[str] = []
@@ -166,24 +168,28 @@ class Router:
 
     def begin_cycle(self) -> None:
         """Reset per-cycle role→pool assignments."""
-        self._cycle_assigned.clear()
+        with self._lock:
+            self._cycle_assigned.clear()
 
     def report_quota(self, pool: str, remaining_fraction: float) -> None:
-        self._quota_remaining[pool] = float(remaining_fraction)
+        with self._lock:
+            self._quota_remaining[pool] = float(remaining_fraction)
 
     def report_rate_limited(self, pool: str, retry_after_s: float | None = None) -> None:
-        now = self.clock()
-        count = self._consecutive_limits.get(pool, 0) + 1
-        self._consecutive_limits[pool] = count
-        if retry_after_s is not None:
-            wait = max(0.0, float(retry_after_s))
-        else:
-            wait = min(self.quota.backoff_max_s, self.quota.backoff_initial_s * (2 ** (count - 1)))
-        self._cooldown_until[pool] = max(self._cooldown_until.get(pool, 0.0), now + wait)
+        with self._lock:
+            now = self.clock()
+            count = self._consecutive_limits.get(pool, 0) + 1
+            self._consecutive_limits[pool] = count
+            if retry_after_s is not None:
+                wait = max(0.0, float(retry_after_s))
+            else:
+                wait = min(self.quota.backoff_max_s, self.quota.backoff_initial_s * (2 ** (count - 1)))
+            self._cooldown_until[pool] = max(self._cooldown_until.get(pool, 0.0), now + wait)
 
     def report_ok(self, pool: str) -> None:
-        self._consecutive_limits[pool] = 0
-        self._cooldown_until.pop(pool, None)
+        with self._lock:
+            self._consecutive_limits[pool] = 0
+            self._cooldown_until.pop(pool, None)
 
     def _quota_ok(self, pool: str) -> bool:
         remaining = self._quota_remaining.get(pool, 1.0)
@@ -193,37 +199,71 @@ class Router:
         until = self._cooldown_until.get(pool, 0.0)
         return max(0.0, until - now)
 
+    def _leaves_active_redteam(self, fixed: dict[RoleKind, str], now: float) -> bool:
+        """True if at least one active (non-cooling, quota-ok) pool remains for REDTEAM."""
+        if not self.cross_validation.paper_redteam_exclude_sketch_pools:
+            return True
+        excluded = {
+            p for r, p in fixed.items()
+            if r in (RoleKind.PAPER_SKETCH_A, RoleKind.PAPER_SKETCH_B)
+        }
+        return any(
+            p not in excluded and self._quota_ok(p) and self._cooldown_remaining(p, now) <= 0.0
+            for p in self._candidates[RoleKind.REDTEAM]
+        )
+
     def adapter_for(self, role: RoleKind) -> tuple[str, Adapter]:
-        now = self.clock()
-        prev = self._cycle_assigned.get(role)
-        if prev is not None and self._quota_ok(prev) and self._cooldown_remaining(prev, now) <= 0.0:
-            return prev, self.adapters[prev]
+        with self._lock:
+            now = self.clock()
+            prev = self._cycle_assigned.get(role)
+            if prev is not None and self._quota_ok(prev) and self._cooldown_remaining(prev, now) <= 0.0:
+                return prev, self.adapters[prev]
 
-        other_fixed = {r: p for r, p in self._cycle_assigned.items() if r != role}
-        eligible: list[tuple[float, int, str]] = []
-        cooling_waits: list[float] = []
-
-        for idx, pool in enumerate(self._candidates[role]):
-            if not _has_completion({**other_fixed, role: pool}, self._candidates, self.cross_validation):
-                continue
-            if not self._quota_ok(pool):
-                continue
-            cd = self._cooldown_remaining(pool, now)
-            if cd > 0.0:
-                cooling_waits.append(cd)
-                continue
-            eligible.append((self._quota_remaining.get(pool, 1.0), idx, pool))
-
-        if not eligible:
-            wait_s = min(cooling_waits) if cooling_waits else None
-            raise NoPoolAvailable(
-                f"no pool available for role {role.value!r} without breaking cross-validation",
-                wait_s=wait_s,
+            other_fixed = {r: p for r, p in self._cycle_assigned.items() if r != role}
+            other_sketch_fixed = (
+                (role == RoleKind.PAPER_SKETCH_B and RoleKind.PAPER_SKETCH_A in other_fixed)
+                or (role == RoleKind.PAPER_SKETCH_A and RoleKind.PAPER_SKETCH_B in other_fixed)
             )
+            eligible: list[tuple[float, int, str]] = []
+            cooling_waits: list[float] = []
 
-        _, _, chosen = max(eligible, key=lambda item: (item[0], -item[1]))
-        self._cycle_assigned[role] = chosen
-        return chosen, self.adapters[chosen]
+            for idx, pool in enumerate(self._candidates[role]):
+                tentative = {**other_fixed, role: pool}
+                if not _has_completion(tentative, self._candidates, self.cross_validation):
+                    continue
+                if not self._quota_ok(pool):
+                    continue
+                cd = self._cooldown_remaining(pool, now)
+                if cd > 0.0:
+                    cooling_waits.append(cd)
+                    continue
+                if other_sketch_fixed and not self._leaves_active_redteam(tentative, now):
+                    # Don't let the 2nd sketch steal the last active pool from REDTEAM;
+                    # paper.py will gracefully degrade to 1-sketch mode.
+                    excluded = {
+                        p for r, p in tentative.items()
+                        if r in (RoleKind.PAPER_SKETCH_A, RoleKind.PAPER_SKETCH_B)
+                    }
+                    rt_waits = [
+                        self._cooldown_remaining(p, now)
+                        for p in self._candidates[RoleKind.REDTEAM]
+                        if p not in excluded and self._quota_ok(p) and self._cooldown_remaining(p, now) > 0.0
+                    ]
+                    if rt_waits:
+                        cooling_waits.append(min(rt_waits))
+                    continue
+                eligible.append((self._quota_remaining.get(pool, 1.0), idx, pool))
+
+            if not eligible:
+                wait_s = min(cooling_waits) if cooling_waits else None
+                raise NoPoolAvailable(
+                    f"no pool available for role {role.value!r} without breaking cross-validation",
+                    wait_s=wait_s,
+                )
+
+            _, _, chosen = max(eligible, key=lambda item: (item[0], -item[1]))
+            self._cycle_assigned[role] = chosen
+            return chosen, self.adapters[chosen]
 
 
 def _build_adapter(name: str, spec: dict[str, Any], base_dir: Path) -> Adapter:

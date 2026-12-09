@@ -68,9 +68,10 @@ def test_single_cycle_reaches_solved(tmp_path: Path) -> None:
     assert runner.run() == {"P1": ProblemOutcome.SOLVED}
 
     run_dir = runner.cfg.run_dir
-    assert roles_called(run_dir) == [
-        "scheduler", "paper.sketchA", "paper.sketchB", "paper.attackA", "paper.attackB", "redteam", "lean",
-    ]
+    called = roles_called(run_dir)
+    assert called[0] == "scheduler"
+    assert set(called[1:3]) == {"paper.sketchA", "paper.sketchB"}
+    assert called[3:] == ["redteam", "lean"]
     records, _ = EventStore(run_dir).replay(verify_disk_ssd=True)
     assert [r.event.value for r in records] == ["problem_init", "paper_verdict", "gate"]
     assert {r.cycle for r in records[1:]} == {1}

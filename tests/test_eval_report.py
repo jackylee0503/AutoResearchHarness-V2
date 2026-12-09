@@ -75,19 +75,19 @@ def test_problem_outcome_and_totals(solved_with_retry: Path) -> None:
     report = evaluate_run(solved_with_retry)
     p1 = report["problems"]["P1"]
     assert p1["outcome"] == "SOLVED"
-    assert p1["calls"] == 7  # 4 paper, redteam, lean ×2 (the scheduler call has pid "*")
+    assert p1["calls"] == 5  # 2 paper sketches, redteam, lean ×2 (the scheduler call has pid "*")
     assert p1["duration_s"] >= 0
-    assert p1["tokens"] == {"input": 700, "cached_input": 140, "output": 70, "reasoning": 35,
+    assert p1["tokens"] == {"input": 500, "cached_input": 100, "output": 50, "reasoning": 25,
                             "unreported_calls": 0}
-    assert report["tokens"] == {"input": 800, "cached_input": 160, "output": 80, "reasoning": 40,
+    assert report["tokens"] == {"input": 600, "cached_input": 120, "output": 60, "reasoning": 30,
                                 "unreported_calls": 0}
 
 
 def test_stage_breakdown(solved_with_retry: Path) -> None:
     stages = evaluate_run(solved_with_retry)["stages"]
     assert set(stages) == {"scheduler", "paper", "redteam", "lean"}
-    assert {s: v["calls"] for s, v in stages.items()} == {"scheduler": 1, "paper": 4, "redteam": 1, "lean": 2}
-    assert stages["paper"]["tokens"]["input"] == 400
+    assert {s: v["calls"] for s, v in stages.items()} == {"scheduler": 1, "paper": 2, "redteam": 1, "lean": 2}
+    assert stages["paper"]["tokens"]["input"] == 200
     assert stages["lean"]["tokens"]["output"] == 20
 
 
@@ -98,8 +98,8 @@ def test_paper_gate_and_pool_metrics(solved_with_retry: Path) -> None:
     assert report["gate"]["results"] == {"PASS": 1, "FAIL": 1, "VIOLATION": 0}
     assert report["gate"]["fail_by_source"] == {"gate": 1}
     assert report["assembly"] == {"checks": 0, "passed": 0, "pass_rate": None}
-    # pools.json in the mock fixture: mockA = scheduler + A-side paper, mockB = B-side + lean.
-    assert {p: v["calls"] for p, v in report["pools"].items()} == {"mockA": 3, "mockB": 4, "mockC": 1}
+    # pools.json in the mock fixture: mockA = scheduler + A-side sketch, mockB = B-side sketch + lean.
+    assert {p: v["calls"] for p, v in report["pools"].items()} == {"mockA": 2, "mockB": 3, "mockC": 1}
     assert all(v["success_rate"] == 1.0 for v in report["pools"].values())
     assert report["violations"]["total"] == 0
 
@@ -108,7 +108,7 @@ def test_unreported_tokens_are_counted_not_estimated(tmp_path: Path) -> None:
     runner = make_runner(tmp_path, base_script())  # mock steps without "tokens" → source null
     runner.run()
     tokens = evaluate_run(runner.cfg.run_dir)["tokens"]
-    assert tokens == {"input": 0, "cached_input": 0, "output": 0, "reasoning": 0, "unreported_calls": 7}
+    assert tokens == {"input": 0, "cached_input": 0, "output": 0, "reasoning": 0, "unreported_calls": 5}
 
 
 def test_violations_by_role_model_and_kind(tmp_path: Path) -> None:

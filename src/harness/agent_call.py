@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import tempfile
+import threading
 import time
 from collections.abc import Callable
 from datetime import UTC, datetime
@@ -63,6 +64,29 @@ class AgentCaller:
         self.lean_proj = lean_proj
         self.timeout_s = timeout_s
         self.last_call_id: str | None = None
+        self._active_lock = threading.Lock()
+        self._active_calls: dict[str, dict[str, Any]] = {}
+        self._active_path = archive.run_dir / "dram" / "active_calls.json"
+
+    def _sync_active_calls(self) -> None:
+        try:
+            self._active_path.parent.mkdir(parents=True, exist_ok=True)
+            payload = sorted(self._active_calls.values(), key=lambda x: x["started_at"])
+            tmp = self._active_path.with_suffix(".json.tmp")
+            tmp.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+            tmp.replace(self._active_path)
+        except OSError:
+            pass
+
+    def _mark_active(self, call_id: str, info: dict[str, Any]) -> None:
+        with self._active_lock:
+            self._active_calls[call_id] = info
+            self._sync_active_calls()
+
+    def _clear_active(self, call_id: str) -> None:
+        with self._active_lock:
+            self._active_calls.pop(call_id, None)
+            self._sync_active_calls()
 
     def bind(self, *, cycle: int, pid: str, node: str) -> AgentCall:
         def call(role: RoleKind, template_id: str, input_layer: InputLayer,
@@ -84,11 +108,25 @@ class AgentCaller:
             prompt_path, prompt_sha = self.archive.write_call_prompt(call_id, prompt)
 
             started_at, t0 = utc_now(), time.monotonic()
-            if role == RoleKind.LEAN:
-                result = adapter.run(prompt, role=role.value, cwd=self.lean_proj, timeout_s=self.timeout_s)
-            else:
-                with tempfile.TemporaryDirectory(prefix="harness-agent-") as tmp:
-                    result = adapter.run(prompt, role=role.value, cwd=Path(tmp), timeout_s=self.timeout_s)
+            self._mark_active(call_id, {
+                "call_id": call_id,
+                "cycle": cycle,
+                "pid": pid,
+                "node": node,
+                "role": role.value,
+                "template_id": template_id,
+                "pool": pool,
+                "model": getattr(adapter, "model", ""),
+                "started_at": started_at,
+            })
+            try:
+                if role == RoleKind.LEAN:
+                    result = adapter.run(prompt, role=role.value, cwd=self.lean_proj, timeout_s=self.timeout_s)
+                else:
+                    with tempfile.TemporaryDirectory(prefix="harness-agent-") as tmp:
+                        result = adapter.run(prompt, role=role.value, cwd=Path(tmp), timeout_s=self.timeout_s)
+            finally:
+                self._clear_active(call_id)
             duration = time.monotonic() - t0
             out_path, out_sha = self.archive.write_call_output(call_id, result.stdout)
             self.archive.write_call_raw(call_id, result.raw_log)

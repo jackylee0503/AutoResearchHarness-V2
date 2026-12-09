@@ -229,11 +229,13 @@ def test_no_pool_available_reports_wait_instead_of_relaxing_constraints() -> Non
     router.report_rate_limited("c", retry_after_s=100)
     router.report_rate_limited("d", retry_after_s=40)
     router.begin_cycle()
-    router.adapter_for(RoleKind.PAPER_SKETCH_A)
-    router.adapter_for(RoleKind.PAPER_SKETCH_B)
+    assert router.adapter_for(RoleKind.PAPER_SKETCH_A)[0] == "a"
+    # Second sketch refuses to steal 'b' from REDTEAM and reports the shortest REDTEAM cooldown.
     with pytest.raises(R.NoPoolAvailable) as exc:
-        router.adapter_for(RoleKind.REDTEAM)  # a, b are free but are the sketch pools
+        router.adapter_for(RoleKind.PAPER_SKETCH_B)
     assert exc.value.wait_s == pytest.approx(40)
+    # REDTEAM can now succeed on 'b' without breaking cross-validation (2-pool graceful degrade).
+    assert router.adapter_for(RoleKind.REDTEAM)[0] == "b"
 
 
 def test_quota_exhaustion_alone_gives_no_wait_hint() -> None:
