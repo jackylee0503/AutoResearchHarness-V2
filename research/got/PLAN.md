@@ -117,9 +117,30 @@
 4. 과제 3A 상대화 (결정론적 튜링 오라클 `X`): 종이 증명 먼저. Lean은 `ComputableIn` 기반 작업 비용을 보고 정한다.
 5. 잔여 T2 (0-보안, 일반 MM), 1c, Target 2b (`∀ U^O`), 과제 3C: Batch 2·3 이후 종이 탐색(잔여 T2는 종이 전용).
 
-## 6. 그대로 이어 쓰는 규칙
+## 6. 그대로 이어 쓰는 규칙 및 완료 정지조건 (약한 Corollary 차단 게이트)
 
-- 진술 설계 제약: [literature/08](literature/08_다음_타깃_브리프.md) §4. 균일 최적성, 사전 먼저 고정, 정규화 단위, 무작위 정책 포함, 계산 가능성을 본질적으로 사용, NonVacuity를 쌍으로 요구.
+### 6.1 공통 거부 조건 (하나라도 걸리면 `CLOSED` / `SOLVED` 선언 금지)
+에이전트가 임의로 문제를 약화시키거나 쉬운 특수 경우만 풀고 "완료"라 주장하는 것을 막기 위해, 모든 `Target.lean` 잠금과 최종 완료 판정은 아래 5가지를 **모두** 통과해야 한다.
+
+1. **특수 게임 축소 금지:** 2×2 MP나 3×3 RPS 같은 단일 고정 게임에서만 증명하고 일반 정리 완료로 선언 금지 (`∀ (m n) [NeZero m] [NeZero n] (G : RewardableZeroCounterGame m n)` 등 목표 클래스 전체 양화 필수).
+2. **제거할 가정 되살리기 금지:** 해당 칸이 빼려는 가정(예: 결정론 상대, 고정 UTM, 측도 제한, 유한 상태 상대)을 몰래 다시 넣거나, `ε`를 `δ` 뒤에 양화해 약화(`∀ δ, ∃ ε(δ)`)하는 것 금지. *(단, tight 반례로 `1/(1-δ)` 의존성을 반증하는 경우만 예외.)*
+3. **비공허성 + 날카로움 필수 (`NonVacuity.lean`, `sorry` 0개):**
+   - 가정된 구조체/조건을 만족하는 **진짜 비자명 인스턴스** 존재를 Lean으로 `sorry` 없이 증명해야 한다 (예: H2는 결정론이 아닌 진짜 확률 상대 `0 < moveMass < 1` 포함 필수; 3A는 비계산적 오라클 `X`에서도 비공허 필수).
+   - 계산가능성(`π.Computable` / `X`-계산 가능)을 빼면 정확 베이즈 최적 정책이 존재함(sharpness)을 함께 증명해야 한다.
+4. **균일 최적성 유지 (BANNED-01~04):** 도달 가능한 모든 이력(`0 < π.historyMass h ∧ 0 < G.evidence P h`), 정규화 가치(`G.normalizedValue`), 계산 가능 무작위 정책(`π.Computable`) 포함. ex ante / on-path로 약화 금지 (과제 3C의 사다리 비교 자체만 예외).
+5. **End-to-End 합성 정리 필수:** 추상 인터페이스 정리만 풀고 끝내지 말고, 실제 문헌 객체(예: `ξ_lsc`)에 적용한 **최종 합성 `theorem`**이 Lean 4 `--paranoid`를 통과해야 해당 칸을 `CLOSED`로 승격한다.
+
+### 6.2 최종 문제별 완료 정지조건 (Milestone Stop Criteria)
+
+| 마일스톤 | `CLOSED` 판정 필수 조건 (미달 시 `PARTIAL` 또는 `OPEN` 유지) |
+|---|---|
+| **Batch 2 (H1·H2 완결)** | `P1` (`Task1b2Statement`) `--paranoid` PASS **AND** `P2` (`LSCUniversalMixtureBridgeStatement`: **모든** l.s.c. 확률 상대 포괄) `--paranoid` PASS **AND** 두 정리를 합성한 `ξ_lsc` 최종 불가능성 정리 Lean 통과. `P1`만 풀리면 `H2 = PARTIAL`로만 기록. |
+| **Batch 3 (3A: 튜링 오라클 `X`)** | **임의의(arbitrary) 결정론적 오라클 `X : ℕ → Bool`**에 대해 `∀ X` 균일 불가능성 증명(특정 오라클 1개나 계산 가능 `X`만 다루는 약한 버전 즉시 기각). Mathlib `ComputableIn` 인프라가 부족함이 실측된 경우에만 Red Team 교차검증 `PASS`(갭 0건) 종이 증명으로 대체. |
+| **Batch 4 (잔여 T2 / 1c / 2b / 3C)** | 각 항목은 **(a) 일반 정리 증명** 또는 **(b) 명시적 반례(게임 + 정책 + `ε`-최적성 증명)** 둘 중 하나로 닫혀야 함. 스케치·추측·특수 예시만 있으면 `OPEN` 유지. |
+| **전체 연구 최종 정지조건 (논문 집필 진입)** | §2 표의 **핵심 5칸 (`H1`, `H2`, `H4`, `H5`, `오라클 X`)이 전부 위 게이트를 통과해 `CLOSED`** + 모든 Lean 정리 `lake comparator --paranoid` `VIOLATION=0` + `harness replay` 100% 일치. 잔여 칸(`H3`, `H6`, 0-보안/일반 MM)은 닫힌 것만 본문에 넣고 미해결분은 `Open Problems`로 명시 후 **정지(무한 확장 금지)**. |
+
+### 6.3 참조 제약
+- 진술 설계 제약: [literature/08](literature/08_다음_타깃_브리프.md) §4.
 - 금지 꼼수 BANNED-01~04: [PRIOR.md](PRIOR.md) §6, 원문은 이전 저장소 `LAB_NOTE.md` §2.
 - 새로움 주장 금지 목록: [PRIOR.md](PRIOR.md) §5.
 - 타깃을 잠그기 전에 각각 선점 문헌을 다시 확인한다 ([13](literature/13_오라클_경계_신규문헌_2026-12-09.md) 끝).

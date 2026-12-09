@@ -40,6 +40,14 @@
 - **잠금/실행:** `gate lock --replace`로 `problem:P1`, `problem:P2` 정식 잠금 + `preflight PASS` 후 `run_unattended.sh` 백그라운드 실행 중. 대시보드 `http://127.0.0.1:8787` 연결됨.
 
 ### 다음 단계 (Batch 3+)
-1. `got-batch2` 완료 시 `harness promote`로 `Library/got-batch2/` 승격 → **H1·H2 완결**.
-2. **Batch 3 (과제 3A):** 결정론적 튜링 오라클 `X` 상대화 불가능성 (Mathlib `RecursiveIn` 범위 확인 후 Lean 또는 종이).
+1. `got-batch2` 완료 시 `harness promote`로 `Library/got-batch2/` 승격 + `P1`+`P2` 합성 `ξ_lsc` 최종 정리 확인 → **H1·H2 완결**.
+2. **Batch 3 (과제 3A):** 임의의 결정론적 튜링 오라클 `X : ℕ → Bool` 상대화 불가능성 (Mathlib `RecursiveIn` 범위 확인 후 Lean 또는 종이).
 3. **Batch 4 (종이 마무리):** 잔여 T2 (0-보안/일반 MM), 과제 1c (임의 가중치 사전), Target 2b (`∀ U^O`), 과제 3C (최적성 사다리) + 프리프린트 `Def 2`/`§7` 수정.
+
+---
+
+## 3. 완료 정지조건 & 약한 Corollary 차단 규칙
+
+상세 기준은 [`research/got/PLAN.md`](../research/got/PLAN.md) §6 참조. 요약:
+- **약한 Corollary 즉시 기각:** 단일 게임(MP/RPS) 축소, 제거 대상 가정(결정론 상대·고정 UTM 등) 되살리기, `ε(δ)` 약화, ex ante/on-path 약화, `NonVacuity` 누락, 추상 인터페이스만 풀고 End-to-End 합성 정리 누락 시 **`CLOSED` 선언 금지**.
+- **전체 연구 최종 정지조건:** 핵심 5칸(**`H1`, `H2`, `H4`, `H5`, `오라클 X`**)이 모두 `PLAN.md` §6.2 게이트를 통과해 `CLOSED` + Lean 4 `--paranoid` `VIOLATION=0` + `replay` 100% 일치 시 논문 집필 진입 (미해결 잔여 칸은 `Open Problems`로 명시하고 정지).
