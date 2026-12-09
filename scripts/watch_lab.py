@@ -184,7 +184,8 @@ HTML_PAGE = r"""<!doctype html>
   .dag-legend span { display: inline-flex; align-items: center; gap: 5px; }
   .dot-swatch { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
   .dag-wrap { background: #090d14; border: 1px solid var(--border); border-radius: 10px;
-              overflow: auto; padding: 12px; margin-bottom: 14px; }
+              overflow: auto; padding: 12px; margin-bottom: 14px; cursor: grab; user-select: none; }
+  .dag-wrap.dragging { cursor: grabbing; }
   .dag-node { cursor: pointer; }
   .dag-node rect.box { transition: filter .15s, stroke-width .15s; }
   .dag-node:hover rect.box { filter: brightness(1.18); stroke-width: 2.4; }
@@ -277,6 +278,74 @@ HTML_PAGE = r"""<!doctype html>
 <script>
 let zoom = 1.0;
 let lastState = null;
+const dagScrollPos = {};
+let activeDrag = null;
+let suppressNodeClickUntil = 0;
+let pendingRender = false;
+
+function onNodeClick(pid, id) {
+  if (Date.now() < suppressNodeClickUntil) return;
+  viewNode(pid, id);
+}
+
+function attachDagDrag() {
+  document.querySelectorAll('.dag-wrap').forEach(el => {
+    const key = el.dataset.dagKey;
+    if (key && dagScrollPos[key]) {
+      el.scrollLeft = dagScrollPos[key].left;
+      el.scrollTop = dagScrollPos[key].top;
+    }
+    el.addEventListener('scroll', () => {
+      if (key) dagScrollPos[key] = { left: el.scrollLeft, top: el.scrollTop };
+    }, { passive: true });
+    el.addEventListener('mousedown', e => {
+      if (e.button !== 0) return;
+      activeDrag = {
+        el,
+        key,
+        startX: e.clientX,
+        startY: e.clientY,
+        scrollLeft: el.scrollLeft,
+        scrollTop: el.scrollTop,
+        moved: false,
+      };
+      el.classList.add('dragging');
+      e.preventDefault();
+    });
+    el.addEventListener('wheel', e => {
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        setZoom(zoom + (e.deltaY < 0 ? 0.1 : -0.1));
+      }
+    }, { passive: false });
+  });
+}
+
+window.addEventListener('mousemove', e => {
+  if (!activeDrag) return;
+  const dx = e.clientX - activeDrag.startX;
+  const dy = e.clientY - activeDrag.startY;
+  if (Math.abs(dx) > 4 || Math.abs(dy) > 4) activeDrag.moved = true;
+  activeDrag.el.scrollLeft = activeDrag.scrollLeft - dx;
+  activeDrag.el.scrollTop = activeDrag.scrollTop - dy;
+  if (activeDrag.key) {
+    dagScrollPos[activeDrag.key] = {
+      left: activeDrag.el.scrollLeft,
+      top: activeDrag.el.scrollTop,
+    };
+  }
+});
+
+window.addEventListener('mouseup', () => {
+  if (!activeDrag) return;
+  activeDrag.el.classList.remove('dragging');
+  if (activeDrag.moved) suppressNodeClickUntil = Date.now() + 180;
+  activeDrag = null;
+  if (pendingRender && lastState) {
+    pendingRender = false;
+    renderBlueprints(lastState);
+  }
+});
 
 function setZoom(z) {
   zoom = Math.max(0.45, Math.min(1.6, Math.round(z * 100) / 100));
@@ -453,7 +522,7 @@ function renderDagSvg(pid, nodesMap, rootId, activeByNode, cacheVerdicts) {
         <text x="${x + NODE_W / 2}" y="${y + 0.5}" text-anchor="middle" font-size="10" font-weight="700" fill="#04121b" class="mono">● ${esc(rolesTxt)} ${elap}</text>`;
     }
 
-    nodesSvg += `<g class="dag-node ${isActive ? 'active' : ''}" onclick="viewNode('${esc(pid)}','${esc(id)}')">
+    nodesSvg += `<g class="dag-node ${isActive ? 'active' : ''}" onclick="onNodeClick('${esc(pid)}','${esc(id)}')">
       ${activeBadge}
       <rect class="box" x="${x}" y="${y}" width="${NODE_W}" height="${NODE_H}" rx="9"
             fill="${c.fill}" stroke="${c.stroke}" stroke-width="1.6" />
@@ -470,6 +539,14 @@ function renderDagSvg(pid, nodesMap, rootId, activeByNode, cacheVerdicts) {
 }
 
 function renderBlueprints(s) {
+  if (activeDrag) {
+    pendingRender = true;
+    return;
+  }
+  document.querySelectorAll('.dag-wrap').forEach(el => {
+    const key = el.dataset.dagKey;
+    if (key) dagScrollPos[key] = { left: el.scrollLeft, top: el.scrollTop };
+  });
   const bpDiv = document.getElementById('blueprints');
   const bpKeys = Object.keys(s.blueprints || {}).sort();
   if (!bpKeys.length) {
@@ -492,9 +569,10 @@ function renderBlueprints(s) {
     const roots = [bp.target_root_id, bp.negation_root_id].filter(r => r && nodesMap[r]);
     const graphs = roots.map(r => {
       const kindLabel = r === bp.negation_root_id ? 'Negation Tree' : 'Target Tree';
+      const dagKey = `${pid}:${r}`;
       return `<div style="margin-bottom:10px;">
-        <div class="sub mono" style="margin:0 0 6px 2px;">${kindLabel}: <b>${esc(r)}</b></div>
-        <div class="dag-wrap">${renderDagSvg(pid, nodesMap, r, activeByNode, s.cache_verdicts || {})}</div>
+        <div class="sub mono" style="margin:0 0 6px 2px;">${kindLabel}: <b>${esc(r)}</b> <span style="opacity:.65;">(드래그로 이동 · ⌘/Ctrl+휠로 줌)</span></div>
+        <div class="dag-wrap" data-dag-key="${esc(dagKey)}">${renderDagSvg(pid, nodesMap, r, activeByNode, s.cache_verdicts || {})}</div>
       </div>`;
     }).join('');
     return `<div style="margin-bottom:16px;">
@@ -505,6 +583,7 @@ function renderBlueprints(s) {
       ${graphs}
     </div>`;
   }).join('');
+  attachDagDrag();
 }
 
 function renderLiveBanner(s) {
