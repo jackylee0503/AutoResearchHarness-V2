@@ -39,7 +39,7 @@
 - **End-to-End 합성 & 마무리:** `harness replay` (`events=53`, `matches_final_state: true`), Split assembly `6/6` (100%), Gate `PASS=11 / FAIL=0 / VIOLATION=0`, `Library/got-batch2/` 11개 모듈 승격 완료. `Library/GrainOfTruth/Games/UniversalLSCImpossibility.lean`에서 `universal_lsc_stochastic_impossibility` + `universal_lsc_non_vacuity_and_sharpness` 합성·빌드(6,169 jobs, 에러 0)·공리 감사(`[propext, Classical.choice, Quot.sound]`)·`gate lock` 완료 → **H1·H2 최종 `CLOSED`**.
 
 ### 다음 단계 (Batch 3+)
-1. **Batch 3 (과제 3A):** 임의의 결정론적 튜링 오라클 `X : ℕ → Bool` 상대화 불가능성 (Mathlib `RecursiveIn` 범위 확인 후 Lean 또는 종이).
+1. **Batch 3 (과제 3A):** 임의의 결정론적 튜링 오라클 `X : ℕ → Bool` 상대화 불가능성. 종이 증명 완료([BATCH3_3A_PAPER_PROOF.md](../research/got/BATCH3_3A_PAPER_PROOF.md)), P1 `NonVacuity` 강화, `got-batch3` 잠금 → 무인 실행 대기.
 2. **Batch 4 (종이 마무리):** 잔여 T2 (0-보안/일반 MM), 과제 1c (임의 가중치 사전), Target 2b (`∀ U^O`), 과제 3C (최적성 사다리) + 프리프린트 `Def 2`/`§7` 수정.
 
 ---

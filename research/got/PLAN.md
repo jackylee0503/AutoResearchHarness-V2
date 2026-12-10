@@ -117,6 +117,8 @@
 
 ### Batch 3+ (현재 단계 — Batch 2 완료 후 진행)
 4. 과제 3A 상대화 (결정론적 튜링 오라클 `X`): 종이 증명 먼저. Lean은 `ComputableIn` 기반 작업 비용을 보고 정한다.
+   - **종이 증명 완료 (2026-12-10)**: [BATCH3_3A_PAPER_PROOF.md](BATCH3_3A_PAPER_PROOF.md). 상대화 원리(정리 R): Batch 2 증명은 계산가능성을 닫힘 C1–C5로만 쓰며 `ComputableIn (oracleSet X)`도 이를 만족. Mathlib에 `ComputableIn.comp/pair/nat_rec`이 없어 닫힘 계층(150–300줄)이 선행 과제.
+   - **P1 `NonVacuity.lean` 강화**: 모든 `X`에서 두 가정 동시 만족 사전 + 확률 성분, `X`-계산 가능 정책 존재, 비계산 `X`의 엄격성, RPS 날카로움 (sorry 0, 표준 공리 3개, gate check `ok`).
 5. 잔여 T2 (0-보안, 일반 MM), 1c, Target 2b (`∀ U^O`), 과제 3C: Batch 2·3 이후 종이 탐색(잔여 T2는 종이 전용).
 
 ## 6. 그대로 이어 쓰는 규칙 및 완료 정지조건 (약한 Corollary 차단 게이트)
@@ -155,3 +157,4 @@
 - 2026-12-09: 첫 실전 무인 루프는 Batch 1(T2+ + 과제 1a)로 먼저 진행하고, 나머지 3개(1b+2, 3A, 잔여 T2/Target 2b)는 Batch 1 완료 후 Batch 2+로 진행하기로 확정([BATCH1_TARGET_SPEC.md](BATCH1_TARGET_SPEC.md)).
 - 2026-12-09 (저녁): Harness v2.1 리팩토링(`4f6dceb`, `14b4094` — Lean 정의 자동 주입, 병렬 스케치 + `REVISE` 루프, 단순 리프 Fast-track, 2-풀 graceful degrade, `gemini-4-neon-medium`, SVG DAG 대시보드) 적용 후 Batch 1 (`got-batch1`) `P1`+`P2` 전부 `SOLVED` 및 `Library/got-batch1/` 20개 파일 승격·잠금 완료.
 - 2026-12-10 (새벽/아침): Batch 2 (`got-batch2`, `P1=Task1b2Statement` + `P2=LSCUniversalMixtureBridgeStatement`) 무인 루프 완료 — `P1`/`P2` 전부 `SOLVED`, Split assembly 6/6 (100%), Gate `PASS=11 / FAIL=0 / VIOLATION=0`, `harness replay` 100% 일치(`events=53`). `Library/got-batch2/` 11개 파일 승격 + `gate lock` 완료. 상세 현황은 [CURRENT_STATUS.md](../../context/CURRENT_STATUS.md).
+- 2026-12-10: 3A는 종이 증명 후 잠그기로 순서 확정. 종이 증명 작성, P1 NonVacuity가 §6.1-3(가정 만족 가능성) 미달이라 재작성, informal 가이드 정정 후 `got-batch3` 재잠금.
