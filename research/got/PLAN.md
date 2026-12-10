@@ -15,7 +15,7 @@
 | H2 | 상대 클래스 = 결정론 프로그램 | 2 | **CLOSED** — 조건부 l.s.c. 확률 상대 보편 혼합 `ξ_lsc`에서 불가능 유지 (`got-batch2` `P1+P2=SOLVED` + End-to-End 합성 정리 `UniversalLSCImpossibility.lean` + 비공허/날카로움 증명 완결, 공리 3개, `gate lock` 완료) *(결합 l.s.c.는 별도)* |
 | H3 | (G1) 0-반격 + 종료 = 보수 0 | 5 | 추상 기계: 빼면 FALSE (종이). 유효 기계: OPEN |
 | H4 | 믿음 = 반측도 (측도 아님) | 5 | **측도로 바꿔도 불가능 유지** (양수 보안가치 게임, **T2+ Lean 형식화 완료 `got-batch1` `P1=SOLVED`**). 0-보안·일반 MM: OPEN |
-| H5 | π의 행동 확률을 계산할 수 있음 (Def 1) | 4 | **제1 파단점.** 결정론적 근사기 → 순수 선택자 → Purity. 반사 오라클은 동률 무작위화로 이것을 깬다 (§4) |
+| H5 | π의 행동 확률을 계산할 수 있음 (Def 1) | 4 | **제1 파단점.** 결정론적 근사기 → 순수 선택자 → Purity. 반사 오라클은 동률 무작위화로 이것을 깬다 (§4). **완료 기준 확정 (2026-12-10, [H5_COMPLETION_CRITERIA_DRAFT.md](H5_COMPLETION_CRITERIA_DRAFT.md)):** Purity와 BR-닫힘의 양립 불가(임의 메커니즘) + 반사 오라클 증인. OPEN |
 | H6 | 균일 최적성 (도달 가능한 모든 이력) | 3 | ex ante는 가능(Leike 5.13), Foster–Young 2003 가설 검정형은 오라클 없이 가능 |
 | — | 에이전트 계산 수준 (튜링 오라클 X) | 3 | 상대화: 결정론적 X는 Purity를 보존하므로 실패할 것 (종이 98%, 미검증). Mathlib `RecursiveIn`은 있으나 조합기 부족 |
 
@@ -140,6 +140,7 @@
 |---|---|
 | **Batch 2 (H1·H2 완결)** | `P1` (`Task1b2Statement`) `--paranoid` PASS **AND** `P2` (`LSCUniversalMixtureBridgeStatement`: **모든** l.s.c. 확률 상대 포괄) `--paranoid` PASS **AND** 두 정리를 합성한 `ξ_lsc` 최종 불가능성 정리 Lean 통과. `P1`만 풀리면 `H2 = PARTIAL`로만 기록. |
 | **Batch 3 (3A: 튜링 오라클 `X`)** | **임의의(arbitrary) 결정론적 오라클 `X : ℕ → Bool`**에 대해 `∀ X` 균일 불가능성 증명(특정 오라클 1개나 계산 가능 `X`만 다루는 약한 버전 즉시 기각). Mathlib `ComputableIn` 인프라가 부족함이 실측된 경우에만 Red Team 교차검증 `PASS`(갭 0건) 종이 증명으로 대체. |
+| **H5 (Purity = 정확한 파단점)** | 풍부한 사전(`CoversPure_𝒞 ∧ SelfDom_𝒞`) 아래 **(A)** 추상 충분성: 닫힌 𝒞 + `Purity_𝒞` ⇒ 균일 불가능, Task1b2·3A를 따름정리로 재유도 (Lean). **(B1)** 임의 메커니즘: `BRClosed(Π,P) → ¬Purity_𝒞(Π)` (Lean). **(A′)** 거의 확실히 멈추는 계산 가능 샘플러 ⇒ `Policy.Computable` (Lean). **(B2)** 반사 오라클이 Purity 외 모든 가정 + BR-닫힘을 같은 강도로 만족 (종이 + 레드팀 PASS 갭 0건). 전부 충족 시 `CLOSED`, B2 없으면 `PARTIAL`. 빈약한 클래스·최적성 개념 변경·Purity 외 가정 파괴로 보인 가능성은 기각. 이력별 최적성 변환 실패 시 `PARTIAL`. |
 | **Batch 4 (잔여 T2 / 1c / 2b / 3C)** | 각 항목은 **(a) 일반 정리 증명** 또는 **(b) 명시적 반례(게임 + 정책 + `ε`-최적성 증명)** 둘 중 하나로 닫혀야 함. 스케치·추측·특수 예시만 있으면 `OPEN` 유지. |
 | **전체 연구 최종 정지조건 (논문 집필 진입)** | §2 표의 **핵심 5칸 (`H1`, `H2`, `H4`, `H5`, `오라클 X`)이 전부 위 게이트를 통과해 `CLOSED`** + 모든 Lean 정리 `lake comparator --paranoid` `VIOLATION=0` + `harness replay` 100% 일치. 잔여 칸(`H3`, `H6`, 0-보안/일반 MM)은 닫힌 것만 본문에 넣고 미해결분은 `Open Problems`로 명시 후 **정지(무한 확장 금지)**. |
 
@@ -158,3 +159,4 @@
 - 2026-12-09 (저녁): Harness v2.1 리팩토링(`4f6dceb`, `14b4094` — Lean 정의 자동 주입, 병렬 스케치 + `REVISE` 루프, 단순 리프 Fast-track, 2-풀 graceful degrade, `gemini-4-neon-medium`, SVG DAG 대시보드) 적용 후 Batch 1 (`got-batch1`) `P1`+`P2` 전부 `SOLVED` 및 `Library/got-batch1/` 20개 파일 승격·잠금 완료.
 - 2026-12-10 (새벽/아침): Batch 2 (`got-batch2`, `P1=Task1b2Statement` + `P2=LSCUniversalMixtureBridgeStatement`) 무인 루프 완료 — `P1`/`P2` 전부 `SOLVED`, Split assembly 6/6 (100%), Gate `PASS=11 / FAIL=0 / VIOLATION=0`, `harness replay` 100% 일치(`events=53`). `Library/got-batch2/` 11개 파일 승격 + `gate lock` 완료. 상세 현황은 [CURRENT_STATUS.md](../../context/CURRENT_STATUS.md).
 - 2026-12-10: 3A는 종이 증명 후 잠그기로 순서 확정. 종이 증명 작성, P1 NonVacuity가 §6.1-3(가정 만족 가능성) 미달이라 재작성, informal 가이드 정정 후 `got-batch3` 재잠금.
+- 2026-12-10: H5 완료 기준 확정. Q1 = Purity를 깨는 임의 메커니즘으로 일반화(Purity ⊥ BR-닫힘 양립 불가 정식화), Q2 = 증인(반사 오라클) 부분은 종이 + 레드팀으로 닫기 허용, Q3 = 이력별 최적성 변환 실패 시 `PARTIAL`.
