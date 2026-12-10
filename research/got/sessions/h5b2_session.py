@@ -16,6 +16,8 @@ from __future__ import annotations
 import argparse
 import shutil
 import sys
+import threading
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -198,7 +200,10 @@ def main() -> int:
             t4.log(f"reuse {names}")
             return cached  # type: ignore[return-value]
         res = t4.pair(jobs)
-        for n, (text, pool) in zip(names, res):
+        for n, j, (text, pool) in zip(names, jobs, res):
+            if not text.startswith("(step ") and pool != j[3]:
+                # a fallback pool would break the cross-attack design (e.g. claude attacking claude)
+                text = f"(step {j[0]} failed: ran on {pool}, wanted {j[3]})"
             save(n, text, pool)
         failed = [n for n, (text, _) in zip(names, res) if text.startswith("(step ")]
         if failed:  # do not feed failure stubs into later prompts; --resume reruns them
@@ -217,6 +222,17 @@ def main() -> int:
                 u.setdefault("five_hour", {"remaining": 100.0, "resets_at": None})
         return pools
     t4.budget.read_all = _read_all_5h
+
+    # agent_run names its log <YYYYmmdd-HHMMSS>-<role>-<pool>; two same-pool jobs started in the
+    # same second shared one log and one failed (15:32:37). Space job starts by >= 2 s.
+    _ask, _gate, _last = t4.ask, threading.Lock(), [0.0]
+
+    def _ask_spaced(*j):
+        with _gate:
+            time.sleep(max(0.0, _last[0] + 2.0 - time.monotonic()))
+            _last[0] = time.monotonic()
+        return _ask(*j)
+    t4.ask = _ask_spaced
 
     t4.budget.cmd_start_window(probe=False)
     try:
