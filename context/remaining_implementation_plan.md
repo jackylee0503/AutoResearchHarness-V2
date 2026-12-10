@@ -15,7 +15,7 @@
 | **Phase 3** | ✅ 완료 | 별도 repo `~/dev/harness-gate` 구현·커밋(`0a192fc`), `sandbox-exec` + `lake comparator --paranoid` 실측, `gate canary` 5/5 PASS, `gate_client.py` `gate_sha`/clean 검증 | — |
 | **Phase 4** | ✅ 완료 | `claude`/`codex`/`gemini` 어댑터 + fixture 테스트, quota/rate-limit 라우터, `eval.py` + `harness eval` | `codex` CLI 설치(선택), `backtranslate`/`redteam` LLM 리뷰(선택) |
 | **Phase 5** | ✅ 완료 | `workspace_git.py`(매 사이클 자동 commit/push), `promote.py`(`Library/` 승격 + `gate lock`), `dryrun.py`, `unattended.py`, `ops.py`(`init`/`preflight`), `scripts/run_unattended.sh`, `~/dev/experiment-workspace` 구성 및 실제 `harness-gate`+Lean 4.36.0 무인 드라이런(`P1=SOLVED`, `P2=DISPROVED`, 위반 0건, `replay` 100% 일치, `promote` 완료, 총 40.3s), `configs/stop_conditions.json` 확정, Mathlib `v4.36.0` + `Library/GrainOfTruth`(30모듈) 이식 및 `lake comparator --paranoid` 실측 완료(57.55s) | — |
-| **Phase 6** | ⬜ 미착수 | — | Batch 1 (`P1=T2Plus`, `P2=Task1a`) 잠금([`BATCH1_TARGET_SPEC.md`](../research/got/BATCH1_TARGET_SPEC.md)), `run_config.json` 고정, 무인 실행 및 ledger 평가 → 이후 Batch 2+ (`1b+2`, `3A`, 잔여 T2/Target 2b) |
+| **Phase 6** | 🟡 진행 중 (Batch 1·2 완료) | Batch 1 (`got-batch1`: `P1=T2Plus`, `P2=Task1a` **SOLVED**, `replay` 100%, `VIOLATION=0`) + Batch 2 (`got-batch2`: `P1=Task1b2`, `P2=LSCBridge` **SOLVED**, `replay` 100%, `FAIL=0`, `VIOLATION=0`) + `Library/` 승격 및 `gate lock` 완료 | Batch 3+ (`3A`, 잔여 T2/Target 2b 등) 종이 확정 후 잠금·실행 |
 
 ---
 
@@ -126,10 +126,7 @@
 
 목표: 변인통제된 환경에서 본 문제 4개에 대한 무인 실험을 수행하고 ledger만으로 평가한다.
 
-### 체크리스트
-- [ ] 본 문제 4개(`P1`~`P4`)의 `Target.lean`, `Negation.lean`, `NonVacuity.lean`, `informal.md`, `lit_brief.md` 사람 검토 완료
-- [ ] `gate lock`으로 문제 4개 및 `Library/` SHA 잠금
-- [ ] `run_config.json`에 확정된 정지조건, `k`, `harness_sha`(clean), `gate_sha`(clean), private `auto_push_remote`/`branch` 기록
-- [ ] `gate canary` 5/5 PASS & `harness preflight` PASS
-- [ ] `caffeinate -i harness run ...` 시작 — **run 중 사람 개입 0**
-- [ ] run 종료 후 `harness replay` 해시 검증 + `harness eval` 리포트 생성 → ledger만으로 최종 평가
+### 체크리스트 (Batch 1·2 완료 / Batch 3+ 대기)
+- [x] Batch 1 (`got-batch1`: `P1=T2Plus`, `P2=Task1a`) 무인 실행 `SOLVED` + `replay` 100% 일치 + `Library/got-batch1/` 승격 및 `gate lock` 완료
+- [x] Batch 2 (`got-batch2`: `P1=Task1b2Statement`, `P2=LSCUniversalMixtureBridgeStatement`) 무인 실행 `SOLVED` (Gate `PASS=11 / FAIL=0 / VIOLATION=0`, `replay` 100% 일치) + `Library/got-batch2/` 승격 및 `gate lock` 완료
+- [ ] Batch 3+ 문제(`3A`, 잔여 T2/Target 2b 등) 종이 확정 → 잠금 → 무인 실행

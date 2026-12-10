@@ -144,4 +144,23 @@ problems/<pid>/
 - [x] `gate lock`으로 `Library/` 및 `problems/{P1,P2}` SHA 잠금 완료 (`gate_sha=7af3fbf`)
 - [x] `gate canary` 5/5 PASS 및 `got-batch1/run_config.json` 생성 완료
 - [x] 실 모델용 `pools.got-batch1.json` 작성 및 `agy`/`codex` 어댑터 정비 완료
-- [ ] `harness init --overwrite` & `harness preflight` PASS → `caffeinate -i harness run ...` (사람 개입 0)
+- [x] `harness init --overwrite` & `harness preflight` PASS → `caffeinate -i harness run ...` 완료 (2026-12-09 22:11 종료, 사람 개입 0)
+
+---
+
+## 5. Batch 1 실행 결과 (`got-batch1`, 2026-12-09 완료)
+
+- **최종 판정 (`final_state.json`)**: `P1` (`T2Plus`) = **`SOLVED`**, `P2` (`Task1a`) = **`SOLVED`**
+- **결정론적 재현 (`harness replay`)**: `events=122`, `ssd_hash=6a0f08a4012fed06d4cf4ffa9995210497c2a32cd143f20048bdacf9ecb5fad1`, `matches_final_state=true` (100% 일치)
+- **문제별 소요 (`eval/report.md`)**:
+  - `P1` (`T2Plus`): 164 calls, 23,946.35s (~6h 39m), input 13,483,439 tok / output 3,622,985 tok
+  - `P2` (`Task1a`): 13 calls, 779.33s (~13m), input 464,162 tok / output 139,145 tok
+- **게이트 & 검증 통계**:
+  - Gate: `PASS=20`, `FAIL=2`, **`VIOLATION=0`** (해킹/변조 위반 0건; 전체 위반 1건은 `redteam` `schema=1`)
+  - Paper verdicts: `PASS=8`, `GAP=16`, `FALSE=4` / Split assembly: `12/14` (85.7%)
+  - 총 토큰: input 14,665,402 (cached 12,097,773), output 3,972,631 (reasoning 3,576,306), `unreported_calls=0`
+- **후속 마감 항목**:
+  - [x] `P1`/`P2` 증명 모듈 `lean_proj/Library/got-batch1/` 승격 + `gate lock` 갱신
+  - [ ] 프리프린트 Definition 2 뒤 문단 및 §7 "Prefix compilation" 문구 수정 (`Task1a` 반영)
+  - [x] Batch 2 (`got-batch2`: 과제 `1b+2`) 실행 및 `SOLVED` + `Library/got-batch2/` 승격 완료 (2026-12-10)
+  - [ ] Batch 3+ (`3A`, 잔여 `T2`/Target 2b) 종이 세션 착수
