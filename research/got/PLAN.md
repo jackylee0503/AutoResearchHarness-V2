@@ -11,8 +11,8 @@
 
 | 가정 | 내용 | 과제 | 현재 상태 |
 |---|---|---|---|
-| H1 | 고정 접두 컴파일 (Def 2(ii)) | 1 | 표준(adjunction) UTM 정의에서 나옴 (`lit/14`, **1a Lean 형식화 완료 `got-batch1` `P2=SOLVED`, `Library/` 승격**). **1b(`ξ_lsc` 자기지배) Lean 형식화 완료 (`got-batch2` `P1+P2=SOLVED`, `Library/got-batch2/` 승격)**. 결정론 프로그램 위 임의 가중치(1c): OPEN |
-| H2 | 상대 클래스 = 결정론 프로그램 | 2 | **조건부 l.s.c. 확률 상대 보편 혼합 `ξ_lsc`에서 불가능 유지 — Lean 형식화 완료 (`got-batch2` `P1+P2=SOLVED`, `Library/got-batch2/` 승격, `gate lock` 완료)** *(End-to-End 합성 정리 Lean 확인 남음, 결합 l.s.c.는 별도)* |
+| H1 | 고정 접두 컴파일 (Def 2(ii)) | 1 | **CLOSED** — 표준(adjunction) UTM 정의에서 나옴 (`got-batch1` `P2=SOLVED`) + 보편 혼합 자기지배(1b) + End-to-End `ξ_lsc` 합성 정리(`UniversalLSCImpossibility.lean`) Lean 4 완증명·공리 3개 감사·`gate lock` 완료. *(결정론 위 임의 가중치 1c는 별도 OPEN)* |
+| H2 | 상대 클래스 = 결정론 프로그램 | 2 | **CLOSED** — 조건부 l.s.c. 확률 상대 보편 혼합 `ξ_lsc`에서 불가능 유지 (`got-batch2` `P1+P2=SOLVED` + End-to-End 합성 정리 `UniversalLSCImpossibility.lean` + 비공허/날카로움 증명 완결, 공리 3개, `gate lock` 완료) *(결합 l.s.c.는 별도)* |
 | H3 | (G1) 0-반격 + 종료 = 보수 0 | 5 | 추상 기계: 빼면 FALSE (종이). 유효 기계: OPEN |
 | H4 | 믿음 = 반측도 (측도 아님) | 5 | **측도로 바꿔도 불가능 유지** (양수 보안가치 게임, **T2+ Lean 형식화 완료 `got-batch1` `P1=SOLVED`**). 0-보안·일반 MM: OPEN |
 | H5 | π의 행동 확률을 계산할 수 있음 (Def 1) | 4 | **제1 파단점.** 결정론적 근사기 → 순수 선택자 → Purity. 반사 오라클은 동률 무작위화로 이것을 깬다 (§4) |
@@ -112,7 +112,8 @@
 3. **과제 1b + 2 (`P1`: `Task1b2Statement` + `P2`: `LSCUniversalMixtureBridgeStatement`) — 둘 다 `SOLVED`!**
    - `P1` (`Task1b2Statement`): 42 calls / ~2h 35m (9,323s), `SOLVED`. `CoversComputablePureOpponents ∧ PreprocessorSelfDominating`을 만족하는 임의의 확률적 반측도 혼합 `P`에서의 균일 불가능성.
    - `P2` (`LSCUniversalMixtureBridgeStatement`): 5 calls / ~7.6m (458s), `SOLVED`. 모든 조건부 l.s.c. 확률 상대 반측도를 포괄하는 보편 혼합 `ξ_lsc`가 위 조건을 만족한다는 존재/연결 정리.
-   - **검증 및 승격**: Split assembly `6/6` (100%), Gate `PASS=11 / FAIL=0 / VIOLATION=0`, `harness replay` 100% 일치(`events=53`). `harness promote`로 11개 모듈 전체 `Library/got-batch2/` 승격 + `gate lock` 완료.
+   - **검증 및 승격**: Split assembly `6/6` (100%), Gate `PASS=11 / FAIL=0 / VIOLATION=0`, `harness replay` 100% 일치(`events=53`). `harness promote`로 11개 모듈 전체 `Library/got-batch2/` 승격 완료.
+   - **End-to-End 합성 (`CLOSED`)**: `Library/GrainOfTruth/Games/{Task1b2,LSCUniversalMixture,UniversalLSCImpossibility}.lean`에 `P1`+`P2` 합성 정리 `universal_lsc_stochastic_impossibility` 및 `universal_lsc_non_vacuity_and_sharpness` 작성 → `lake build` 무오류 완료(6,169 jobs), 공리 감사 `[propext, Classical.choice, Quot.sound]` 확인, `gate lock` 갱신 완료 (**§6.2 Batch 2 완료 정지조건 전부 충족**).
 
 ### Batch 3+ (현재 단계 — Batch 2 완료 후 진행)
 4. 과제 3A 상대화 (결정론적 튜링 오라클 `X`): 종이 증명 먼저. Lean은 `ComputableIn` 기반 작업 비용을 보고 정한다.

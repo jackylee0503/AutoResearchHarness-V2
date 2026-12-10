@@ -33,15 +33,14 @@
 - **`P2` (`Task1a`, H1 보강):** `adjunction`-보편 접두 기계 ⇒ `FinitePrefixFreeUTM` — **Lean 4 (`--paranoid`) 완증명** (cycle 1).
 - **마무리:** `harness replay` (`matches_final_state: true`), `eval/report.md` 생성, `harness promote`로 20개 증명 `Library/got-batch1/` 승격 + `gate lock` 완료.
 
-### Batch 2 — `got-batch2` (**완료**, `SOLVED` × 2, H1·H2 완결 배치)
+### Batch 2 — `got-batch2` (**CLOSED**, `SOLVED` × 2 + E2E 합성 완료, H1·H2 완결)
 - **`P1` (`Task1b2Statement`):** UTM·결정론 제약을 모두 뺀 자기지배 확률적 반측도 혼합(`CoversComputablePureOpponents ∧ PreprocessorSelfDominating`)에서의 균일 불가능성 — **Lean 4 (`--paranoid`) 완증명** (42 calls, ~2h 35m, 10 nodes proved, `sorry` 0, `VIOLATION` 0).
 - **`P2` (`LSCUniversalMixtureBridgeStatement`):** 모든 조건부 l.s.c. 확률 상대 반측도를 포괄하는 보편 혼합 `ξ_lsc`가 `CoversLSCOpponents ∧ CoversComputablePureOpponents ∧ PreprocessorSelfDominating`을 만족한다는 존재/연결 정리 — **Lean 4 (`--paranoid`) 완증명** (5 calls, ~7.6m, 1-shot `PROVED`).
-- **마무리:** `harness replay` (`events=53`, `matches_final_state: true`), Split assembly `6/6` (100%), Gate `PASS=11 / FAIL=0 / VIOLATION=0`, `eval/report.md` 생성, `harness promote`로 11개 증명 `Library/got-batch2/` 승격 + `gate lock` 완료.
+- **End-to-End 합성 & 마무리:** `harness replay` (`events=53`, `matches_final_state: true`), Split assembly `6/6` (100%), Gate `PASS=11 / FAIL=0 / VIOLATION=0`, `Library/got-batch2/` 11개 모듈 승격 완료. `Library/GrainOfTruth/Games/UniversalLSCImpossibility.lean`에서 `universal_lsc_stochastic_impossibility` + `universal_lsc_non_vacuity_and_sharpness` 합성·빌드(6,169 jobs, 에러 0)·공리 감사(`[propext, Classical.choice, Quot.sound]`)·`gate lock` 완료 → **H1·H2 최종 `CLOSED`**.
 
 ### 다음 단계 (Batch 3+)
-1. `P1`+`P2` End-to-End 합성 `ξ_lsc` 최종 정리 Lean 확인 → **H1·H2 최종 `CLOSED`**.
-2. **Batch 3 (과제 3A):** 임의의 결정론적 튜링 오라클 `X : ℕ → Bool` 상대화 불가능성 (Mathlib `RecursiveIn` 범위 확인 후 Lean 또는 종이).
-3. **Batch 4 (종이 마무리):** 잔여 T2 (0-보안/일반 MM), 과제 1c (임의 가중치 사전), Target 2b (`∀ U^O`), 과제 3C (최적성 사다리) + 프리프린트 `Def 2`/`§7` 수정.
+1. **Batch 3 (과제 3A):** 임의의 결정론적 튜링 오라클 `X : ℕ → Bool` 상대화 불가능성 (Mathlib `RecursiveIn` 범위 확인 후 Lean 또는 종이).
+2. **Batch 4 (종이 마무리):** 잔여 T2 (0-보안/일반 MM), 과제 1c (임의 가중치 사전), Target 2b (`∀ U^O`), 과제 3C (최적성 사다리) + 프리프린트 `Def 2`/`§7` 수정.
 
 ---
 
