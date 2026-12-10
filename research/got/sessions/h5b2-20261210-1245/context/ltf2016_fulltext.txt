@@ -1,0 +1,717 @@
+                                                                  A Formal Solution to the Grain of Truth Problem
+
+
+
+                                                          Jan Leike                             Jessica Taylor                         Benya Fallenstein
+                                               Australian National University          Machine Intelligence Research Inst.      Machine Intelligence Research Inst.
+                                                   jan.leike@anu.edu.au                    jessica@intelligence.org                  benya@intelligence.org
+
+
+
+
+arXiv:1609.05058v1 [cs.AI] 16 Sep 2016
+                                                                  Abstract                                   Reinforcement learning            Game theory
+                                                                                                             stochastic policy                 mixed strategy
+                                              A Bayesian agent acting in a multi-agent envi-                 deterministic policy              pure strategy
+                                              ronment learns to predict the other agents’ poli-              agent                             player
+                                              cies if its prior assigns positive probability to              multi-agent environment           infinite    extensive-form
+                                              them (in other words, its prior contains a grain of                                              game
+                                              truth). Finding a reasonably large class of poli-              reward                            payoff/utility
+                                              cies that contains the Bayes-optimal policies with             (finite) history                  history
+                                              respect to this class is known as the grain of truth           infinite history                  path of play
+                                              problem. Only small classes are known to have
+                                              a grain of truth and the literature contains sev-
+                                              eral related impossibility results. In this paper             Table 1: Terminology dictionary between reinforcement
+                                              we present a formal and general solution to the               learning and game theory.
+                                              full grain of truth problem: we construct a class
+                                              of policies that contains all computable policies
+                                                                                                            agents could adopt and take a prior over this class. During
+                                              as well as Bayes-optimal policies for every lower
+                                                                                                            the interaction, this prior gets updated to the posterior as
+                                              semicomputable prior over the class. When the
+                                                                                                            our agent learns the others’ behavior. Our agent then acts
+                                              environment is unknown, Bayes-optimal agents
+                                                                                                            optimally with respect to this posterior belief.
+                                              may fail to act optimally even asymptotically.
+                                              However, agents based on Thompson sampling                    A famous result for infinitely repeated games states that as
+                                              converge to play ε-Nash equilibria in arbitrary               long as each agent assigns positive prior probability to the
+                                              unknown computable multi-agent environments.                  other agents’ policies (a grain of truth) and each agent acts
+                                              While these results are purely theoretical, we                Bayes-optimal, then the agents converge to playing an ε-
+                                              show that they can be computationally approxi-                Nash equilibrium [KL93].
+                                              mated arbitrarily closely.
+                                                                                                            As an example, consider an infinitely repeated prisoners
+                                                                                                            dilemma between two agents. In every time step the pay-
+                                         Keywords. General reinforcement learning, multi-agent              off matrix is as follows, where C means cooperate and D
+                                         systems, game theory, self-reflection, asymptotic optimal-         means defect.
+                                         ity, Nash equilibrium, Thompson sampling, AIXI.
+                                                                                                                                       C            D
+                                                                                                                                C   3/4, 3/4       0, 1
+                                         1 INTRODUCTION                                                                         D     1, 0       1/4, 1/4
+                                         Consider the general setup of multiple reinforcement learn-        Define the set of policies Π := {π∞ , π0 , π1 , . . .} where
+                                         ing agents interacting sequentially in a known environment         policy πt cooperates until time step t or the opponent de-
+                                         with the goal to maximize discounted reward.1 Each agent           fects (whatever happens first) and defects thereafter. The
+                                         knows how the environment behaves, but does not know the           Bayes-optimal behavior is to cooperate until the posterior
+                                         other agents’ behavior. The natural (Bayesian) approach            belief that the other agent defects in the time step after
+                                         would be to define a class of possible policies that the other     the next is greater than some constant (depending on the
+                                            1
+                                              We mostly use the terminology of reinforcement learning.      discount function) and then defect afterwards. Therefore
+                                         For readers from game theory we provide a dictionary in Table 1.   Bayes-optimal behavior leads to a policy from the set Π
+(regardless of the prior). If both agents are Bayes-optimal    machine T outputs 1 is higher than a given rational num-
+with respect to some prior, they both have a grain of truth    ber p. The oracles are reflective in the sense that the ma-
+and therefore they converge to a Nash equilibrium: either      chine T may itself query the oracle, so the oracle has to
+they both cooperate forever or after some finite time they     answer queries about itself. This invites issues caused by
+both defect forever. Alternating strategies like TitForTat     self-referential liar paradoxes of the form “if the oracle says
+(cooperate first, then play the opponent’s last action) are    that I return 1 with probability > 1/2, then return 0, else
+not part of the policy class Π, and adding them to the class   return 1.” Reflective oracles avoid these issues by being
+breaks the grain of truth property: the Bayes-optimal be-      allowed to randomize if the machines do not halt or the
+havior is no longer in the class. This is rather typical; a    rational number is exactly the probability to output 1. We
+Bayesian agent usually needs to be more powerful than its      introduce reflective oracles formally in Section 2 and prove
+environment [LH15b].                                           that there is a limit computable reflective oracle.
+Until now, classes that admit a grain of truth were known
+only for small toy examples such as the iterated prisoner’s    2 REFLECTIVE ORACLES
+dilemma above [SLB09, Ch. 7.3]. The quest to find a
+large class admitting a grain of truth is known as the grain   2.1 PRELIMINARIES
+of truth problem [Hut09, Q. 5j]. The literature contains
+several impossibility results on the grain of truth prob-      S∞X denote
+                                                               Let             a finite set called alphabet. The set X ∗ :=
+                                                                        n
+lem [FY01, Nac97, Nac05] that identify properties that            n=0 X is the set of all finite strings over the alphabet X ,
+cannot be simultaneously satisfied for classes that allow a    the set X ∞ is the set of all infinite strings over the alphabet
+grain of truth.                                                X , and the set X ♯ := X ∗ ∪ X ∞ is their union. The empty
+                                                               string is denoted by ǫ, not to be confused with the small
+In this paper we present a formal solution to multi-agent      positive real number ε. Given a string x ∈ X ♯ , we denote
+reinforcement learning and the grain of truth problem in       its length by |x|. For a (finite or infinite) string x of length
+the general setting (Section 3). We assume that our multi-     ≥ k, we denote with x1:k the first k characters of x, and
+agent environment is computable, but it does not need to       with x<k the first k − 1 characters of x. The notation x1:∞
+be stationary/Markov, ergodic, or finite-state [Hut05]. Our    stresses that x is an infinite string.
+class of policies is large enough to contain all computable
+(stochastic) policies, as well as all relevant Bayes-optimal   A function f : X ∗ → R is lower semicomputable iff the
+policies. At the same time, our class is small enough to be    set {(x, p) ∈ X ∗ × Q | f (x) > p} is recursively enu-
+limit computable. This is important because it allows our      merable. The function f is computable iff both f and −f
+result to be computationally approximated.                     are lower semicomputable. Finally, the function f is limit
+                                                               computable iff there is a computable function φ such that
+In Section 4 we consider the setting where the multi-agent
+environment is unknown to the agents and has to be learned                          lim φ(x, k) = f (x).
+in addition to the other agents’ behavior. A Bayes-optimal                         k→∞
+
+agent may not learn to act optimally in unknown multi-         The program φ that limit computes f can be thought of as
+agent environments even though it has a grain of truth.        an anytime algorithm for f : we can stop φ at any time k
+This effect occurs in non-recoverable environments where       and get a preliminary answer. If the program φ ran long
+taking one wrong action can mean a permanent loss of fu-       enough (which we do not know), this preliminary answer
+ture value. In this case, a Bayes-optimal agent avoids tak-    will be close to the correct one.
+ing these dangerous actions and therefore will not explore
+enough to wash out the prior’s bias [LH15a]. Therefore,        We use ∆Y to denote the set of probability distributions
+Bayesian agents are not asymptotically optimal, i.e., they     over Y. A list of notation can be found in Appendix A.
+do not always learn to act optimally [Ors13].
+                                                               2.2 DEFINITION
+However, asymptotic optimality is achieved by Thompson
+sampling because the inherent randomness of Thompson           A semimeasure over the alphabet X is a function     ∗
+sampling leads to enough exploration to learn the entire                                                     Pν:X →
+                                                               [0, 1] such that (i) ν(ǫ) ≤ 1, and (ii) ν(x) ≥ a∈X ν(xa)
+environment class [LLOH16]. This leads to our main re-         for all x ∈ X ∗ . In the terminology of measure theory,
+sult: if all agents use Thompson sampling over our class of    semimeasures are probability measures on the probability
+multi-agent environments, then for every ε > 0 they con-       space X ♯ = X ∗ ∪ X ∞ whose σ-algebra is generated by the
+verge to an ε-Nash equilibrium asymptotically.                 cylinder sets Γx := {xz | z ∈ X ♯ } [LV08, Ch. 4.2]. We
+The central idea to our construction is based on reflec-       call a semimeasure (probability) a measure iff equalities
+tive oracles [FST15, FTC15b]. Reflective oracles are           hold in (i) and (ii) for all x ∈ X ∗ .
+probabilistic oracles similar to halting oracles that answer   Next, we connect semimeasures to Turing machines. The
+whether the probability that a given probabilistic Turing      literature uses monotone Turing machines, which naturally
+correspond to lower semicomputable semimeasures [LV08,             O returns 1   O may randomize           O returns 0
+Sec. 4.5.2] that describe the distribution that arises when          O
+                                                                 0 λT (1 | x)                              λO
+                                                                                                            T (0 | x)       1
+piping fair coin flips into the monotone machine. Here we
+take a different route.
+A probabilistic Turing machine is a Turing machine that         Figure 1: Answer options of a reflective oracle O for the
+has access to an unlimited number of uniformly random           query (T, x, p); the rational p ∈ [0, 1] falls into one of the
+coin flips. Let T denote the set of all probabilistic Turing    three regions above. The values of λO                O
+                                                                                                     T (0 | x) and λT (1 | x)
+machines that take some input in X ∗ and may query an           are depicted as the length of the line segment under which
+oracle (formally defined below). We take a Turing machine       they are written.
+T ∈ T to correspond to a semimeasure λT where λT (a |
+x) is the probability that T outputs a ∈ X when given
+                                                                 (ii) λO
+                                                                       T (0 | x) > 1 − p implies O(T, x, p) = 0.
+x ∈ X ∗ as input. The value of λT (x) is then given by the
+chain rule
+                           |x|
+                                                                If p under- or overshoots the true probability of λOT ( · | x),
+                           Y                                    then the oracle must reveal this information. However, in
+               λT (x) :=         λT (xk | x<k ).         (1)
+                                                                the critical case when p = λOT (1 | x), the oracle is allowed
+                           k=1
+                                                                to return anything and may randomize its result. Further-
+Thus T gives rise to the set of semimeasures M where the        more, since T might not output any symbol, it is possible
+conditionals λ(a | x) are lower semicomputable. In con-         that λO              O
+                                                                       T (0 | x) + λT (1 | x) < 1. In this case the ora-
+trast, the literature typically considers semimeasures whose    cle can reassign the non-halting probability mass to 0, 1, or
+joint probability (1) is lower semicomputable. This set M       randomize; see Figure 1.
+contains all computable measures. However, M is a proper
+subset of the set of all lower semicomputable semimeasures      Example 3 (Reflective Oracles and Diagonalization). Let
+because the product (1) is lower semicomputale, but there       T ∈ T be a probabilistic Turing machine that outputs
+are some lower semicomputable semimeasures whose con-           1 − O(T, ǫ, 1/2) (T can know its own source code by quin-
+ditional is not lower semicomputable [LH15c, Thm. 6].           ing [Kle52, Thm. 27]). In other words, T queries the oracle
+                                                                about whether it is more likely to output 1 or 0, and then
+In the following we assume that our alphabet is binary, i.e.,   does whichever the oracle says is less likely. In this case
+X := {0, 1}.                                                    we can use an oracle O(T, ǫ, 1/2) := 1/2 (answer 0 or 1
+Definition 1 (Oracle). An oracle is a function O : T ×          with equal probability), which implies λO              O
+                                                                                                         T (1 | ǫ) = λT (0 |
+{0, 1}∗ × Q → ∆{0, 1}.                                          ǫ) = 1/2, so the conditions of Definition 2 are satisfied. In
+                                                                fact, for this machine T we must have O(T, ǫ, 1/2) = 1/2
+Oracles are understood to be probabilistic: they randomly       for all reflective oracles O.                              ♦
+return 0 or 1. Let T O denote the machine T ∈ T when run
+with the oracle O, and let λOT denote the semimeasure in-       The following theorem establishes that reflective oracles
+duced by T O . This means that drawing from λO  T involves      exist.
+two sources of randomness: one from the distribution in-
+                                                                Theorem 4 ([FTC15a, App. B]). There is a reflective ora-
+duced by the probabilistic Turing machine T and one from
+                                                                cle.
+the oracle’s answers.
+                                                                Definition 5 (Reflective-Oracle-Computable). A semimea-
+The intended semantics of an oracle are that it takes a query   sure is called reflective-oracle-computable iff it is com-
+(T, x, p) and returns 1 if the machine T O outputs 1 on in-     putable on a probabilistic Turing machine with access to
+put x with probability greater than p when run with the or-     a reflective oracle.
+acle O, i.e., when λO T (1 | x) > p. Furthermore, the oracle
+returns 0 if the machine T O outputs 1 on input x with prob-    For any probabilistic Turing machine T ∈ T we can
+ability less than p when run with the oracle O, i.e., when      complete the semimeasure λO T ( · | x) into a reflective-
+λOT (1 | x) < p. To fulfill this, the oracle O has to make
+                                                                                                O
+                                                                oracle-computable measure λT ( · | x): Using the oracle
+statements about itself, since the machine T from the query     O and a binary search on the parameter p we search for
+may again query O. Therefore we call oracles of this kind       the crossover point p where O(T, x, p) goes from return-
+reflective oracles. This has to be defined very carefully to
+                                                                ing 1 to returning 0. The limit point p∗ ∈ R of the bi-
+avoid the obvious diagonalization issues that are caused by     nary search is random since the oracle’s answers may be
+programs that ask the oracle about themselves. We impose        random. But the main point is that the expectation of p∗
+the following self-consistency constraint.                                   O                             O
+                                                                exists, so λT (1 | x) = E[p∗ ] = 1 − λT (0 | x) for all
+Definition 2 (Reflective Oracle). An oracle O is reflective                         O
+iff for all queries (T, x, p) ∈ T × {0, 1}∗ × Q,                x ∈ X ∗ . Hence λT is a measure. Moreover, if the oracle
+                                                                                     O                           ∗
+                                                                is reflective, then λT (x) ≥ λO
+                                                                                              T (x) for all x ∈ X . In this
+  (i) λO
+       T (1 | x) > p implies O(T, x, p) = 1, and                sense the oracle O can be viewed as a way of ‘completing’
+all semimeasures λO   T to measures by arbitrarily assigning         2.4 PROOF OF THEOREM 6
+the non-halting probability mass. If the oracle O is reflec-
+tive this is consistent in the sense that Turing machines who        The idea for the proof of Theorem 6 is to construct an algo-
+run other Turing machines will be completed in the same              rithm that outputs an infinite series of partial oracles con-
+way. This is especially important for a universal machine            verging to a reflective oracle in the limit.
+that runs all other Turing machines to induce a Solomonoff-          The set of queries is countable, so we can assume that we
+style distribution.                                                  have some computable enumeration of it:
+
+2.3 A LIMIT COMPUTABLE REFLECTIVE                                                 T × {0, 1}∗ × Q =: {q1 , q2 , . . .}
+    ORACLE
+                                                                     Definition 8 (k-Partial Oracle). A k-partial oracle Õ is
+The proof of Theorem 4 given in [FTC15a, App. B] is non-             function from the first k queries to the multiples of 2−k in
+constructive and uses the axiom of choice. In Section 2.4            [0, 1]:
+we give a constructive proof for the existence of reflective
+oracles and show that there is one that is limit computable.               Õ : {q1 , q2 , . . . , qk } → {n2−k | 0 ≤ n ≤ 2k }
+
+Theorem 6 (A Limit Computable Reflective Oracle).                    Definition 9 (Approximating an Oracle). A k-partial or-
+There is a reflective oracle that is limit computable.               acle Õ approximates an oracle O iff |O(qi ) − Õ(qi )| ≤
+                                                                     2−k−1 for all i ≤ k.
+This theorem has the immediate consequence that reflec-
+tive oracles cannot be used as halting oracles. At first,            Let k ∈ N, let Õ be a k-partial oracle, and let T ∈ T
+this result may seem surprising: according to the definition         be an oracle machine. The machine T Õ that we get when
+of reflective oracles, they make concrete statements about           we run T with the k-partial oracle Õ is defined as follows
+the output of probabilistic Turing machines. However, the            (this is with slight abuse of notation since k is taken to be
+fact that the oracles may randomize some of the time actu-           understood implicitly).
+ally removes enough information such that halting can no
+longer be decided from the oracle output.                            1. Run T for at most k steps.
+Corollary 7 (Reflective Oracles are not Halting Oracles).
+                                                                     2. If T calls the oracle on qi for i ≤ k,
+There is no probabilistic Turing machine T such that for
+every prefix program p and every reflective oracle O, we                (a) return 1 with probability Õ(qi ) − 2−k−1 ,
+have that λO                                O
+            T (1 | p) > 1/2 if p halts and λT (1 | p) < 1/2             (b) return 0 with probability 1 − Õ(qi ) − 2−k−1 , and
+otherwise.
+                                                                        (c) halt otherwise.
+
+                                                                     3. If T calls the oracle on qj for j > k, halt.
+Proof. Assume there was such a machine T and let O be
+the limit computable oracle from Theorem 6. Since O is
+reflective we can turn T into a deterministic halting oracle         Furthermore, we define λÕ                 O
+                                                                                              T analogously to λT as the distri-
+                                                                                                       Õ
+by calling O(T, p, 1/2) which deterministically returns 1 if         bution generated by the machine T .
+p halts and 0 otherwise. Since O is limit computable, we             Lemma 10. If a k-partial oracle Õ approximates a re-
+can finitely compute the output of O on any query to arbi-           flective oracle O, then λO                  Õ
+                                                                                                T (1 | x) ≥ λT (1 | x) and
+trary finite precision using our deterministic halting oracle.         O            Õ                         ∗
+                                                                     λT (0 | x) ≥ λT (0 | x) for all x ∈ {0, 1} and all T ∈ T .
+We construct a probabilistic Turing machine T ′ that uses
+our halting oracle to compute (rather than query) the ora-
+cle O on (T ′ , ǫ, 1/2) to a precision of 1/3 in finite time. If     Proof. This follows from the definition of T Õ : when run-
+O(T ′ , ǫ, 1/2) ± 1/3 > 1/2, the machine T ′ outputs 0, oth-         ning T with Õ instead of O, we can only lose probability
+erwise T ′ outputs 1. Since our halting oracle is entirely de-       mass. If T makes calls whose index is > k or runs for
+terministic, the output of T ′ is entirely deterministic as well     more than k steps, then the execution is aborted and no
+(and T ′ always halts), so λO                     O
+                              T ′ (0 | ǫ) = 1 or λT ′ (1 | ǫ) = 1.
+                                                                     further output is generated. If T makes calls whose index
+Therefore O(T ′ , ǫ, 1/2) = 1 or O(T ′ , ǫ, 1/2) = 0 because         i ≤ k, then Õ(qi ) − 2−k−1 ≤ O(qi ) since Õ approximates
+O is reflective. A precision of 1/3 is enough to tell them           O. Therefore the return of the call qi is underestimated as
+apart, hence T ′ returns 0 if O(T ′ , ǫ, 1/2) = 1 and T ′ re-        well.
+turns 1 if O(T ′ , ǫ, 1/2) = 0. This is a contradiction.
+                                                                     Definition 11 (k-Partially Reflective). A k-partial oracle Õ
+                                                                     is k-partially reflective iff for the first k queries (T, x, p)
+A similar argument can also be used to show that reflective
+oracles are not computable.                                            • λÕ
+                                                                          T (1 | x) > p implies Õ(T, x, p) = 1, and
+  • λÕ
+     T (0 | x) > 1 − p implies Õ(T, x, p) = 0.                      tree has two roots). Pick one of them to start with, and pro-
+                                                                     ceed recursively as follows. Given a k-partial oracle Õk ,
+It is important to note that we can check whether a k-partial        there are finitely many (k + 1)-partial oracles that extend
+oracle is k-partially reflective in finite time by running all       Õk (finite branching of the tree). Pick one that is (k + 1)-
+machines T from the first k queries for k steps and tallying         partially reflective (which can be checked in finite time). If
+up the probabilities to compute λÕ T.                               there is no (k + 1)-partially reflective extension, backtrack.
+Lemma 12. If O is a reflective oracle and Õ is a k-partial          By Lemma 14 our search tree is infinitely deep and thus the
+oracle that approximates O, then Õ is k-partially reflective.       tree search does not terminate. Moreover, it can backtrack
+                                                                     to each level only a finite number of times because at each
+Lemma 12 only holds because we use semimeasures whose
+                                                                     level there is only a finite number of possible extensions.
+conditionals are lower semicomputable.
+                                                                     Therefore the algorithm will produce an infinite sequence
+                                                                     of partial oracles, each extending the previous. Because
+Proof. Assuming λÕ T (1 | x) > p we get from Lemma 10               of finite backtracking, the output eventually stabilizes on
+that λT (1 | x) ≥ λÕ
+      O
+                     T (1 | x) > p. Thus O(T, x, p) = 1              a sequence of partial oracles Õ1 , Õ2 , . . .. By the follow-
+because O is reflective. Since Õ approximates O, we get             ing lemma, this sequence converges to a reflective oracle,
+1 = O(T, x, p) ≤ Õ(T, x, p)+ 2−k−1 , and since Õ assigns           which concludes the proof of Theorem 6.
+values in a 2−k -grid, it follows that Õ(T, x, p) = 1. The
+                                                                     Lemma 16. Let Õ1 , Õ2 , . . . be a sequence where Õk is a
+second implication is proved analogously.
+                                                                     k-partially reflective k-partial oracle and Õk+1 extends Õk
+Definition 13 (Extending Partial Oracles). A k + 1-partial           for all k ∈ N. Let O := limk→∞ Õk be the pointwise limit.
+oracle Õ′ extends a k-partial oracle Õ iff |Õ(qi )−Õ′ (qi )| ≤   Then
+2−k−1 for all i ≤ k.
+Lemma 14. There is an infinite sequence of partial oracles           (a) λÕ           O              Õk            O
+                                                                          T (1 | x) → λT (1 | x) and λT (0 | x) → λT (0 | x)
+                                                                            k
+
+                                                                                                    ∗
+(Õk )k∈N such that for each k, Õk is a k-partially reflective          as k → ∞ for all x ∈ {0, 1} and all T ∈ T , and
+k-partial oracle and Õk+1 extends Õk .
+                                                                     (b) O is a reflective oracle.
+Proof. By Theorem 4 there is a reflective oracle O. For
+every k, there is a canonical k-partial oracle Õk that ap-          Proof. First note that the pointwise limit must exists be-
+proximates O: restrict O to the first k queries and for any          cause |Õk (qi ) − Õk+1 (qi )| ≤ 2−k−1 by Definition 13.
+such query q pick the value in the 2−k -grid which is clos-
+est to O(q). By construction, Õk+1 extends Õk and by               (a) Since Õk+1 extends Õk , each Õk approximates O.
+Lemma 12, each Õk is k-partially reflective.                            Let x ∈ {0, 1}∗ and T ∈ T and consider the se-
+Lemma 15. If the k + 1-partial oracle Õk+1 extends the                  quence ak := λÕ  T (1 | x) for k ∈ N. By Lemma 15,
+                                                                                             k
+
+
+                               Õ                                        ak ≤ ak+1 , so the sequence is monotone increasing.
+k-partial oracle Õk , then λT k+1 (1 | x) ≥ λÕ
+                                              T (1 | x) and
+                                                k
+                                                                         By Lemma 10, ak ≤ λO     T (1 | x), so the sequence is
+ Õ
+λT k+1 (0 | x) ≥ λÕ                          ∗
+                  T (0 | x) for all x ∈ {0, 1} and all
+                    k
+                                                                         bounded. Therefore it must converge. But it cannot
+T ∈T.                                                                    converge to anything strictly below λOT (1 | x) by the
+                                                                         definition of T O .
+Proof. T Õk+1 runs for one more step than T Õk , can an-
+swer one more query and has increased oracle precision.              (b) By definition, O is an oracle; it remains to show that
+Moreover, since Õk+1 extends Õk , we have |Õk+1 (qi ) −               O is reflective. Let qi = (T, x, p) be some query.
+Õk (qi )| ≤ 2−k−1 , and thus Õk+1 (qi )−2−k−1 ≥ Õk (qi )−             If p < λO   T (1 | x), then by (a) there is a k large
+2−k . Therefore the success to answers to the oracle calls               enough such that p < λÕ   T (1 | x) for all t ≥ k.
+                                                                                                      t
+
+
+(case 2(a) and 2(b)) will not decrease in probability.                   For any t ≥ max{k, i}, we have Õt (T, x, p) = 1
+                                                                         since Õt is t-partially reflective. Therefore 1 =
+Now everything is in place to state the algorithm that con-              limk→∞ Õk (T, x, p) = O(T, x, p). The case 1 − p <
+structs a reflective oracle in the limit. It recursively tra-            λOT (0 | x) is analogous.
+verses a tree of partial oracles. The tree’s nodes are the
+partial oracles; level k of the tree contains all k-partial ora-
+cles. There is an edge in the tree from the k-partial oracle
+                                                                     3 A GRAIN OF TRUTH
+Õk to the i-partial oracle Õi if and only if i = k + 1 and
+Õi extends Õk .                                                    3.1 NOTATION
+
+For every k, there are only finitely many k-partial oracles,         In reinforcement learning, an agent interacts with an en-
+since they are functions from finite sets to finite sets. In par-    vironment in cycles: at time step t the agent chooses an
+ticular, there are exactly two 1-partial oracles (so the search      action at ∈ A and receives a percept et = (ot , rt ) ∈ E
+consisting of an observation ot ∈ O and a real-valued re-             computable measures over binary strings as environments:
+ward rt ∈ R; the cycle then repeats for t + 1. A history is           the environment ν corresponding to a probabilistic Turing
+an element of (A × E)∗ . In this section, we use æ ∈ A × E            machine T ∈ T is defined by
+to denote one interaction cycle, and æ <t to denote a history
+                                                                                                           k
+of length t − 1.                                                                               O           Y        O
+                                                                       ν(et | æ <t at ) := λT (y | x) =           λT (yi | xy1 . . . yi−1 )
+We fix a discount function γ : N → R with γt ≥ 0 and                                                       i=1
+P  ∞
+   t=1 γt < ∞. The goal in reinforcement
+                                 P∞             learning is to        where y1:k is a binary encoding of et and x is a binary
+maximize discounted rewards t=1 γt rt . PThe discount                 encoding of æ <t at . The actions a1:∞ are only contextual,
+                                                 ∞
+normalization factor is defined as Γt :=         k=t γk . The         and not part of the environment distribution. We define
+effective horizon Ht (ε) is a horizon that is long enough to
+encompass all but an ε of the discount function’s mass:                                                  t−1
+                                                                                                         Y
+                                                                                      ν(e<t | a<t ) :=         ν(ek | æ <k ).
+             Ht (ε) := min{k | Γt+k /Γt ≤ ε}                    (2)                                      k=1
+
+A policy is a function π : (A × E)∗ → ∆A that maps a                  Let T1 , T2 , . . . be an enumeration of all probabilistic Tur-
+history æ <t to a distribution over actions taken after seeing        ing machines in T . We define the class of reflective envi-
+this history. The probability of taking action a after his-           ronments                       n O O             o
+tory æ <t is denoted with π(a | æ <t ). An environment is                                  MO refl := λT1 , λT2 , . . . .
+a function ν : (A × E)∗ × A → ∆E where ν(e | æ <t at )
+denotes the probability of receiving the percept e when tak-          This is the class of all environments computable on a prob-
+ing the action at after the history æ <t . Together, a policy         abilistic Turing machine with reflective oracle O, that have
+π and an environment ν give rise to a distribution ν π over           been completed from semimeasures to measures using O.
+histories. Throughout this paper, we make the following               Analogously to AIXI [Hut05], we define a Bayesian mix-
+assumptions.                                                          ture over the class MO                      O
+                                                                                             refl . Let w ∈ ∆Mrefl be a lower semi-
+Assumption 17. (a) Rewards are bounded between 0 and                  computable prior probability distribution on MO       refl . Pos-
+     1.                                                               sible choices for the prior include the Solomonoff prior
+                                                                           O
+(b) The set of actions A and the set of percepts E are both           w λT := 2−K(T ) , where K(T ) denotes the length of the
+    finite.                                                           shortest input to some universal Turing machine that en-
+                                                                      codes T [Sol78].2 We define the corresponding Bayesian
+(c) The discount function γ and the discount normalization            mixture
+    factor Γ are computable.                                                                  X
+Definition 18 (Value Function). The value of a policy π in               ξ(et | æ <t at ) :=          w(ν | æ <t )ν(et | æ <t at ) (3)
+an environment νPgiven history æ <t is defined recursively                                     ν∈MO
+                                                                                                  refl
+
+as Vνπ (æ <t ) := a∈A π(a | æ <t )Vνπ (æ <t a) and
+                                                                      where w(ν | æ <t ) is the (renormalized) posterior,
+    Vνπ (æ <t at ) :=
+                                                                                                               ν(e<t | a<t )
+         1 X                                                                       w(ν | æ <t ) := w(ν)                    .          (4)
+                  ν(et | æ <t at ) γt rt + Γt+1 Vνπ (æ 1:t )                                                   ξ(e<t | a<t )
+        Γt
+           et ∈E
+                                                                      The mixture ξ is lower semicomputable on an oracle Turing
+if Γt > 0 and Vνπ (æ <t at ) := 0 if Γt = 0. The optimal              machine because the posterior w( · | æ <t ) is lower semi-
+value is defined as Vν∗ (æ <t ) := supπ Vνπ (æ <t ).                  computable. Hence there is an oracle machine T such that
+Definition 19 (Optimal Policy). A policy π is optimal in                                                           O
+                                                                      ξ = λO T . We define its completion ξ := λT as the comple-
+environment ν (ν-optimal) iff for all histories æ <t ∈ (A ×                     O
+                                                                      tion of λT . This is the distribution that is used to compute
+E)∗ the policy π attains the optimal value: Vνπ (æ <t ) =             the posterior. There are no cyclic dependencies since ξ is
+Vν∗ (æ <t ).                                                          called on the shorter history æ <t . We arrive at the follow-
+We assumed that the discount function is summable, re-                ing statement.
+wards are bounded (Assumption 17a), and actions and per-              Proposition 20 (Bayes is in the Class). ξ ∈ MO
+                                                                                                                   refl .
+cepts spaces are both finite (Assumption 17b). Therefore
+an optimal deterministic policy exists for every environ-             Moreover, since O is reflective, we have that ξ dominates
+ment [LH14, Thm. 10].                                                 all environments ν ∈ MO refl :
+
+                                                                             ξ(e1:t | a1:t )
+3.2 REFLECTIVE BAYESIAN AGENTS
+                                                                         2
+                                                                          Technically, the lower semicomputable prior 2−K(T ) is only
+Fix O to be a reflective oracle. From now on, we assume               a semidistribution because it does not sum to 1. This turns out to
+that the action space A := {α, β} is binary. We can treat             be unimportant.
+  = ξ(et | æ <t at )ξ(e<t | a<t )                                         Proof of Theorem 22. According to Lemma 23 the optimal
+  ≥ ξ(et | æ <t at )ξ(e<t | a<t )                                         value function Vν∗ is reflective-oracle-computable. Hence
+                     X                                                    there is a probabilistic Turing machine T such that
+  = ξ(e<t | a<t )         w(ν | æ <t )ν(et | æ <t at )
+                                                                                                   ∗            ∗
+                                                                              λO
+                                                                                                                             
+                        ν∈MO
+                           refl                                                 T (1 | æ <t ) = Vν (æ <t α) − Vν (æ <t β) + 1 /2.
+                         X               ν(e<t | a<t )
+  = ξ(e<t | a<t )                 w(ν)                 ν(et | æ <t at )   We define a policy π that takes action α if
+                                         ξ(e<t | a<t )                    O(T, æ <t , 1/2) = 1 and action β if O(T, æ <t , 1/2) = 0.
+                        ν∈MO
+                           refl
+       X                                                                  (This policy is stochastic because the answer of the oracle
+  =             w(ν)ν(e1:t | a1:t )                                       O is stochastic.)
+      ν∈MO
+         refl
+                                                                          It remains to show that π is a ν-optimal policy. If
+  ≥ w(ν)ν(e1:t | a1:t )
+                                                                          Vν∗ (æ <t α) > Vν∗ (æ <t β), then λO
+                                                                                                             T (1 | æ <t ) > 1/2, thus
+This property is crucial for on-policy value convergence.                 O(T, æ <t , 1/2) = 1 since O is reflective, and hence π
+Lemma 21 (On-Policy Value Convergence [Hut05,                             takes action α. Conversely, if Vν∗ (æ <t α) < Vν∗ (æ <t β),
+Thm. 5.36]). For any policy π and any environment µ ∈                     then λO T (1 | æ <t ) < 1/2, thus O(T, æ <t , 1/2) = 0
+MO                                                                        since O is reflective, and hence π takes action β. Lastly,
+  refl with w(µ) > 0,
+                                                                          if Vν∗ (æ <t α) = Vν∗ (æ <t β), then both actions are opti-
+ Vµπ (æ<t ) − Vξπ (æ<t ) → 0 µπ -almost surely as t → ∞.                  mal and thus it does not matter which action is returned
+                                                                          by policy π. (This is the case where the oracle may ran-
+3.3 REFLECTIVE-ORACLE-COMPUTABLE                                          domize.)
+    POLICIES
+                                                                          3.4 SOLUTION TO THE GRAIN OF TRUTH
+This subsection is dedicated to the following result that was                 PROBLEM
+previously stated but not proved in [FST15, Alg. 6]. It con-
+trasts results on arbitrary semicomputable environments                   Together, Proposition 20 and Theorem 22 provide the nec-
+where optimal policies are not limit computable [LH15b,                   essary ingredients to solve the grain of truth problem.
+Sec. 4].
+                                                                          Corollary 24 (Solution to the Grain of Truth Problem). For
+Theorem 22 (Optimal Policies are Oracle Computable).                      every lower semicomputable prior w ∈ ∆MO      refl the Bayes-
+For every ν ∈ MO     refl , there is a ν-optimal (stochastic) pol-        optimal policy πξ∗ is reflective-oracle-computable where ξ
+icy πν∗ that is reflective-oracle-computable.
+                                                                          is the Bayes-mixture corresponding to w defined in (3).
+Note that even though deterministic optimal policies al-
+ways exist, those policies are typically not reflective-                  Proof. From Proposition 20 and Theorem 22.
+oracle-computable.
+To prove Theorem 22 we need the following lemma.                          Hence the environment class MO      refl contains any reflective-
+                                                                          oracle-computable modification of the Bayes-optimal pol-
+Lemma 23 (Reflective-Oracle-Computable Optimal Value
+                                                                          icy πξ∗ . In particular, this includes computable multi-agent
+Function). For every environment ν ∈ MO     refl the optimal
+value function Vν∗ is reflective-oracle-computable.                       environments that contain other Bayesian agents over the
+                                                                          class MO   refl . So any Bayesian agent over the class Mrefl
+                                                                                                                                         O
+
+Proof. This proof follows the proof of [LH15b, Cor. 13].                  has a grain of truth even though the environment may con-
+We write the optimal value explicitly as                                  tain other Bayesian agents of equal power. We proceed to
+                                                                          sketch the implications for multi-agent environments in the
+                             m            k
+             1         X X               Y                                next section.
+  Vν∗ (æ <t ) =  lim max           γk rk     ν(ei | æ <i ),
+             Γt m→∞ æ                    i=t
+                        t:m k=t
+
+      P                                                    (5)            4 MULTI-AGENT ENVIRONMENTS
+where max denotes the expectimax operator:
+           X             X                X                               This section summarizes our results for multi-agent sys-
+          max := max         . . . max                                    tems. The proofs can be found in [Lei16].
+                           at ∈A             am ∈A
+                æ t:m              et ∈E             em ∈E
+
+For a fixed m, all involved quantities are reflective-oracle-             4.1 SETUP
+computable. Moreover, this quantity is monotone increas-
+ing in m and the tail sum from m + 1 to ∞ is bounded by                   In a multi-agent environment there are n agents each taking
+Γm+1 which is computable according to Assumption 17c                      sequential actions from the finite action space A. In each
+and converges to 0 as m → ∞. Therefore we can enumer-                     time step t = 1, 2, . . ., the environment receives action ait
+ate all rationals above and below Vν∗ .                                   from agent i and outputs n percepts e1t , . . . , ent ∈ E, one for
+                                a1t                                         The policy πi is an ε-best response after history æ i<t iff
+         agent π1                                                                            Vσ∗i (æ i<t ) − Vσπii (æ i<t ) < ε.
+                                e1t
+                                a2t                                         If at some time step t, all agents’ policies are ε-best re-
+         agent π2                                                           sponses, we have an ε-Nash equilibrium. The property of
+                                e2t            multi-agent                  multi-agent systems that is analogous to asymptotic opti-
+                                               environment σ                mality is convergence to an ε-Nash equilibrium.
+             ..
+              .
+                                                                            4.2 INFORMED REFLECTIVE AGENTS
+                                ant
+        agent πn                                                            Let σ be a multi-agent environment and let πσ∗1 , . . . πσ∗n be
+                                ent                                         such that for each i the policy πσ∗i is an optimal policy in
+                                                                            agent i’s subjective environment σi . At first glance this
+                                                                            seems ill-defined: The subjective environment σi depends
+Figure 2: Agents π1 , . . . , πn interacting in a multi-agent               on each other policy πσ∗j for j 6= i, which depends on the
+environment.                                                                subjective environment σj , which in turn depends on the
+                                                                            policy πσ∗i . However, this circular definition actually has a
+each agent. Each percept eit = (oit , rti ) contains an obser-              well-defined solution.
+vation oit and a reward rti ∈ [0, 1]. Importantly, agent i only             Theorem 25 (Optimal Multi-Agent Policies). For any
+sees its own action ait and its own percept eit (see Figure 2).             reflective-oracle-computable multi-agent environment σ,
+We use the shorthand notation at := (a1t , . . . , ant ) and                the optimal policies πσ∗1 , . . . , πσ∗n exist and are reflective-
+et := (e1t , . . . , ent ) and denote æ i<t = ai1 ei1 . . . ait−1 eit−1     oracle-computable.
+and æ <t = a1 e1 . . . at−1 et−1 .
+                                                                            Note the strength of Theorem 25: each of the policies πσ∗i
+We define a multi-agent environment as a function                           is acting optimally given the knowledge of everyone else’s
+                                                                            policies. Hence optimal policies play 0-best responses by
+                  σ : (An × E n )∗ × An → ∆(E n ).                          definition, so if every agent is playing an optimal policy,
+The agents are given by n policies π1 , . . . , πn where πi :               we have a Nash equilibrium. Moreover, this Nash equi-
+(A × E)∗ → ∆A. Together they specify the history distri-                    librium is also a subgame perfect Nash equilibrium, be-
+bution                                                                      cause each agent also acts optimally on the counterfac-
+                                                                            tual histories that do not end up being played. In other
+             σ π1:n (ǫ) : = 1                                               words, Theorem 25 states the existence and reflective-
+         σ π1:n (æ 1:t ) : = σ π1:n (æ <t at )σ(et | æ <t at )              oracle-computability of a subgame perfect Nash equilib-
+                                           Y n                              rium in any reflective-oracle-computable multi-agent envi-
+      σ π1:n (æ <t at ) : = σ π1:n (æ <t )     πi (ait | æ i<t ).           ronment. From Theorem 6 we then get that these subgame
+                                              i=1                           perfect Nash equilibria are limit computable.
+Each agent i acts in a subjective environment σi given by                   Corollary 26 (Solution to Computable Multi-Agent Envi-
+joining the multi-agent environment σ with the policies                     ronments). For any computable multi-agent environment
+π1 , . . . , πi−1 , πi+1 , . . . , πn by marginalizing over the his-        σ, the optimal policies πσ∗1 , . . . , πσ∗n exist and are limit
+tories that πi does not see. Together with policy πi , the                  computable.
+environment σi yields a distribution over the histories of
+agent i                                                                     4.3 LEARNING REFLECTIVE AGENTS
+                                      X
+                 σiπi (æ i<t ) :=          σ π1:n (æ <t ).
+                                                                            Since our class MO      refl solves the grain of truth problem,
+                                æ j<t ,j6=i
+                                                                            the result by Kalai and Lehrer [KL93] immediately im-
+We get the definition of the subjective environment σi with                 plies that for any Bayesian agents π1 , . . . , πn interacting
+the identity σi (eit | æ i<t ait ) := σiπi (eit | æ i<t ait ). It is cru-   in an infinitely repeated game and for all ε > 0 and all
+cial to note that the subjective environment σi and the pol-                i ∈ {1, . . . , n} there is almost surely a t0 ∈ N such that for
+icy πi are ordinary environments and policies, so we can                    all t ≥ t0 the policy πi is an ε-best response. However, this
+use the formalism from Section 3.                                           hinges on the important fact that every agent has to know
+                                                                            the game and also that all other agents are Bayesian agents.
+Our definition of a multi-agent environment is very general
+                                                                            Otherwise the convergence to an ε-Nash equilibrium may
+and encompasses most of game theory. It allows for coop-
+                                                                            fail, as illustrated by the following example.
+erative, competitive, and mixed games; infinitely repeated
+games or any (infinite-length) extensive form games with                    At the core of the following construction is a dogmatic
+finitely many players.                                                      prior [LH15a, Sec. 3.2]. A dogmatic prior assigns very
+high probability to going to hell (reward 0 forever) if the     Theorem 28 (Convergence to Equilibrium). Let σ be an
+agent deviates from a given computable policy π. For a          reflective-oracle-computable multi-agent environment and
+Bayesian agent it is thus only worth deviating from the         let π1 , . . . , πn be reflective-oracle-computable policies that
+policy π if the agent thinks that the prospects of follow-      are asymptotically optimal in mean in the class MO     refl . Then
+ing π are very poor already. This implies that for general      for all ε > 0 and all i ∈ {1, . . . , n} the σ π1:n -probability
+multi-agent environments and without additional assump-         that the policy πi is an ε-best response converges to 1 as
+tions on the prior, we cannot prove any meaningful conver-      t → ∞.
+gence result about Bayesian agents acting in an unknown
+multi-agent environment.                                        In contrast to Theorem 25 which yields policies that play
+Example 27 (Reflective Bayesians Playing Matching Pen-          a subgame perfect equilibrium, this is not the case for
+nies). In the game of matching pennies there are two agents     Theorem 28: the agents typically do not learn to predict
+(n = 2), and two actions A = {α, β} representing the two        off-policy and thus will generally not play ε-best responses
+sides of a penny. In each time step agent 1 wins if the two     in the counterfactual histories that they never see. This
+actions are identical and agent 2 wins if the two actions are   weaker form of equilibrium is unavoidable if the agents do
+different. The payoff matrix is as follows.                     not know the environment because it is impossible to learn
+                                                                the parts that they do not interact with.
+                             α     β                            Together with Theorem 6 and the asymptotic optimality of
+                       α    1,0   0,1                           the Thompson sampling policy [LLOH16, Thm. 4] that is
+                       β    0,1   1,0                           reflective-oracle computable we get the following corol-
+                                                                lary.
+We use E = {0, 1} to be the set of rewards (observations
+are vacuous) and define the multi-agent environment σ to        Corollary 29 (Convergence to Equilibrium). There are
+give reward 1 to agent 1 iff a1t = a2t (0 otherwise) and        limit computable policies π1 , . . . , πn such that for any com-
+reward 1 to agent 2 iff a1t 6= a2t (0 otherwise). Note that     putable multi-agent environment σ and for all ε > 0 and
+neither agent knows a priori that they are playing matching     all i ∈ {1, . . . , n} the σ π1:n -probability that the policy πi
+pennies, nor that they are playing an infinite repeated game    is an ε-best response converges to 1 as t → ∞.
+with one other player.
+Let π1 be the policy that takes the action sequence (ααβ)∞
+                                                                5 DISCUSSION
+and let π2 := πα be the policy that always takes action
+α. The average reward of policy π1 is 2/3 and the average
+reward of policy π2 is 1/3. Let ξ be a universal mixture (3).   This paper introduced the class of all reflective-oracle-
+By Lemma 21, Vξπ1 → c1 ≈ 2/3 and Vξπ2 → c2 ≈ 1/3                computable environments MO       refl . This class solves the
+almost surely when following policies (π1 , π2 ). Therefore     grain of truth problem because it contains (any com-
+there is an ε > 0 such that Vξπ1 > ε and Vξπ2 > ε for all       putable modification of) Bayesian agents defined over
+                                                                MO refl : the optimal agents and Bayes-optimal agents over
+time steps. Now we can apply [LH15a, Thm. 7] to conclude
+                                                                the class are all reflective-oracle-computable (Theorem 22
+that there are (dogmatic) mixtures ξ1′ and ξ2′ such that πξ∗′
+                                                            1   and Corollary 24).
+always follows policy π1 and πξ∗′ always follows policy π2 .
+                                  2
+This does not converge to a (ε-)Nash equilibrium.          ♦    If the environment is unknown, then a Bayesian agent may
+                                                                end up playing suboptimally (Example 27). However, if
+A policy π is asymptotically optimal in mean in an envi-        each agent uses a policy that is asymptotically optimal in
+ronment class M iff for all µ ∈ M                               mean (such as the Thompson sampling policy [LLOH16])
+                                                                then for every ε > 0 the agents converge to an ε-Nash equi-
+       Eπµ Vµ∗ (æ <t ) − Vµπ (æ <t ) → 0 as t → ∞
+                                   
+                                                     (6)        librium (Theorem 28 and Corollary 29).
+                                                                Our solution to the grain of truth problem is purely the-
+where Eπµ denotes the expectation with respect to the prob-
+                                                                oretical. However, Theorem 6 shows that our class MO
+ability distribution µπ over histories generated by policy π                                                              refl
+                                                                allows for computable approximations. This suggests that
+acting in environment µ.
+                                                                practical approaches can be derived from this result, and re-
+Asymptotic optimality stands out because it is currently        flective oracles have already seen applications in one-shot
+the only known nontrivial objective notion of optimality in     games [FTC15b].
+general reinforcement learning [LH15a].
+The following theorem is the main convergence result.           Acknowledgements
+It states that for asymptotically optimal agents we get
+convergence to ε-Nash equilibria in any reflective-oracle-      We thank Marcus Hutter and Tom Everitt for valuable com-
+computable multi-agent environment.                             ments.
+REFERENCES                                                    [LLOH16] Jan Leike, Tor Lattimore, Laurent Orseau, and
+                                                                       Marcus Hutter. Thompson sampling is asymp-
+[FST15]    Benja Fallenstein, Nate Soares, and Jessica                 totically optimal in general environments. In
+           Taylor. Reflective variants of Solomonoff in-               Uncertainty in Artificial Intelligence, 2016.
+           duction and AIXI. In Artificial General Intelli-
+           gence. Springer, 2015.                             [LV08]     Ming Li and Paul M. B. Vitányi. An Introduc-
+                                                                         tion to Kolmogorov Complexity and Its Appli-
+[FTC15a] Benja Fallenstein, Jessica Taylor, and Paul F                   cations. Texts in Computer Science. Springer,
+         Christiano. Reflective oracles: A foundation                    3rd edition, 2008.
+         for classical game theory. Technical report,
+         Machine Intelligence Research Institute, 2015.       [Nac97]    John H Nachbar. Prediction, optimization, and
+         http://arxiv.org/abs/1508.04145.                                learning in repeated games. Econometrica,
+                                                                         65(2):275–309, 1997.
+[FTC15b] Benja Fallenstein, Jessica Taylor, and Paul F
+         Christiano. Reflective oracles: A foundation         [Nac05]    John H Nachbar. Beliefs in repeated games.
+         for game theory in artificial intelligence. In                  Econometrica, 73(2):459–480, 2005.
+         Logic, Rationality, and Interaction, pages 411–      [Ors13]    Laurent Orseau. Asymptotic non-learnability
+         415. Springer, 2015.                                            of universal agents with computable horizon
+[FY01]     Dean P Foster and H Peyton Young. On the                      functions.   Theoretical Computer Science,
+           impossibility of predicting the behavior of ra-               473:149–156, 2013.
+           tional agents. Proceedings of the National         [SLB09]    Yoav Shoham and Kevin Leyton-Brown.
+           Academy of Sciences, 98(22):12848–12853,                      Multiagent Systems: Algorithmic, Game-
+           2001.                                                         Theoretic, and Logical Foundations. Cam-
+[Hut05]    Marcus Hutter. Universal Artificial Intelli-                  bridge University Press, 2009.
+           gence. Springer, 2005.                             [Sol78]    Ray Solomonoff. Complexity-based induction
+[Hut09]    Marcus Hutter. Open problems in universal in-                 systems: Comparisons and convergence theo-
+           duction & intelligence. Algorithms, 3(2):879–                 rems. IEEE Transactions on Information The-
+           906, 2009.                                                    ory, 24(4):422–432, 1978.
+
+[KL93]     Ehud Kalai and Ehud Lehrer. Rational learn-
+           ing leads to Nash equilibrium. Econometrica,
+           pages 1019–1045, 1993.
+[Kle52]    Stephen Cole Kleene. Introduction to Meta-
+           mathematics. Wolters-Noordhoff Publishing,
+           1952.
+[Lei16]    Jan Leike. Nonparametric General Reinforce-
+           ment Learning. PhD thesis, Australian Na-
+           tional University, 2016.
+[LH14]     Tor Lattimore and Marcus Hutter. General time
+           consistent discounting. Theoretical Computer
+           Science, 519:140–154, 2014.
+[LH15a]    Jan Leike and Marcus Hutter. Bad universal
+           priors and notions of optimality. In Conference
+           on Learning Theory, pages 1244–1259, 2015.
+[LH15b]    Jan Leike and Marcus Hutter. On the com-
+           putability of AIXI. In Uncertainty in Artificial
+           Intelligence, pages 464–473, 2015.
+[LH15c]    Jan Leike and Marcus Hutter.       On the
+           computability of Solomonoff induction and
+           knowledge-seeking. In Algorithmic Learning
+           Theory, pages 364–378, 2015.
+A       LIST OF NOTATION                                      Γt         aPdiscount normalization factor, Γt :=
+                                                                             ∞
+                                                                             k=t γk
+:=         defined to be equal                                ν, µ       environments/semimeasures
+N          the natural numbers, starting with 0               σ           multi-agent environment
+Q          the rational numbers                               σ π1:n      history distribution induced by policies
+R          the real numbers                                               π1 , . . . , πn acting in the multi-agent envi-
+t          (current) time step, t ∈ N                                     ronment σ
+k, n, i    time steps, natural numbers                        σi          subjective environment of agent i
+p          a rational number                                  π           a policy, π : (A × E)∗ → A
+X∗         the set of all finite strings over the alphabet    πν∗         an optimal policy for environment ν
+           X                                                  Vνπ         the ν-expected value of the policy π
+X∞         the set of all infinite strings over the alpha-    Vν∗         the optimal value in environment ν
+           bet X                                              M           a countable class of environments
+X♯         the set of all finite and infinite strings over    MO  refl    the class of all reflective-oracle-
+           the alphabet X                                                 computable environments
+O          a reflective oracle                                w           a universal prior, w ∈ ∆MO      refl
+Õ         a partial oracle                                   ξ           the universal mixture over all environments
+q          a query to a reflective oracle                                 MO  refl , a semimeasure
+T          the set of all probabilistic Turing machines       ξ          the completion of λO     T into a measure using
+           that can query an oracle                                      the reflective oracle O
+T, T ′     probabilistic Turing machines that can
+           query an oracle, T, T ′ ∈ T
+K(x)       the Kolmogorov complexity of a string x
+λT         the semimeasure corresponding to the
+           probabilistic Turing machine T
+λO
+ T         the semimeasure corresponding to the
+           probabilistic Turing machine T with reflec-
+           tive oracle O
+    O
+λT         the completion of λO     T into a measure using
+           the reflective oracle O
+A          the finite set of possible actions
+O          the finite set of possible observations
+E          the finite set of possible percepts, E ⊂ O ×
+           R
+α, β       two different actions, α, β ∈ A
+at         the action in time step t
+ot         the observation in time step t
+rt         the reward in time step t, bounded between
+           0 and 1
+et         the percept in time step t, we use et =
+           (ot , rt ) implicitly
+æ <t       the       first     t − 1          interactions,
+           a1 e1 a2 e2 . . . at−1 et−1 (a history of
+           length t − 1)
+ǫ          the empty string/the history of length 0
+ε          a small positive real number
+γ          the discount function γ : N → R≥0
+

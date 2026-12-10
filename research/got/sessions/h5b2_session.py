@@ -168,6 +168,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--step-timeout", type=int, default=2700)
     ap.add_argument("--resume")
+    ap.add_argument("--b-pool", default="gemini", help="preferred pool for the B side and synthesis")
     a = ap.parse_args()
     t = a.step_timeout
 
@@ -199,6 +200,9 @@ def main() -> int:
         res = t4.pair(jobs)
         for n, (text, pool) in zip(names, res):
             save(n, text, pool)
+        failed = [n for n, (text, _) in zip(names, res) if text.startswith("(step ")]
+        if failed:  # do not feed failure stubs into later prompts; --resume reruns them
+            raise SystemExit(f"step failed: {failed}")
         return res
 
     # agy-backed pools (gemini, agy_claude) now report only a weekly bucket; v1 budget.py
@@ -218,15 +222,15 @@ def main() -> int:
     try:
         (da, pa), (db, pb) = step(["A_analysis", "B_analysis"], [
             ("A 분석", "mathematician", analyse, "codex", t),
-            ("B 분석", "mathematician", analyse, "gemini", t)])
+            ("B 분석", "mathematician", analyse, a.b_pool, t)])
         (att_a, _), (att_b, _) = step(["A_attack", "B_attack"], [
-            ("A 공격", "mathematician", attack.format(text=da), "gemini", t),
+            ("A 공격", "mathematician", attack.format(text=da), a.b_pool, t),
             ("B 공격", "mathematician", attack.format(text=db), "codex", t)])
         (ra, pa), (rb, pb) = step(["A_revised", "B_revised"], [
             ("A 수정", "mathematician", revise.format(text=da, attack=att_a), "codex", t),
-            ("B 수정", "mathematician", revise.format(text=db, attack=att_b), "gemini", t)])
+            ("B 수정", "mathematician", revise.format(text=db, attack=att_b), a.b_pool, t)])
         step(["synthesis"], [("종합", "planner",
-                              synth.format(a=ra, att_a=att_a, b=rb, att_b=att_b, pa=pa, pb=pb), "gemini", t)])
+                              synth.format(a=ra, att_a=att_a, b=rb, att_b=att_b, pa=pa, pb=pb), a.b_pool, t)])
         (out / "README.md").write_text("\n".join([
             f"# H5-B2 종이 세션 {out.name}", "",
             "- 먼저 읽기: [synthesis.md](synthesis.md)",
