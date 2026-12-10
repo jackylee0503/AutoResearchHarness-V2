@@ -200,10 +200,11 @@ def main() -> int:
             t4.log(f"reuse {names}")
             return cached  # type: ignore[return-value]
         res = t4.pair(jobs)
-        for n, j, (text, pool) in zip(names, jobs, res):
+        for i, (n, j, (text, pool)) in enumerate(zip(names, jobs, res)):
             if not text.startswith("(step ") and pool != j[3]:
                 # a fallback pool would break the cross-attack design (e.g. claude attacking claude)
                 text = f"(step {j[0]} failed: ran on {pool}, wanted {j[3]})"
+                res[i] = (text, pool)  # the abort check below must see the stub
             save(n, text, pool)
         failed = [n for n, (text, _) in zip(names, res) if text.startswith("(step ")]
         if failed:  # do not feed failure stubs into later prompts; --resume reruns them
