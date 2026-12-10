@@ -74,6 +74,8 @@
 - T4 = LH Thm 25 게임판. 새로움 주장 금지.
 - ex ante 판은 거짓(Leike thesis Thm 5.13), ∀사전 공통 마진은 거짓(dogmatic).
 - "Nachbar Remark 7 해결", "LH §8.2 해결", "AIXI 하한 문제 해결"로 쓰지 않는다.
+- "Purity(또는 결정론적 추정 가능성)가 반사 오라클이 깨는 유일한 조건"·"Purity ⊥ BR-닫힘"을 새 결과로 주장 금지: Nachbar Thm 1 + Wyeth 외 2025 §8(원문 확인, [문헌 16](literature/16_H5_선점확인_2026-12-10.md)). 우리 기여는 우리 가정 체계(정확한 SelfDom·균일 ε·일반 게임)에서의 정식화와 Lean으로만 쓴다.
+- 계산 가능 a.s.-정지 샘플러 ⇒ 계산 가능 확률 (H5-A′)은 folklore. 새로움 주장 금지.
 - 미확인 문헌: Nachbar 2005 출판본, Remark 7 피인용 전수 추적, Hutter–Quarel–Catt 2024 교재 본문.
 
 ## 6. 하네스 v1에서 얻은 운영 교훈
