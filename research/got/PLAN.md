@@ -15,9 +15,9 @@
 | H2 | 상대 클래스 = 결정론 프로그램 | 2 | **CLOSED** — 조건부 l.s.c. 확률 상대 보편 혼합 `ξ_lsc`에서 불가능 유지 (`got-batch2` `P1+P2=SOLVED` + End-to-End 합성 정리 `UniversalLSCImpossibility.lean` + 비공허/날카로움 증명 완결, 공리 3개, `gate lock` 완료) *(결합 l.s.c.는 별도)* |
 | H3 | (G1) 0-반격 + 종료 = 보수 0 | 5 | 추상 기계: 빼면 FALSE (종이). 유효 기계: OPEN |
 | H4 | 믿음 = 반측도 (측도 아님) | 5 | **측도로 바꿔도 불가능 유지** (양수 보안가치 게임, **T2+ Lean 형식화 완료 `got-batch1` `P1=SOLVED`**). 0-보안·일반 MM: OPEN |
-| H5 | π의 행동 확률을 계산할 수 있음 (Def 1) | 4 | **제1 파단점.** 결정론적 근사기 → 순수 선택자 → Purity. 반사 오라클은 동률 무작위화로 이것을 깬다 (§4). **완료 기준 확정 (2026-12-10, [H5_COMPLETION_CRITERIA_DRAFT.md](H5_COMPLETION_CRITERIA_DRAFT.md)):** Purity와 BR-닫힘의 양립 불가(임의 메커니즘) + 반사 오라클 증인. OPEN |
+| H5 | π의 행동 확률을 계산할 수 있음 (Def 1) | 4 | **제1 파단점.** 결정론적 근사기 → 순수 선택자 → Purity. 반사 오라클은 동률 무작위화로 이것을 깬다 (§4). **완료 기준 확정 (2026-12-10, [H5_COMPLETION_CRITERIA_DRAFT.md](H5_COMPLETION_CRITERIA_DRAFT.md)):** Purity와 BR-닫힘의 양립 불가(임의 메커니즘) + 반사 오라클 증인. **B2 종이 2라운드 (2026-12-10):** `∃O ∀δ∈[0,1)` 반박(Lemma T, 재검토 대기), 가산 `S`에 대한 `∃O ∀δ∈S` 양성형만 성립 → 최대 `PARTIAL`. Lean (A)/(B1)/(A′) 미착수. OPEN |
 | H6 | 균일 최적성 (도달 가능한 모든 이력) | 3 | ex ante는 가능(Leike 5.13), Foster–Young 2003 가설 검정형은 오라클 없이 가능 |
-| — | 에이전트 계산 수준 (튜링 오라클 X) | 3 | 상대화: 결정론적 X는 Purity를 보존하므로 실패할 것 (종이 98%, 미검증). Mathlib `RecursiveIn`은 있으나 조합기 부족 |
+| — | 에이전트 계산 수준 (튜링 오라클 X) | 3 | **CLOSED** — **임의의** 결정론적 오라클 `X : ℕ → Bool`에서 불가능 유지. End-to-End 합성 정리 `oracle_relativized_impossibility` + `oracle_x_non_vacuity_and_sharpness` (`OracleXImpossibility.lean`; `got-batch3` `P2=SOLVED` + 3A 전체 정리 `Task3A.lean`), 공리 3개, `lake comparator --paranoid` PASS, `gate lock` 완료 |
 
 최종 결과물은 이 표의 모든 칸에 "필요 / 불필요 / OPEN + 반례 또는 증명"이 채워진 상태다.
 
@@ -119,6 +119,9 @@
 4. 과제 3A 상대화 (결정론적 튜링 오라클 `X`): 종이 증명 먼저. Lean은 `ComputableIn` 기반 작업 비용을 보고 정한다.
    - **종이 증명 완료 (2026-12-10)**: [BATCH3_3A_PAPER_PROOF.md](BATCH3_3A_PAPER_PROOF.md). 상대화 원리(정리 R): Batch 2 증명은 계산가능성을 닫힘 C1–C5로만 쓰며 `ComputableIn (oracleSet X)`도 이를 만족. Mathlib에 `ComputableIn.comp/pair/nat_rec`이 없어 닫힘 계층(150–300줄)이 선행 과제.
    - **P1 `NonVacuity.lean` 강화**: 모든 `X`에서 두 가정 동시 만족 사전 + 확률 성분, `X`-계산 가능 정책 존재, 비계산 `X`의 엄격성, RPS 날카로움 (sorry 0, 표준 공리 3개, gate check `ok`).
+   - **무인 루프 (`got-batch3`, 2026-12-10)**: `P2=SOLVED`, `P1=PARTIAL`(65 calls). PARTIAL은 청사진 분할 탓: `n11`(near-one 경우)의 증명이 분할 가정 `n ≥ 3`·밀집 가정을 실제로 쓰지 않아 모든 `n`을 이미 덮었는데, `n = 2` 칸이 따로 열린 채 남음. 같은 문제의 재실행 `got-batch3b`(토큰 측정용, 57 calls)도 `PARTIAL`.
+   - **수동 조립 (`CLOSED`, 2026-12-11)**: `n11`에서 쓰지 않는 가정 두 개를 지우고 `n2`(유계 할인)와 합쳐 `Task3ARelativizedStatement` 전체 증명 ([lean/Task3A_target_manual.md](lean/Task3A_target_manual.md)) → `gate verify-root` PASS (paranoid·공리·NonVacuity 전부). `harness promote`로 `got-batch3` 9개 승격. `Library/GrainOfTruth/Games/{Task3A,Task3AUniversalMixture,Task3ANonVacuity,Task3AMixtureNonVacuity,OracleXImpossibility}.lean`에 End-to-End 합성 정리 `oracle_relativized_impossibility`(∀ X, P2 ∘ P1)와 `oracle_x_non_vacuity_and_sharpness` 작성 → `lake build Library` 무오류(6,298 jobs), 공리 `[propext, Classical.choice, Quot.sound]`, 합성 정리 두 개 `lake comparator --paranoid` PASS(커널 5종), `gate lock --library` 완료 (**§6.2 Batch 3 정지조건 충족**).
+   - **하네스 버그 (수정됨)**: 러너가 루트 노드까지 `gate verify-leaf`로 검사해 `NonVacuity.lean`이 무인 실행에서 한 번도 검사되지 않았음 (Batch 2·3·3b 게이트 기록의 `non_vacuity`가 전부 `null`). 루트는 이제 `verify-root --side target|negation`으로 검사.
 5. 잔여 T2 (0-보안, 일반 MM), 1c, Target 2b (`∀ U^O`), 과제 3C: Batch 2·3 이후 종이 탐색(잔여 T2는 종이 전용).
 
 ## 6. 그대로 이어 쓰는 규칙 및 완료 정지조건 (약한 Corollary 차단 게이트)
@@ -160,3 +163,4 @@
 - 2026-12-10 (새벽/아침): Batch 2 (`got-batch2`, `P1=Task1b2Statement` + `P2=LSCUniversalMixtureBridgeStatement`) 무인 루프 완료 — `P1`/`P2` 전부 `SOLVED`, Split assembly 6/6 (100%), Gate `PASS=11 / FAIL=0 / VIOLATION=0`, `harness replay` 100% 일치(`events=53`). `Library/got-batch2/` 11개 파일 승격 + `gate lock` 완료. 상세 현황은 [CURRENT_STATUS.md](../../context/CURRENT_STATUS.md).
 - 2026-12-10: 3A는 종이 증명 후 잠그기로 순서 확정. 종이 증명 작성, P1 NonVacuity가 §6.1-3(가정 만족 가능성) 미달이라 재작성, informal 가이드 정정 후 `got-batch3` 재잠금.
 - 2026-12-10: H5 완료 기준 확정. Q1 = Purity를 깨는 임의 메커니즘으로 일반화(Purity ⊥ BR-닫힘 양립 불가 정식화), Q2 = 증인(반사 오라클) 부분은 종이 + 레드팀으로 닫기 허용, Q3 = 이력별 최적성 변환 실패 시 `PARTIAL`.
+- 2026-12-11: 3A(오라클 X) `CLOSED`. `got-batch3` `n11` + `n2` 수동 조립 후 End-to-End 합성 정리 Library 편입·`--paranoid`·`gate lock`. 핵심 5칸 중 `H1`·`H2`·`오라클 X` 닫힘, `H4`(0-보안·일반 MM)·`H5`(`PARTIAL` 예정) 남음.

@@ -237,6 +237,19 @@ def test_split_then_prove_children_then_assemble_root(tmp_path: Path) -> None:
     assert ArchiveStore(run_dir).read_violations() == []
 
 
+def test_roots_are_gated_by_verify_root_and_leaves_by_verify_leaf(tmp_path: Path) -> None:
+    # verify-leaf never runs NonVacuity.lean, so a root gated through it left `non_vacuity`
+    # null in every gate record (got-batch2/3/3b). Roots must go through verify-root.
+    runner = _run_split_scenario(tmp_path)
+    records, _ = EventStore(runner.cfg.run_dir).replay(verify_disk_ssd=True)
+    gates = {r.node: r.detail["checks"] for r in records if r.event.value == "gate"}
+    assert "non_vacuity" in gates["P1.root"]
+    assert all("non_vacuity" not in gates[n] for n in ("P1.n1", "P1.n2"))
+
+    nv = runner.cfg.run_dir / "problems" / "P1" / "NonVacuity.lean"
+    assert gates["P1.root"]["non_vacuity"] is nv.is_file()
+
+
 @pytest.mark.skipif(shutil.which("lean") is None, reason="Lean toolchain not installed")
 def test_split_scenario_with_real_lean_assembly_check(tmp_path: Path) -> None:
     from harness.dag.lean_check import LeanFileChecker

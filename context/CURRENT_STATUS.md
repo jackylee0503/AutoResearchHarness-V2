@@ -1,6 +1,6 @@
 # Current Project & Experiment Status
 
-마지막 갱신: 2026-12-10 08:40 (CET)  
+마지막 갱신: 2026-12-11 (CET)  
 브랜치: `phase2-walking-skeleton`
 
 ---
@@ -20,6 +20,7 @@
   - 활성 풀이 2개뿐일 때 2번째 스케치가 `redteam` 풀을 뺏지 않도록 방지(1-스케치 graceful degrade).
   - `agy` 빈 `SUCCESS` 응답 → `RATE_LIMITED` 폴백 처리.
   - `pools.got-batch1.json`의 `gemini` 풀을 `gemini-4-neon-medium`으로 전환.
+- **루트 게이트 경로 수정 (2026-12-11)** (`src/harness/runner_proving.py`): 루트 노드(`root_kind` 있음)를 `verify-leaf` 대신 `verify-root --side target|negation`으로 검사한다. 이전에는 잠긴 `NonVacuity.lean`이 무인 실행에서 한 번도 검사되지 않았다(Batch 2·3·3b 게이트 기록 `non_vacuity: null`). Batch 2·3의 NonVacuity는 이후 수동 `verify-root`/합성 정리로 따로 확인됨. pytest 202 passed.
 - **실시간 SVG DAG 대시보드** (`scripts/watch_lab.py`, http://127.0.0.1:8787):
   - 계층형 SVG DAG, 마우스 드래그 이동(Pan) + `⌘/Ctrl`+휠 줌 + 갱신 시 스크롤 위치 유지.
   - `dram/active_calls.json` 기반 실시간 작업 중 배너 + DAG 노드 하이라이트.
@@ -38,9 +39,19 @@
 - **`P2` (`LSCUniversalMixtureBridgeStatement`):** 모든 조건부 l.s.c. 확률 상대 반측도를 포괄하는 보편 혼합 `ξ_lsc`가 `CoversLSCOpponents ∧ CoversComputablePureOpponents ∧ PreprocessorSelfDominating`을 만족한다는 존재/연결 정리 — **Lean 4 (`--paranoid`) 완증명** (5 calls, ~7.6m, 1-shot `PROVED`).
 - **End-to-End 합성 & 마무리:** `harness replay` (`events=53`, `matches_final_state: true`), Split assembly `6/6` (100%), Gate `PASS=11 / FAIL=0 / VIOLATION=0`, `Library/got-batch2/` 11개 모듈 승격 완료. `Library/GrainOfTruth/Games/UniversalLSCImpossibility.lean`에서 `universal_lsc_stochastic_impossibility` + `universal_lsc_non_vacuity_and_sharpness` 합성·빌드(6,169 jobs, 에러 0)·공리 감사(`[propext, Classical.choice, Quot.sound]`)·`gate lock` 완료 → **H1·H2 최종 `CLOSED`**.
 
-### 다음 단계 (Batch 3+)
-1. **Batch 3 (과제 3A):** 임의의 결정론적 튜링 오라클 `X : ℕ → Bool` 상대화 불가능성. 종이 증명 완료([BATCH3_3A_PAPER_PROOF.md](../research/got/BATCH3_3A_PAPER_PROOF.md)), P1 `NonVacuity` 강화, `got-batch3` 잠금 → 무인 실행 대기.
-2. **Batch 4 (종이 마무리):** 잔여 T2 (0-보안/일반 MM), 과제 1c (임의 가중치 사전), Target 2b (`∀ U^O`), 과제 3C (최적성 사다리) + 프리프린트 `Def 2`/`§7` 수정.
+### Batch 3 — `got-batch3` / `got-batch3b` (수동 조립 후 **CLOSED**, 오라클 X 완결)
+- **`P2` (`Task3AUniversalMixtureBridgeStatement`):** 모든 `X`-l.s.c. 확률 상대를 포괄하는 상대화 보편 혼합 — `SOLVED`.
+- **`P1` (`Task3ARelativizedStatement`):** 무인 실행은 `PARTIAL`(65 calls, 3h 22m). 원인은 청사진: near-one 노드 `n11`이 `n ≥ 3`·밀집 가정을 쓰지 않아 모든 `n`을 덮었는데 `n = 2` 칸이 따로 남음. 재실행 `got-batch3b`(토큰 측정, 57 calls, 1h 23m, 입력 7.96M / 출력 0.31M)도 `PARTIAL`.
+- **수동 조립 (2026-12-11):** `n11`(가정 제거) + `n2` → `target` 전체 증명, `gate verify-root` PASS(paranoid·공리·NonVacuity). [research/got/lean/Task3A_target_manual.md](../research/got/lean/Task3A_target_manual.md).
+- **End-to-End & 마무리:** `harness promote` 9개 → `Library/got-batch3/`. `Library/GrainOfTruth/Games/OracleXImpossibility.lean`에 `oracle_relativized_impossibility`(∀ `X : ℕ → Bool`) + `oracle_x_non_vacuity_and_sharpness`. `lake build Library` 6,298 jobs 에러 0, 공리 `[propext, Classical.choice, Quot.sound]`, 두 정리 `lake comparator --paranoid` PASS, `gate lock --library` 완료 → **오라클 X `CLOSED`**.
+
+### H5 (종이)
+- B2 2라운드 종이 세션(`research/got/sessions/h5b2r2-20261210-2226/`): `∃O ∀δ∈[0,1)` 반박(Lemma T: `D_π`가 가산), 가산 `S`에 대한 양성형만 성립 → H5 최대 `PARTIAL`. Lemma T 독립 재검토, 기준 문구(l.50/l.55) 결정, Lean (A)/(B1)/(A′) 남음.
+
+### 다음 단계
+1. **H5:** Lemma T 재검토 → 기준 문구 확정 → Lean (A)/(B1)/(A′) 배치(게이트 `structure` 지원 필요).
+2. **H4:** 0-보안·일반 MM 완료 기준 정하기.
+3. **Batch 4 (종이 마무리):** 잔여 T2 (0-보안/일반 MM), 과제 1c (임의 가중치 사전), Target 2b (`∀ U^O`), 과제 3C (최적성 사다리) + 프리프린트 `Def 2`/`§7` 수정.
 
 ---
 

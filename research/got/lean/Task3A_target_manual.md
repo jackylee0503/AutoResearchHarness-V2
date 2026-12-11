@@ -19,3 +19,8 @@ Assembly (no new mathematics):
 So got-batch3 had already proved the whole theorem; its PARTIAL came from the blueprint keeping n11 under a
 `n ≥ 3` split, leaving the n = 2 sibling (n13) open although n11's proof covers every n.
 Harness lesson: at assembly, check whether a proved node's extra hypotheses are actually used.
+
+Library (2026-12-11, experiment-workspace 9daac3e): this file is `Library/GrainOfTruth/Games/Task3A.lean`
+(namespace `GrainOfTruth.Games.Task3A`). `OracleXImpossibility.lean` composes it with got-batch3 P2 into
+`oracle_relativized_impossibility` (∀ X) plus `oracle_x_non_vacuity_and_sharpness`; both pass
+`lake comparator --paranoid`, and the Library is re-locked with `gate lock --library`.

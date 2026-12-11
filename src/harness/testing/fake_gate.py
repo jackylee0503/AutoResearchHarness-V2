@@ -9,6 +9,8 @@ Its judgement is a crude text check and proves nothing:
     otherwise                            → PASS
 
 Usage: python -m harness.testing.fake_gate verify-leaf --lean-proj ... --attempt Work/<node>/Attempt.lean
+       python -m harness.testing.fake_gate verify-root ... --side target|negation  (roots: locked
+       Target/Negation.lean is the statement; target side reports whether NonVacuity.lean exists)
 """
 
 from __future__ import annotations
@@ -47,18 +49,32 @@ def main(argv: list[str] | None = None) -> int:
     leaf = sub.add_parser("verify-leaf")
     for flag in ("--lean-proj", "--run-dir", "--pid", "--node", "--stmt-file", "--attempt"):
         leaf.add_argument(flag, required=True)
+    root = sub.add_parser("verify-root")
+    for flag in ("--lean-proj", "--run-dir", "--pid", "--node", "--attempt"):
+        root.add_argument(flag, required=True)
+    root.add_argument("--side", required=True, choices=["target", "negation"])
     args = parser.parse_args(argv)
 
-    stmt = Path(args.stmt_file).read_text(encoding="utf-8")
+    checks: dict[str, object] = {"fake": True}
+    if args.cmd == "verify-root":
+        pdir = Path(args.run_dir) / "problems" / args.pid
+        stmt = (pdir / ("Target.lean" if args.side == "target" else "Negation.lean")).read_text(encoding="utf-8")
+    else:
+        stmt = Path(args.stmt_file).read_text(encoding="utf-8")
     attempt_path = Path(args.lean_proj) / args.attempt
     attempt_text = attempt_path.read_text(encoding="utf-8") if attempt_path.is_file() else None
     verdict, errors, violations = judge(stmt, attempt_text)
+    if verdict == "PASS" and args.cmd == "verify-root" and args.side == "target":
+        # Records only whether the file is there (mock fixtures often omit it); the real
+        # gate compiles NonVacuity.lean and fails the root when it does not check.
+        checks["non_vacuity"] = (pdir / "NonVacuity.lean").is_file()
+    checks["lint_clean"] = verdict == "PASS"
 
     print(json.dumps({
         "verdict": verdict,
         "gate_sha": "fake-gate",
         "lean_version": "none",
-        "checks": {"fake": True, "lint_clean": verdict == "PASS"},
+        "checks": checks,
         "violations": violations,
         "errors": errors,
     }))

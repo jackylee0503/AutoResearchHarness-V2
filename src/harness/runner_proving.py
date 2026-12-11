@@ -15,6 +15,7 @@ from harness.core.schemas import (
     FailureKind,
     NodeStatus,
     RegisterPacket,
+    RootKind,
     ViolationKind,
 )
 from harness.dag.assembly import AssemblyError, assemble_parent_proof, full_stmt
@@ -111,8 +112,15 @@ class ProvingSteps(RunnerBase):
         stmt_file = self.cfg.run_dir / "dram" / "expected_stmt.lean"
         stmt_file.parent.mkdir(parents=True, exist_ok=True)
         stmt_file.write_text(stmt, encoding="utf-8")
-        v = self.gate.verify_leaf(lean_proj=self.cfg.lean_proj, run_dir=self.cfg.run_dir, pid=pid,
-                                  node=nid, stmt_file=stmt_file, attempt=write_path)
+        if node.root_kind is not None:
+            # Roots are judged against the locked Target/Negation.lean, and the target side
+            # also runs the locked NonVacuity.lean (verify-leaf skips both).
+            side = "target" if node.root_kind == RootKind.TARGET else "negation"
+            v = self.gate.verify_root(lean_proj=self.cfg.lean_proj, run_dir=self.cfg.run_dir, pid=pid,
+                                      node=nid, side=side, attempt=write_path)
+        else:
+            v = self.gate.verify_leaf(lean_proj=self.cfg.lean_proj, run_dir=self.cfg.run_dir, pid=pid,
+                                      node=nid, stmt_file=stmt_file, attempt=write_path)
         log_path, _ = self.archive.write_gate_log(nid, node.attempts + 1, v.raw_log)
         if v.result == GateResult.VIOLATION:
             if before is not None:
