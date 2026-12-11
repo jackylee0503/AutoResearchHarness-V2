@@ -1,6 +1,6 @@
 # GoT 확장 연구 계획 — 계산 가능한 grain of truth에서 오라클이 필요한 곳
 
-작성 2026-12-09. 출발점: 프리프린트 Theorem 4 (`t3_finite_proof`). 이전 연구 요약은 [PRIOR.md](PRIOR.md), 문헌은 [literature/](literature/) (신규분은 [13](literature/13_오라클_경계_신규문헌_2026-12-09.md)).
+작성 2026-12-09. **2026-12-11: 핵심 5칸 판정 완료 → 논문 집필 계획 [PAPER_PLAN.md](PAPER_PLAN.md).** 출발점: 프리프린트 Theorem 4 (`t3_finite_proof`). 이전 연구 요약은 [PRIOR.md](PRIOR.md), 문헌은 [literature/](literature/) (신규분은 [13](literature/13_오라클_경계_신규문헌_2026-12-09.md)).
 
 ## 1. 질문
 
@@ -169,3 +169,4 @@
 - 2026-12-11: 사용자가 권고안 전부 채택. H5 기준 l.50(DetEst 양화 분리)·l.55(PARTIAL 문구)·결정 4(존재 증명이면 충분) 확정. H4 `CLOSED` = H4-a ∧ H4-b. 최종 정지조건에 "미리 정한 반증으로 확정된 `PARTIAL`" 허용. H4-a는 `got-batch6`(`H4A`)으로 `got-batch5`와 병렬 실행.
 - 2026-12-11: `got-batch6` H4A SOLVED(결과 파일은 병렬 실행 사고로 손상 → 수동 수리 후 게이트 PASS), `measure_prior_impossibility` paranoid PASS·`gate lock` → **H4 `CLOSED`**. `got-batch5`: H5-B1·A′ SOLVED, H5-A PARTIAL. 하네스 `266cc77`(게이트 바이트 고정, `lean_proj` 런 잠금). 이후 배치는 순차 실행.
 - 2026-12-11: `got-batch7` (`H5AN`, near-one만 분리, 혼합 정책 처리 경로를 안내문에 명시) 1회 SOLVED (4 calls, 12m). `abstract_impossibility` 조립 + Task1b2·3A 따름정리, paranoid PASS, `gate lock` → **H5 `PARTIAL` 확정**. 핵심 5칸 모두 판정 완료, 최종 감사(replay 7개 런 전부 일치, Library paranoid 전수 재검사) 진행.
+- 2026-12-11: 최종 정지조건 도달(핵심 5칸: `H1`·`H2`·`H4`·`오라클 X` `CLOSED`, `H5` 확정 `PARTIAL`; replay 7개 런 일치). 논문 집필 계획 [PAPER_PLAN.md](PAPER_PLAN.md) 작성. 권고: 새 논문, arXiv 우선, 하네스는 Formalization 절과 부록에.

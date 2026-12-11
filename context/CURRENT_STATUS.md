@@ -65,10 +65,18 @@
 - **End-to-End:** `Library/GrainOfTruth/Games/H5AbstractImpossibility.lean`의 `H5Abstract.abstract_impossibility` (near-one + `got-batch5` `n2` 유계 할인, `ε = min`). `H5Corollaries.lean`에서 `computableClass`·`oracleClass X`로 `task1b2_of_abstract`·`task3a_of_abstract` 재유도(기존 `target` 미사용). 공리 3개, `lake comparator --paranoid` PASS, `lake build Library` 6,324 jobs 에러 0, `gate lock --library`.
 - H5 기준: (A)·(B1)·(A′) Lean 완료, (B2)는 Lemma T로 반증 → 미리 정한 `PARTIAL`.
 
-### 다음 단계
-1. **최종 감사:** `harness replay` 7개 런(batch1·2·3·3b·5·6·7) 전부 `matches_final_state: true` 확인 완료. Library 전체 paranoid 재검사 진행 중. Batch 6 결과 파일 예외는 위 Batch 6 항목에 기록.
-2. **논문 집필 진입** (감사 통과 시). 투고 전 Lemma T 사람 검토 권장.
-3. **Batch 4 (종이 마무리, Open Problems 정리):** 잔여 T2 (0-보안/일반 MM), 과제 1c, Target 2b, 과제 3C + 프리프린트 `Def 2`/`§7` 수정.
+### 다음 단계 — 논문 집필 진입 ([research/got/PAPER_PLAN.md](../research/got/PAPER_PLAN.md))
+1. **0단계 마무리:**
+   - Library paranoid 전수 재검사의 완료를 확인한다(2026-12-11 진행 중, 지금까지 실패 0). `harness replay`는 7개 런 전부 일치했다.
+   - B1 무조건판(`abstract_impossibility`를 넣은 `BRClosedIncompatibleStatement`)을 Library에 합성한다.
+   - Lemma T를 사람이 한 번 검토한다.
+   - 공개 Lean 저장소를 정리한다.
+2. **사용자 결정 3개 (PAPER_PLAN §0):**
+   - D1: 새 논문인가, 프리프린트 v2인가. 권고는 새 논문.
+   - D2: arXiv를 먼저 낼지.
+   - D3: 하네스를 본문에 얼마나 쓸지.
+3. **집필 W1–W7:** Setting과 Lean 진술 → 정리와 증명 개요 → Formalization → Intro와 Related → Open problems → 레드팀 검토 → 사람 검토 후 arXiv.
+4. **집필 뒤:** Batch 4(종이)로 Open problems를 정리한다. 대상은 잔여 T2, 1c, 2b, 3C와 프리프린트 `Def 2`/`§7` 정정.
 
 ---
 
