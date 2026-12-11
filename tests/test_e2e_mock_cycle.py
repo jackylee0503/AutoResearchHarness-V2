@@ -319,3 +319,48 @@ def test_problem_token_budget_stops_after_the_cycle(tmp_path: Path) -> None:
     assert runner.run() == {"P1": ProblemOutcome.FAILED}
     records, _ = EventStore(runner.cfg.run_dir).replay()
     assert records[-1].cycle == 1 and "problem token budget spent (600 >= 500)" in records[-1].detail["reason"]
+
+
+class _RacingGate:
+    """Delegates to the fake gate, then overwrites the attempt as a concurrent run's rollback would."""
+
+    def __init__(self, inner: GateClient, lean_proj: Path) -> None:
+        self.inner, self.lean_proj, self.raced = inner, lean_proj, False
+
+    def __getattr__(self, name: str):
+        return getattr(self.inner, name)
+
+    def verify_root(self, **kw):
+        v = self.inner.verify_root(**kw)
+        if not self.raced:
+            self.raced = True
+            (self.lean_proj / kw["attempt"]).write_text("-- stale draft\n", encoding="utf-8")
+        return v
+
+
+def test_attempt_changed_during_gate_discards_pass_and_stores_judged_bytes(tmp_path: Path) -> None:
+    script = base_script()
+    script["lean"] = script["lean"] * 2
+    runner = make_runner(tmp_path, script)
+    runner.gate = _RacingGate(runner.gate, runner.cfg.lean_proj)
+    assert runner.run() == {"P1": ProblemOutcome.SOLVED}
+
+    records, _ = EventStore(runner.cfg.run_dir).replay(verify_disk_ssd=True)
+    gates = [r for r in records if r.event.value == "gate"]
+    assert gates[0].detail["result"] == "FAIL"
+    assert any("changed while the gate ran" in e for e in gates[0].detail["errors"])
+    assert "result_sha" not in gates[0].detail
+    assert gates[-1].detail["result"] == "PASS"
+    stored = (runner.cfg.run_dir / "ssd" / "results" / "P1" / "P1.root.lean").read_text()
+    assert stored == GOOD_PROOF
+
+
+def test_lean_proj_run_lock_refuses_a_second_run(tmp_path: Path) -> None:
+    from harness.dag.workspace import LeanProjBusyError, lean_proj_run_lock
+
+    with (lean_proj_run_lock(tmp_path, holder="run_id=a"),
+          pytest.raises(LeanProjBusyError, match="run_id=a"),
+          lean_proj_run_lock(tmp_path, holder="run_id=b")):
+        pass
+    with lean_proj_run_lock(tmp_path, holder="run_id=b"):
+        pass  # released after the first run exits

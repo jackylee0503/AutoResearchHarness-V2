@@ -13,6 +13,7 @@ from harness.core.config import RunConfig, StopConditions
 from harness.core.proc import run_process
 from harness.core.schemas import SchemaViolationError
 from harness.dag.lean_check import FakeLeanChecker, LeanFileChecker
+from harness.dag.workspace import LeanProjBusyError, lean_proj_run_lock
 from harness.dryrun import check_acceptance, verify_result_shas
 from harness.eval import evaluate_run, render_markdown
 from harness.gate_client import GateClient
@@ -97,7 +98,12 @@ def cmd_run(args: argparse.Namespace) -> int:
     checker = FakeLeanChecker() if args.lean_check == "fake" else LeanFileChecker(cfg.lean_proj)
     gate = GateClient(shlex.split(args.gate_cmd), gate_repo=gate_repo, expected_sha=expected_gate_sha)
     runner = Runner(cfg, load_router(Path(args.pools)), gate, checker, committer=committer)
-    outcomes = runner.run()
+    try:
+        with lean_proj_run_lock(cfg.lean_proj, holder=f"run_id={run_id}"):
+            outcomes = runner.run()
+    except LeanProjBusyError as exc:
+        print(f"harness run refused: {exc}", file=sys.stderr)
+        return 2
     print(json.dumps({pid: o.value for pid, o in outcomes.items()}, indent=2))
     return 0
 

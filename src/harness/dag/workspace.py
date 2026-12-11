@@ -6,10 +6,42 @@ reads or writes while the agent runs; that needs an OS sandbox around the agent 
 
 from __future__ import annotations
 
+import fcntl
+import os
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
 EXCLUDED_DIRS = frozenset({".lake", ".git"})
+RUN_LOCK_REL = ".lake/harness-run.lock"
+
+
+class LeanProjBusyError(RuntimeError):
+    """Another harness run already holds this lean_proj."""
+
+
+@contextmanager
+def lean_proj_run_lock(lean_proj: Path, holder: str) -> Iterator[None]:
+    """Hold an exclusive lock on lean_proj for a whole run.
+
+    Two runs on one lean_proj see each other's attempt files as out-of-scope writes and roll
+    them back, which corrupts both runs. The lock lives under `.lake`, which snapshots skip.
+    """
+    path = lean_proj / RUN_LOCK_REL
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o644)
+    try:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            other = path.read_text(encoding="utf-8", errors="replace").strip() or "unknown"
+            raise LeanProjBusyError(f"{lean_proj} is in use by another harness run ({other})") from None
+        os.ftruncate(fd, 0)
+        os.write(fd, f"{holder} pid={os.getpid()}\n".encode())
+        yield
+    finally:
+        os.close(fd)  # closing the descriptor releases the flock
 
 
 @dataclass(frozen=True)

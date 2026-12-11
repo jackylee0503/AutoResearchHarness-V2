@@ -112,6 +112,11 @@ class ProvingSteps(RunnerBase):
         stmt_file = self.cfg.run_dir / "dram" / "expected_stmt.lean"
         stmt_file.parent.mkdir(parents=True, exist_ok=True)
         stmt_file.write_text(stmt, encoding="utf-8")
+        # Pin the exact bytes the gate is about to judge. The result stored on PASS must be these
+        # bytes; if the file changes while the gate runs (another writer in lean_proj), the
+        # verdict no longer describes any file we could store, so it is downgraded to FAIL.
+        attempt_file = self.cfg.lean_proj / write_path
+        judged = attempt_file.read_bytes()
         if node.root_kind is not None:
             # Roots are judged against the locked Target/Negation.lean, and the target side
             # also runs the locked NonVacuity.lean (verify-leaf skips both).
@@ -121,6 +126,12 @@ class ProvingSteps(RunnerBase):
         else:
             v = self.gate.verify_leaf(lean_proj=self.cfg.lean_proj, run_dir=self.cfg.run_dir, pid=pid,
                                       node=nid, stmt_file=stmt_file, attempt=write_path)
+        after = attempt_file.read_bytes() if attempt_file.is_file() else b""
+        if after != judged:
+            v = replace(v, result=GateResult.FAIL, errors=[
+                *v.errors,
+                (f"attempt changed while the gate ran (judged sha {sha256_bytes(judged)[:12]}, "
+                 f"now {sha256_bytes(after)[:12]}); verdict {v.result.value} discarded")])
         log_path, _ = self.archive.write_gate_log(nid, node.attempts + 1, v.raw_log)
         if v.result == GateResult.VIOLATION:
             if before is not None:
@@ -136,9 +147,8 @@ class ProvingSteps(RunnerBase):
         if v.result == GateResult.PASS:
             result = self._result_path(pid, nid)
             result.parent.mkdir(parents=True, exist_ok=True)
-            raw = (self.cfg.lean_proj / write_path).read_bytes()
-            result.write_bytes(raw)
-            detail["result_sha"] = sha256_bytes(raw)
+            result.write_bytes(judged)
+            detail["result_sha"] = sha256_bytes(judged)
         _, state = self.events.append(cycle=cycle, pid=pid, node=nid, event=EventKind.GATE, detail=detail)
         if v.result != GateResult.PASS and before is None:
             state = self._fail(cycle, pid, nid, FailureKind.GATE_FAIL,
