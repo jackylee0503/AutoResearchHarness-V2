@@ -11,6 +11,7 @@
  "Library/GrainOfTruth/Games/H4MeasureImpossibility.lean": "ok",
  "Library/GrainOfTruth/Games/H4MeasurePrior.lean": "ok",
  "Library/GrainOfTruth/Games/H5AbstractImpossibility.lean": "ok",
+ "Library/GrainOfTruth/Games/H5BRClosedIncompatible.lean": "ok",
  "Library/GrainOfTruth/Games/H5Corollaries.lean": "ok",
  "Library/GrainOfTruth/Games/LSCUniversalMixture.lean": "ok",
  "Library/GrainOfTruth/Games/LengthPrior.lean": "ok",

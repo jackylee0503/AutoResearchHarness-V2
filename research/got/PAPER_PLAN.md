@@ -3,7 +3,7 @@
 작성 2026-12-11. 근거: [PLAN.md](PLAN.md) §6.2 최종 정지조건. 핵심 5칸 판정이 모두 끝났다.
 - `H1`, `H2`, `H4`, `오라클 X`는 `CLOSED`.
 - `H5`는 미리 정한 반증으로 확정된 `PARTIAL`.
-- Lean `--paranoid` 전수 재검사 93/93 통과, replay 7개 런 일치.
+- Lean `--paranoid` 전수 재검사 94/94 통과(B1 무조건판 포함), replay 7개 런 일치.
 
 ## 0. 결정할 것 (사용자)
 
@@ -15,11 +15,10 @@
 
 ## 1. 집필 진입 전 마무리 (0단계)
 
-1. ✅ **Lean `--paranoid` 전수 재검사 통과 (2026-12-11).** 93/93 ok, [lean/paranoid_audit_2026-12-11.json](lean/paranoid_audit_2026-12-11.json).
-2. **B1 무조건판 합성.**
-   - `got-batch5` P2는 `AbstractImpossibilityStatement → BRClosedIncompatibleStatement` 꼴의 조건부 정리다.
-   - 여기에 `H5Abstract.abstract_impossibility`를 넣어 `BRClosedIncompatibleStatement`를 무조건 정리로 Library에 만든다.
-   - 그다음 paranoid 검사와 `gate lock`을 한다.
+1. ✅ **Lean `--paranoid` 전수 재검사 통과 (2026-12-11).** 94/94 ok(기존 93 + B1 무조건판 1), [lean/paranoid_audit_2026-12-11.json](lean/paranoid_audit_2026-12-11.json).
+2. ✅ **B1 무조건판 합성 완료 (2026-12-11).**
+   - `Library/GrainOfTruth/Games/H5BRClosedIncompatible.lean`에 `H5BRClosedIncompatible.br_closed_incompatible : BRClosedIncompatibleStatement` 합성(`H5Abstract.abstract_impossibility` 결합).
+   - `lake build Library` 6,326 jobs 에러 0, 공리 `[propext, Classical.choice, Quot.sound]`, `lake comparator --paranoid` ok(54.4s), `gate lock --library --replace` PASS.
 3. **Lemma T 사람 검토 1회.**
    - Lemma T는 H5 `PARTIAL`의 근거이고 종이 증명뿐이다. 재검토 기록: [H5_LEMMA_T_REVIEW.md](H5_LEMMA_T_REVIEW.md).
    - 투고 전 필수, 집필과는 병행할 수 있다.
@@ -61,7 +60,7 @@
 | Thm D (오라클 X) | ∀X 상대화 불가능성 + 비공허 | `oracle_relativized_impossibility`, `oracle_x_non_vacuity_and_sharpness` | `Games/OracleXImpossibility.lean` | `got-batch3` (수동 조립) |
 | Thm E (H5-A) | 닫힌 클래스 𝒞 추상 불가능성 | `H5Abstract.abstract_impossibility` | `Games/H5AbstractImpossibility.lean` | `got-batch5` n2 + `got-batch7` |
 | Cor E.1/E.2 | Task1b2, Task3A 재유도 | `task1b2_of_abstract`, `task3a_of_abstract` | `Games/H5Corollaries.lean` | — |
-| Thm F (H5-B1) | BR-닫힘 ⊥ DetEst | `BRClosedIncompatibleStatement` (무조건판은 §1-2에서) | `got-batch5/P2` | `got-batch5` |
+| Thm F (H5-B1) | BR-닫힘 ⊥ DetEst (무조건판) | `H5BRClosedIncompatible.br_closed_incompatible` | `Games/H5BRClosedIncompatible.lean` | `got-batch5` + `got-batch7` |
 | Prop G (H5-A′) | 거의 확실히 멈추는 샘플러 ⇒ `Policy.Computable` | `SamplerComputableStatement` `target` | `got-batch5/P3` | `got-batch5` |
 | Thm H (B2, 종이) | Lemma T: 고정 O에서 BR-닫힘 δ는 가산 | 종이 | [H5_LEMMA_T_REVIEW.md](H5_LEMMA_T_REVIEW.md), `sessions/h5b2r2-20261210-2226/` | — |
 

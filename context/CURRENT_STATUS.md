@@ -67,8 +67,8 @@
 
 ### 다음 단계 — 논문 집필 진입 ([research/got/PAPER_PLAN.md](../research/got/PAPER_PLAN.md))
 1. **0단계 마무리:**
-   - ✅ 최종 감사 통과 (2026-12-11): Library 93개 파일(ctrl01 제외) 전부 `lake comparator --paranoid` ok. 공개 정리 기준이며 `private`는 comparator가 이름을 찾지 못해 제외했다. 기록은 [research/got/lean/paranoid_audit_2026-12-11.json](../research/got/lean/paranoid_audit_2026-12-11.json), 스크립트는 `paranoid_audit.py`. `harness replay`는 7개 런 전부 일치했다.
-   - B1 무조건판(`abstract_impossibility`를 넣은 `BRClosedIncompatibleStatement`)을 Library에 합성한다.
+   - ✅ 최종 감사 통과 (2026-12-11): Library 94개 파일(ctrl01 제외; 기존 93 + 신규 `H5BRClosedIncompatible.lean`) 전부 `lake comparator --paranoid` ok. 공개 정리 기준이며 `private`는 comparator가 이름을 찾지 못해 제외했다. 기록은 [research/got/lean/paranoid_audit_2026-12-11.json](../research/got/lean/paranoid_audit_2026-12-11.json), 스크립트는 `paranoid_audit.py`. `harness replay`는 7개 런 전부 일치했다.
+   - ✅ B1 무조건판 합성 완료 (2026-12-11): `Library/GrainOfTruth/Games/H5BRClosedIncompatible.lean`에 `H5BRClosedIncompatible.br_closed_incompatible` (`H5Abstract.abstract_impossibility` 결합). `lake build Library` 6,326 jobs 에러 0, 공리 `[propext, Classical.choice, Quot.sound]`, `lake comparator --paranoid` ok(54.4s), `gate lock --library --replace` PASS.
    - Lemma T를 사람이 한 번 검토한다.
    - 공개 Lean 저장소를 정리한다.
 2. **사용자 결정 3개 (PAPER_PLAN §0):**

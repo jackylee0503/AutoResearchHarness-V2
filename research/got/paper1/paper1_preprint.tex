@@ -1,0 +1,840 @@
+% Compile with XeLaTeX or Tectonic
+\documentclass[11pt,a4paper,reqno]{amsart}
+
+\usepackage[margin=1.1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,tabularx,array,enumitem}
+\usepackage[no-math]{fontspec}
+\IfFontExistsTF{DejaVu Sans Mono}{\setmonofont[Scale=0.86]{DejaVu Sans Mono}}{%
+  \IfFontExistsTF{Menlo}{\setmonofont[Scale=0.86]{Menlo}}{\setmonofont[Scale=0.88]{Latin Modern Mono}}}
+\usepackage{xurl}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\setlist{topsep=4pt,itemsep=2pt,parsep=0pt}
+\urlstyle{tt}
+\setlength{\emergencystretch}{1.5em}
+
+% Theorem environments (standard AMS style, numbered by section)
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+% Macros (allow clean line breaks in long Lean identifiers)
+\newcommand{\lean}[1]{\nolinkurl{#1}}
+\newcommand{\Hist}{\mathcal{H}}
+\newcommand{\GameClass}{\mathcal{G}_{m,n}}
+\newcommand{\NV}{\overline{V}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Ind}{\mathbf{1}}
+\DeclareMathOperator{\dom}{dom}
+\DeclareMathOperator{\Ev}{Ev}
+\DeclareMathOperator{\eval}{eval}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\title[Uniform Impossibility for Computable Bayesian Play]{%
+  A Uniform Impossibility Theorem for Computable Bayesian Play\\
+  under a Fixed Prefix-Compiled Universal Prior}
+
+\author{Junwoo Lee}
+\address{Friedrich-Alexander-Universit\"at Erlangen-N\"urnberg (FAU), Erlangen, Germany}
+\email{junwoo.lee@fau.de}
+
+\date{December 2026}
+
+\subjclass[2020]{Primary 91A20, 91A26, 03D80; Secondary 68T05, 68V20}
+\keywords{Grain of truth, repeated games, Bayesian learning, computability, universal semimeasure, Lean 4}
+
+\begin{document}
+
+\begin{abstract}
+Two Bayesian players in an infinitely repeated game face the grain of truth problem: can
+their beliefs assign positive prior probability to the opponent's actual strategy while
+they best-respond to those beliefs? Nachbar established measure-theoretic impossibility
+results, whereas Leike, Taylor, and Fallenstein obtained a positive solution using
+reflective oracles. We study an oracle-free computational setting in which beliefs are
+given by a fixed prefix-weighted semimeasure mixture over deterministic, possibly
+partial, opponent programs. Let $U$ be a universal machine satisfying prefix-freeness,
+deterministic universality, and fixed-prefix compilation. For every finite $m \times n$
+stage game $G$ in a class containing matching pennies and rock--paper--scissors, there
+exists a single constant $\varepsilon > 0$ (depending only on $U$ and $G$) such that, for
+every discount factor $\delta \in [0,1)$ and every computable, possibly randomized
+policy $\pi$, there exist a $\pi$-reachable history $h$ with positive mixture evidence
+and a computable policy $\rho$ whose normalized subjective value exceeds that of $\pi$ by
+more than $\varepsilon$. The proof combines a policy-independent fixed-prefix wrapper,
+which overcomes the semimeasure defect, with square-marker block replay and evidence
+stabilization, which prevent purification loss as $\delta \to 1$. The main theorem,
+together with non-vacuity and sharpness results, is formally verified in Lean~4 using only
+the standard axioms \lean{propext}, \lean{Classical.choice}, and \lean{Quot.sound}.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+In the Kalai--Lehrer model of rational learning~\cite{KL93}, each player in an infinitely
+repeated game holds a prior over the opponent's strategies, updates beliefs by Bayes'
+rule, and plays a best response. Under absolute continuity of beliefs---of which a
+\emph{grain of truth} (assigning strictly positive prior mass to the opponent's true
+strategy) is a special case---Bayesian play converges asymptotically to
+$\varepsilon$-Nash play. A central question in epistemic game theory and universal
+artificial intelligence~\cite{Hut05} is whether this hypothesis can be realized within a
+natural class of strategies and beliefs.
+
+Nachbar~\cite{Nac97,Nac05} showed that under measure-valued beliefs, conventional
+belief-class and optimality requirements are incompatible for myopic players and, under
+additional structural hypotheses, for patient players; Foster and Young~\cite{FY01}
+established a related prediction impossibility, while Norman~\cite{Nor22} analyzed
+conditions delineating when Bayesian learning in repeated games remains possible. On the
+computational side, Leike, Taylor, and Fallenstein~\cite{LTF16} resolved the grain of
+truth problem positively using reflective oracles~\cite{FTC15}, and Wyeth et
+al.~\cite{WHLT25} extended this positive framework to limit-computable ($\Delta^0_2$)
+agents in extensive-form games.
+
+The present paper investigates an oracle-free computational setting: beliefs are given by
+a fixed prefix-weighted semimeasure mixture $P_U$ over deterministic, possibly partial,
+opponent programs, and the learner is restricted to computable (possibly randomized)
+policies. Our main result (Theorem~\ref{thm:main}) shows that for every admissible
+prefix-compiled universal machine $U$ and every finite $m \times n$ game $G$ in a class
+$\GameClass$ containing matching pennies and rock--paper--scissors, there is a single
+positive margin $\varepsilon > 0$---uniform over both the discount factor
+$\delta \in [0,1)$ and the policy $\pi$---such that no computable policy $\pi$ is
+$\varepsilon$-Bayes-optimal at all of its own positive-evidence reachable histories.
+
+\subsection{Quantifier order and comparison with related work}
+Table~\ref{tab:quant} places Theorem~\ref{thm:main} alongside related results in the
+literature. The order of quantifiers is crucial. Dogmatic priors~\cite[Thm.~7]{LH15}
+show that if the prior is chosen after fixing a deterministic computable policy $\pi$,
+then $\pi$'s action can be made uniquely optimal along compatible histories whose baseline
+value exceeds a threshold. Conversely, Leike and Hutter~\cite[Thm.~25]{LH18} construct a
+specific universal mixture for which $1/9$-optimal AIXI is $\Sigma^0_1$-hard, while
+extending such hardness bounds to all universal machines remains open~\cite[Sec.~8.2]{LH18}.
+In Theorem~\ref{thm:main}, the machine $U$ and game $G$ are fixed first, and a single
+$\varepsilon > 0$ witnesses local failure of $\varepsilon$-optimality uniformly over all
+$\delta \in [0,1)$ and all computable randomized policies $\pi$. Because the models and
+optimality notions differ, Theorem~\ref{thm:main} does not resolve the general AIXI
+lower-bound problem.
+
+\begin{table}[t]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}p{0.25\linewidth}Xp{0.29\linewidth}@{}}
+\toprule
+Setting & Relevant result or quantifier order & Reference \\
+\midrule
+Measures, myopic & Uniform approximate-optimality obstruction for sufficiently small discounts
+  & Nachbar~\cite[Prop.~5]{Nac97} \\
+Measures, patient & Belief-class obstructions and possibility boundaries; different model
+  & Nachbar~\cite{Nac05}; Norman~\cite{Nor22} \\
+Reflective oracle & Grain-of-truth possibility
+  & \cite{LTF16,WHLT25} \\
+Dogmatic prior & Prior chosen for a deterministic computable policy; conditional optimality
+  & Leike--Hutter~\cite[Thm.~7]{LH15} \\
+Designed AIXI prior & $\exists U$: $1/9$-optimal AIXI is $\Sigma^0_1$-hard
+  & Leike--Hutter~\cite[Thm.~25]{LH18} \\
+Fixed prefix-compiled prior & $\forall U\,\forall G\,\exists\varepsilon\,\forall\delta\,\forall\pi$:
+  local failure of $\varepsilon$-optimality & Theorem~\ref{thm:main} \\
+\bottomrule
+\end{tabularx}
+\caption{Comparison of related results and quantifier orders. The models and optimality
+notions are not identical; the table is a structural comparison rather than a chain of
+implications.}
+\label{tab:quant}
+\end{table}
+
+\subsection{Contributions and scope}
+We make four contributions:
+\begin{enumerate}
+\item \textbf{Discount- and policy-uniform impossibility (Theorem~\ref{thm:main}).}
+  For every prefix-compiled universal machine $U$ (Definition~\ref{def:utm}) and every
+  game $G \in \GameClass$ (Definition~\ref{def:game}), there exists $\varepsilon > 0$
+  such that for every $\delta \in [0,1)$ and every computable policy $\pi$, there exist a
+  $\pi$-reachable positive-evidence history $h$ and a computable comparator $\rho$
+  beating $\pi$ by more than $\varepsilon$ in normalized subjective value.
+\item \textbf{Non-vacuity and sharpness (Proposition~\ref{prop:nv}).}
+  We exhibit a concrete machine satisfying Definition~\ref{def:utm} with computable
+  program weights, verify that rock--paper--scissors lies in $\mathcal{G}_{3,3}$,
+  demonstrate an explicit positive-evidence loss, and show that an exact Bellman-optimal
+  policy exists for every $\delta \in [0,1)$---confirming that computability of $\pi$
+  cannot be dropped.
+\item \textbf{Proof technique (Section~\ref{sec:proof}).}
+  We combine a single, policy-independent fixed-prefix wrapper (which transfers consistent
+  mass past non-halting ``hell twins'' with factor $\lambda = 2^{-|q|}$) with
+  square-marker block replay and monotone evidence stabilization (which scale the block
+  length with the effective discount horizon and eliminate purification loss as
+  $\delta \to 1$).
+\item \textbf{Machine-checked formalization (Section~\ref{sec:lean}).}
+  Theorem~\ref{thm:main}, Proposition~\ref{prop:nv}, and a ladder of intermediate
+  theorems are formally verified in Lean~4 (v4.36.0) with Mathlib (approximately 18,000
+  lines of Lean code, zero \lean{sorry}, and only the standard axioms \lean{propext},
+  \lean{Classical.choice}, and \lean{Quot.sound}).
+\end{enumerate}
+
+\noindent\textbf{Scope.}
+Values are subjective under $P_U$; the witness history $h$ may have arbitrarily small
+probability; the margin $\varepsilon$ decays exponentially in the wrapper length and is
+not uniform across machines; and the model restricts attention to deterministic opponent
+programs, the game class $\GameClass$, and the termination-as-zero-reward convention.
+General stochastic opponent kernels and on-path failure against a fixed true opponent are
+outside the scope of this paper.
+
+\subsection{Organization}
+Section~\ref{sec:setting} defines the repeated-game model, computable policies,
+prefix-compiled universal machines, and $\GameClass$. Section~\ref{sec:main} states
+Theorem~\ref{thm:main} and Proposition~\ref{prop:nv}. Section~\ref{sec:proof} presents a
+structured overview of the proof. Section~\ref{sec:lean} documents the Lean~4
+formalization, Section~\ref{sec:related} discusses related work, and
+Section~\ref{sec:open} records limitations and open problems. Appendix~\ref{app:stmt}
+reproduces the core Lean~4 definitions and formal statement of Theorem~\ref{thm:main}.
+
+\section{Preliminaries and Model}\label{sec:setting}
+
+Fix integers $m, n \ge 1$ and write $[m] = \{0,\dots,m-1\}$ and $[n] = \{0,\dots,n-1\}$.
+In each round $t \in \N$, Player~1 (the learner) chooses a row $a_t \in [m]$ and the
+opponent simultaneously chooses a column $b_t \in [n]$. Player~1 observes the percept
+$(b_t, r_t)$, where $r_t = u(a_t, b_t) \in [0,1] \cap \Q$ is determined by a fixed
+rational-valued stage payoff matrix $u : [m] \times [n] \to [0,1] \cap \Q$.
+
+A \emph{history} $h \in \Hist$ is a finite list of completed rounds
+$h = \bigl((a_0, (b_0, r_0)), \dots,\allowbreak (a_{L-1}, (b_{L-1}, r_{L-1}))\bigr)$,
+with $|h| = L$,
+$h_{<t}$ denoting its prefix of length $t$, and $h(a,(b,r))$ the history obtained by
+appending $(a,(b,r))$. A \emph{policy} is a map $\pi : \Hist \to \Delta([m])$, where
+$\Delta([m])$ is the simplex of probability distributions on $[m]$. The \emph{action mass}
+of $\pi$ along $h$ is
+\[
+  \pi(h) := \prod_{t=0}^{|h|-1} \pi(h_{<t})(a_t)
+\]
+(with the empty product equal to $1$). We say that $h$ is \emph{$\pi$-reachable} if
+$\pi(h) > 0$.
+
+\begin{definition}[Computable policy]\label{def:comp-policy}
+A policy $\pi : \Hist \to \Delta([m])$ is \emph{computable} if there exists a computable
+function $(h, a, k) \mapsto q \in \Q$ (ranging over standard encodings of histories
+$h \in \Hist$, actions $a \in [m]$, and precision parameters $k \in \N$) such that
+\[
+  \bigl|q - \pi(h)(a)\bigr| \le 2^{-k}
+  \qquad \text{for all } h \in \Hist,\ a \in [m],\ k \in \N.
+\]
+\end{definition}
+
+\subsection{Opponent semimeasures and prefix-compiled universal machines}
+An \emph{opponent semimeasure kernel} assigns to each history $h \in \Hist$ a
+sub-probability vector $\nu(\cdot \mid h) \in [0,1]^n$ satisfying
+$\sum_{b \in [n]} \nu(b \mid h) \le 1$. Any missing mass $1 - \sum_b \nu(b \mid h)$ is
+interpreted under the \emph{termination-as-zero-reward convention}: the interaction halts
+with zero subsequent reward. Given a stage payoff matrix $u$, the likelihood of $h$ under
+$\nu$ is
+\[
+  \nu_G(h) := \prod_{t=0}^{|h|-1} \nu(b_t \mid h_{<t})\,\Ind[r_t = u(a_t, b_t)].
+\]
+
+\begin{definition}[Prefix-compiled universal machine]\label{def:utm}
+A \emph{prefix-compiled universal machine} $U$ for $m \times n$ games consists of a
+prefix-free set $\dom \subseteq \{0,1\}^*$ and a partial evaluator
+$\eval : \dom \times \Hist \rightharpoonup [n]$ satisfying:
+\begin{enumerate}[label=(\roman*)]
+\item \emph{Deterministic universality:} for every computable deterministic opponent
+  $g : \Hist \to [n]$, there exists $p \in \dom$ such that $\eval(p, h) = g(h)$ for all
+  $h \in \Hist$.
+\item \emph{Fixed-prefix compilation:} for every computable history preprocessor
+  $f : \Hist \to \Hist$, there exists a fixed string $q \in \{0,1\}^*$ such that for all
+  $p \in \dom$, one has $qp \in \dom$ and
+  \[
+    \eval(qp, h) = \eval(p, f(h)) \qquad \text{as partial values, for all } h \in \Hist.
+  \]
+\end{enumerate}
+\end{definition}
+
+\begin{remark}[Axiomatic nature of Definition~\ref{def:utm}]\label{rem:utm-ax}
+Definition~\ref{def:utm} is purely axiomatic: neither recursive enumerability of $\dom$
+nor partial recursiveness of $\eval$ is assumed. Condition~(ii) is modeled on the
+code-level composition property of prefix machines universal by adjunction
+(cf.~\cite[Def.~2]{WSH13}; see also~\cite{LV08}), where for suitable history-independent
+encodings a computable preprocessor $f$ can be prepended as a fixed machine index. We work
+directly with the axiomatic interface of Definition~\ref{def:utm};
+Proposition~\ref{prop:nv}(a) exhibits a concrete instance constructed from
+partial-recursive codes.
+\end{remark}
+
+Each program $p \in \dom$ induces a deterministic opponent semimeasure kernel
+\[
+  \nu_p(b \mid h) := \Ind[\eval(p, h) = b],
+\]
+which assigns zero mass to all columns whenever $\eval(p, h)$ is undefined. Since
+$\dom \subseteq \{0,1\}^*$ is prefix-free, Kraft's inequality~\cite{LV08} (formally proved
+in our Lean development as a proposition certifying $\sum_{p \in \dom} 2^{-|p|} \le 1$, so
+by proof irrelevance the resulting prior is uniquely determined by $U$ alone) guarantees
+that the weights $w_p := 2^{-|p|}$ ($p \in \dom$) sum to at most $1$. The associated
+\emph{prefix-weighted mixture} $P_U$ defines, for each game $G$ and history $h \in \Hist$,
+the \emph{evidence}
+\[
+  \Ev_G(h) := \sum_{p \in \dom} 2^{-|p|}\,\nu_{p,G}(h).
+\]
+For $\Ev_G(h) > 0$, the posterior predictive probability of column $b \in [n]$ given $h$ is
+\[
+  P_U(b \mid h) := \frac{\sum_{p \in \dom} 2^{-|p|}\,\nu_{p,G}(h)\,\nu_p(b \mid h)}{\Ev_G(h)},
+\]
+and we set $P_U(b \mid h) := 0$ when $\Ev_G(h) = 0$. Although each component $\nu_p$ is
+deterministic, the mixture $P_U$ is in general stochastic.
+
+\subsection{Discounted subjective value and the game class}
+For a discount factor $\delta \in [0,1)$ and a policy $\pi$, the $k$-step subjective
+value $V_k^\pi(h)$ at history $h$ is defined recursively by $V_0^\pi(h) := 0$ and
+\[
+  V_{k+1}^\pi(h)
+  := \sum_{a \in [m]} \pi(h)(a) \sum_{b \in [n]} P_U(b \mid h)\,
+     \Bigl[ u(a,b) + \delta V_k^\pi\bigl(h(a,(b,u(a,b)))\bigr) \Bigr].
+\]
+Since $u(a,b) \in [0,1]$ and $\sum_b P_U(b \mid h) \le 1$, the sequence
+$(V_k^\pi(h))_{k \ge 0}$ is nondecreasing and bounded above by $(1-\delta)^{-1}$. We set
+\[
+  V^\pi(h) := \sup_{k \in \N} V_k^\pi(h),
+  \qquad
+  \NV_\delta^\pi(h) := (1-\delta) V^\pi(h) \in [0,1].
+\]
+Missing predictive mass contributes zero to $V_{k+1}^\pi(h)$, implementing the
+termination-as-zero-reward convention.
+
+\begin{definition}[The game class $\GameClass$]\label{def:game}
+An element $G = (u, c, v, \gamma) \in \GameClass$ consists of a rational payoff matrix
+$u : [m] \times [n] \to [0,1] \cap \Q$, a counter-column map $c : [m] \to [n]$, and real
+numbers $v, \gamma > 0$ such that:
+\begin{enumerate}[label=\textbf{(G\arabic*)},leftmargin=*]
+\item \emph{Zero counter:} $u(a, c(a)) = 0$ for every row $a \in [m]$;
+\item \emph{Positive best response:} for every $a \in [m]$, there exists $r \in [m]$
+  with $u(r, c(a)) > 0$;
+\item \emph{Stage cap:} the row player's stage minimax value is at most $v$, i.e., for
+  every mixed row strategy $p \in \Delta([m])$, there exists $b \in [n]$ with
+  $\sum_{a \in [m]} p(a) u(a, b) \le v$;
+\item \emph{Rewardability:} for every row $a \in [m]$, there exists $b \in [n]$ with
+  $u(a, b) \ge v + \gamma$.
+\end{enumerate}
+\end{definition}
+
+Note that \textbf{(G1)} and \textbf{(G2)} force $m \ge 2$, while \textbf{(G1)} and
+\textbf{(G4)} force $n \ge 2$ (and $v + \gamma \le 1$); hence $\GameClass = \emptyset$
+unless $m, n \ge 2$. Standard zero-sum games such as matching pennies, asymmetric
+$2 \times 2$ antagonistic games with zero diagonal and strictly positive off-diagonal
+payoffs $u(0,1), u(1,0) \in (0,1] \cap \Q$ (for which the minimax value
+$v = \frac{u(0,1)u(1,0)}{u(0,1)+u(1,0)}$ is strictly smaller than $\min(u(0,1),u(1,0))$),
+and rock--paper--scissors (win $1$, tie $1/2$, loss $0$; $v = \gamma = 1/2$) belong to
+$\GameClass$. Because Theorem~\ref{thm:main} quantifies $\forall G\,\exists\varepsilon$,
+bundling the witness $(c, v, \gamma)$ into $G$ is immaterial to the existential statement
+for a given payoff matrix $u$.
+
+\section{Main Results}\label{sec:main}
+
+\begin{theorem}[Uniform impossibility]\label{thm:main}
+Let $m, n \ge 1$ and let $U$ be a prefix-compiled universal machine for $m \times n$
+games (Definition~\ref{def:utm}). For every game $G \in \GameClass$, there exists
+$\varepsilon > 0$ such that for every discount factor $\delta \in [0,1)$ and every
+computable policy $\pi : \Hist \to \Delta([m])$, there exist a history $h \in \Hist$ and
+a computable policy $\rho : \Hist \to \Delta([m])$ satisfying
+\[
+  \pi(h) > 0, \qquad \Ev_G(h) > 0, \qquad
+  \NV_\delta^\pi(h) + \varepsilon < \NV_\delta^\rho(h).
+\]
+\end{theorem}
+
+Say that $\pi$ is \emph{$\varepsilon$-Bayes-optimal} at $h$ (for $P_U$ and $\delta$) if
+$\NV_\delta^\pi(h) \ge \sup_{\rho} \NV_\delta^\rho(h) - \varepsilon$, where the supremum
+ranges over all policies $\rho : \Hist \to \Delta([m])$. Because a finite deterministic
+policy tree of depth $N$ approximates the optimal normalized discounted value at $h$ to
+within $\delta^N$, the supremum over computable policies coincides with the supremum over
+all policies. Theorem~\ref{thm:main} therefore asserts that under each fixed prior $P_U$,
+no computable policy is $\varepsilon$-Bayes-optimal across all of its own
+positive-evidence reachable histories, with a single margin $\varepsilon = \varepsilon(U,G) > 0$
+independent of $\delta$ and $\pi$. (For $m = 1$ or $n = 1$, the theorem holds vacuously
+since $\GameClass = \emptyset$.)
+
+\begin{proposition}[Non-vacuity and sharpness]\label{prop:nv}
+The hypotheses of Theorem~\ref{thm:main} are non-vacuous and the computability assumption
+on $\pi$ is sharp:
+\begin{enumerate}[label=(\alph*)]
+\item There exists a concrete prefix-compiled universal machine $U_0$ for $3 \times 3$
+  games whose domain indicator weight map $p \mapsto \Ind[p \in \dom]\,2^{-|p|}$ is
+  computable (in particular, $\dom$ is decidable) and whose evaluator is built from
+  partial-recursive codes.
+\item Rock--paper--scissors belongs to $\mathcal{G}_{3,3}$ with $v = \gamma = 1/2$.
+\item Under $P_{U_0}$ and rock--paper--scissors, there exists a nonempty history $h$,
+  reachable by the constant policy \emph{Rock} with $\Ev_G(h) > 0$, at which the constant
+  policy \emph{Paper} satisfies $\NV_0^{\mathrm{Paper}}(h) > \NV_0^{\mathrm{Rock}}(h) + 1/4$.
+\item For every $\delta \in [0,1)$, there exists an \emph{exactly Bellman-optimal} policy
+  $\pi^*$ for this concrete instance, i.e., a policy satisfying
+  $\NV_\delta^{\pi^*}(h) \ge \NV_\delta^\rho(h)$ for every history $h \in \Hist$ and
+  every (not necessarily computable) policy $\rho$. By Theorem~\ref{thm:main}, no such
+  $\pi^*$ is computable; hence computability of $\pi$ cannot be dropped.
+\end{enumerate}
+\end{proposition}
+
+\begin{remark}[Role of the zero-counter condition (G1)]\label{rem:g1}
+(\emph{Unformalized remark.}) Condition~\textbf{(G1)} is tied to the
+termination-as-zero-reward convention. In a shifted matching-pennies game with strictly
+positive payoffs, an informal construction yields a non-effective abstract universal
+machine satisfying Definition~\ref{def:utm} under which the conclusion of
+Theorem~\ref{thm:main} fails. Thus a zero-counter restriction (or an alternative
+semimeasure semantics) is required in the present axiomatic framework.
+\end{remark}
+
+\section{Proof Overview}\label{sec:proof}
+
+Theorem~\ref{thm:main} is established by the machine-checked proof
+\lean{t3_finite_proof} in \lean{Games/FiniteGames.lean} (Section~\ref{sec:lean}). This
+section outlines the proof's architecture and states its main structural ingredients; it
+is a roadmap to the formal proof rather than a self-contained paper proof.
+
+Fix $m, n \ge 2$, a machine $U$ satisfying Definition~\ref{def:utm}, and
+$G = (u, c, v, \gamma) \in \GameClass$. By~\textbf{(G2)},
+\[
+  \mu := \min_{a \in [m]} \max_{r \in [m]} u(r, c(a)) > 0.
+\]
+We first define a single computable history preprocessor $f_{\mathrm{cut}} : \Hist \to \Hist$
+that depends \emph{only} on $m, n$ (and not on $G$, $\delta$, or $\pi$): given
+$h = ((a_0,(b_0,r_0)), \dots, (a_{L-1},(b_{L-1},r_{L-1})))$, let $i < L$ be the smallest
+index such that $i$ is a perfect square ($i = j^2$ for some $j \in \N$) and the observed
+reward at round $i$ is strictly positive ($r_i > 0$); set $f_{\mathrm{cut}}(h) := h_{<i}$
+if such an index exists, and $f_{\mathrm{cut}}(h) := h$ otherwise.
+
+Because $f_{\mathrm{cut}}$ is computable and fixed prior to $G, \delta, \pi$,
+Definition~\ref{def:utm}(ii) supplies a fixed string $q \in \{0,1\}^*$ depending only on
+$U$ such that $qp \in \dom$ and $\eval(qp, h) = \eval(p, f_{\mathrm{cut}}(h))$ for all
+$p \in \dom$ and $h \in \Hist$. Set $\lambda := 2^{-|q|} > 0$, and define the
+discount- and policy-independent constants
+\begin{equation}\label{eq:constants}
+  \tau := \frac{\lambda \mu}{16}, \qquad
+  \kappa := \frac{(\mu / 8)\,\tau \gamma}{128}, \qquad
+  \varepsilon := \frac{1}{2} \min\!\left(\kappa, \frac{\tau}{2m}\right) > 0.
+\end{equation}
+(In fact $\kappa \le \tau/(2m)$ whenever $m \le 512/(\mu\gamma)$, so the first term
+controls all moderate game sizes; retaining the minimum covers arbitrary $m$ uniformly.)
+
+Given a computable policy $\pi$, the proof constructs a computable deterministic opponent
+$K_\pi$ that simulates $\pi$. By Definition~\ref{def:utm}(i), $K_\pi$ has a code
+$p_\pi \in \dom$ and receives positive prior weight $c_\pi := 2^{-|p_\pi|} > 0$ in $P_U$.
+Two obstacles must be overcome: (1)~the \emph{semimeasure defect}, where ``hell-twin''
+programs (programs agreeing with $K_\pi$ along $h$ but becoming undefined upon a
+deviation by Player~1, analogous to the ``hell'' construction of~\cite{LH15}) suppress a
+comparator's continuation value; and (2)~\emph{purification loss}, where a naive
+stagewise comparison loses its normalized margin as $\delta \to 1$ when $\pi$
+randomizes.
+
+\subsection{Step 1: Computable pure selector and certified support}
+
+\begin{proposition}[Computable selector and certified support]\label{prop:selector}
+Let $\pi : \Hist \to \Delta([m])$ be a computable policy.
+\begin{enumerate}[label=(\alph*)]
+\item There exists a computable selector $s_\pi : \Hist \to [m]$ such that
+  $\pi(h)(s_\pi(h)) \ge \frac{1}{2m}$ for all $h \in \Hist$.
+\item For every rational threshold $\eta > 0$, there exists a computable map
+  $S_\eta : \Hist \to 2^{[m]}$ such that for all $h \in \Hist$,
+  \[
+    \bigl\{a \in [m] : \pi(h)(a) \ge \eta\bigr\}
+    \;\subseteq\; S_\eta(h)
+    \;\subseteq\; \bigl\{a \in [m] : \pi(h)(a) > \eta / 2\bigr\}.
+  \]
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+For~(a), since $\sum_{a \in [m]} \pi(h)(a) = 1$, some action has probability at least
+$1/m$. Choosing $k$ with $2^{-k} \le 1/(4m)$ and evaluating the rational approximator of
+Definition~\ref{def:comp-policy} yields an action maximizing the approximate probability,
+whose true probability is at least $1/m - 2/(4m) = 1/(2m)$. For~(b), approximate each
+$\pi(h)(a)$ to error at most $\eta/4$ and include $a \in S_\eta(h)$ iff the rational
+approximation exceeds $3\eta/4$.
+\end{proof}
+
+\subsection{Step 2: Wrapped marker lower bound}
+
+Call a history $h \in \Hist$ \emph{marker-clean} if $r_i \le 0$ at every perfect-square
+round $i = j^2 < |h|$. On any marker-clean history $h$, $f_{\mathrm{cut}}(h) = h$, so
+every program $p \in \dom$ consistent with $h$ has a wrapped counterpart $qp \in \dom$
+that is also consistent with $h$ and has prior weight $\lambda\,2^{-|p|}$. If $|h| = j^2$
+is itself a marker round and Player~1 deviates to an action $r^*$ earning strictly
+positive reward $u(r^*, b) \ge \mu > 0$ against $b = c(s)$, then for every subsequent
+continuation $h'$ extending $h(r^*, (b, u(r^*,b)))$, the preprocessor
+$f_{\mathrm{cut}}(h') = h$ resets the wrapped program $qp$ back to $h$, where it repeats
+column $b$ forever. Because $p \mapsto qp$ is injective on $\dom$, this transfers a
+$\lambda$-fraction of the mass of programs consistent with $h(s,(b,0))$ into programs
+sustaining payoff at least $\mu$ in every future round.
+
+\begin{proposition}[Wrapped marker lower bound]\label{prop:wrapper}
+Let $h \in \Hist$ be marker-clean with $|h| = j^2$ for some $j \in \N$ and $\Ev_G(h) > 0$.
+Let $s, r^* \in [m]$ and $b = c(s)$ satisfy $u(r^*, b) \ge \mu > 0$. Then for every
+$\delta \in [0,1)$, the constant policy $\rho \equiv r^*$ satisfies
+\begin{equation}\label{eq:wrapper}
+  \lambda \mu \,\frac{\Ev_G\bigl(h(s,(b,0))\bigr)}{\Ev_G(h)}
+  \;\le\; \NV_\delta^{\rho}(h).
+\end{equation}
+\end{proposition}
+
+Crucially, the factor $\lambda = 2^{-|q|}$ in~\eqref{eq:wrapper} is independent of both
+$\delta$ and the description length $|p_\pi|$ of $K_\pi$.
+
+\subsection{Step 3: Small-discount regime ($\delta \le \mu / 8$)}
+
+When $0 \le \delta \le \mu / 8$, the immediate stage reward dominates the discounted
+tail. Along the play induced by the computable selector $s_\pi$ against an opponent
+playing $c(s_\pi(h))$ at marker rounds, every round before the next positive reward is
+marker-clean. Choosing a marker round $h$ at which the evidence ratio
+$\Ev_G(h(s_\pi(h),(c(s_\pi(h)),0)))/\Ev_G(h)$ is close to $1$ (by monotone convergence of
+evidence bounded below by $c_\pi > 0$), Proposition~\ref{prop:wrapper} gives a constant
+deviation value bounded below in terms of $\lambda\mu$, whereas $\pi$ places probability
+at least $1/(2m)$ on $s_\pi(h)$ (earning $0$ against $c(s_\pi(h))$) and incurs a
+one-step loss exceeding $\varepsilon$.
+
+\subsection{Step 4: Square-marker block replay and evidence stabilization ($\delta > \mu / 8$)}
+
+For $\mu/8 < \delta < 1$, time is partitioned into \emph{square-marker blocks} starting
+at rounds $j^2$ ($j \ge 1$). Within block $j$, the computable opponent $K_\pi$ plays a
+base column achieving the stage cap $v$ (via~\textbf{(G3)}) while testing at offsets
+$1, \dots, j$ whether $\pi$ exhibits computably certified mixing (specifically, whether
+every row has probability at most $1 - \frac{3}{4}\tau$). Along the replay tree of
+histories generated by $K_\pi$, the evidence $\Ev_G(w)$ is nonincreasing and bounded below
+by $c_\pi = 2^{-|p_\pi|} > 0$. Consequently, there exists a block index $j$ large enough
+that $\delta^j < \kappa$ and, at the marker root $h$ of length $j^2$,
+\begin{equation}\label{eq:ev-stab}
+  \frac{c_\pi}{\Ev_G(h)} \;>\; 1 - \kappa.
+\end{equation}
+Inequality~\eqref{eq:ev-stab} implies that throughout block $j$, posterior predictions
+$P_U(\cdot \mid w)$ match $K_\pi$'s deterministic play with total mass exceeding
+$1 - \kappa$, \emph{independently of how small $c_\pi = 2^{-|p_\pi|}$ is}. A dichotomy
+then yields a computable comparator $\rho$ beating $\pi$ by more than $\varepsilon$:
+\begin{enumerate}[label=(\roman*)]
+\item \emph{Mixing detected within block $j$.} At the earliest offset where mixing is
+  detected, $K_\pi$ computes a certified support $S \subseteq [m]$ via
+  Proposition~\ref{prop:selector}(b) (missing at most $4\kappa$ probability mass of $\pi$),
+  selects a payoff-maximizing pair $(a^*, b^*) \in \arg\max_{S \times [n]} u(a, b)$
+  (earning at least $v + \gamma$ by~\textbf{(G4)}), rewards $a^*$ along the block, and
+  punishes every row other than $a^*$ for the remainder of the block. Because $\pi$
+  places at least $\frac{3}{4}\tau$ probability outside $a^*$, an inductive inequality
+  over aligned nodes shows that the computable policy playing $a^*$ beats $\pi$ by more
+  than $\kappa \ge 2\varepsilon$.
+\item \emph{No mixing detected within block $j$.} Then $\pi$ stays concentrated on a
+  single action at every offset of block $j$, so its safe continuation value under $K_\pi$
+  is bounded strictly below the wrapped marker deviation value from
+  Proposition~\ref{prop:wrapper}, again yielding a computable comparator $\rho$ beating
+  $\pi$ by more than $\varepsilon$.
+\end{enumerate}
+
+\section{Formalization in Lean~4}\label{sec:lean}
+
+The formal development is implemented in Lean~4 (v4.36.0)~\cite{Lean4} with
+Mathlib (v4.36.0)~\cite{Mathlib} and is publicly available at
+\begin{center}
+\url{https://github.com/jackylee0503/computable-grain-of-truth}
+\end{center}
+at commit \lean{f9723ba}. Running \lean{lake env lean Verify.lean} checks every headline
+theorem and prints the axiom dependency list
+\begin{center}
+\lean{[propext, Classical.choice, Quot.sound]}.
+\end{center}
+No \lean{sorry} or non-standard axioms appear anywhere in the development. Independent
+kernel replay (e.g., via \lean{lean4checker} or \lean{lake comparator}) can be used to
+audit the compiled environment directly.
+
+\begin{table}[t]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}p{0.28\linewidth}X@{}}
+\toprule
+Paper result & Lean~4 declaration (namespace \lean{GrainOfTruth.Games}) \\
+\midrule
+Definition~\ref{def:utm} & \lean{Finite.FinitePrefixFreeUTM} \\
+Definition~\ref{def:game} & \lean{Finite.RewardableZeroCounterGame} \\
+Theorem~\ref{thm:main} & \lean{Finite.t3_finite_proof : T3FiniteStatement} \\
+Proposition~\ref{prop:nv} & \lean{Finite.t3_finite_non_vacuity} \\
+Proposition~\ref{prop:wrapper} & \lean{Finite.utm_wrapped_marker_value_lower} \\
+Step~4 dichotomy & \lean{Finite.utm_finite_dichotomy} (\lean{detected_mixture_loss},
+  \lean{undetected_safe_value}) \\
+\bottomrule
+\end{tabularx}
+\caption{Correspondence between paper statements and Lean~4 declarations in
+\lean{Games/FiniteGames.lean}.}
+\label{tab:correspondence}
+\end{table}
+
+\subsection{Concrete machine and incremental ladder}
+Proposition~\ref{prop:nv} is witnessed by \lean{finiteCodeUTM}, constructed from
+Mathlib's partial-recursive code type \lean{Nat.Partrec.Code}, with fixed-prefix
+compilation witnessed by \lean{finiteCodeUTM_prefixCompile}. Theorem~\ref{thm:main} was
+developed through five progressively stronger formalized theorems (Table~\ref{tab:ladder});
+the five theorem files comprise 9,922 lines, while shared infrastructure in \lean{Core/},
+\lean{Semimeasure/}, and auxiliary \lean{Games/} modules accounts for the remaining
+roughly 8,000 lines (approximately 18,000 lines total).
+
+The library also includes three formalized side results in \lean{Semimeasure/}:
+normalized halting-type weights need not be lower semicomputable
+(\lean{LSCWeights.lean}), normalized lower-semicomputable weights are limit-computable
+(\lean{LimitComputableWeights.lean}), and computable policies cannot output exact
+Thompson-sampling probabilities (\lean{ThompsonBoundary.lean}). These are known or close
+to known (cf.~\cite{WHLT25}) and are not claimed as new.
+
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{@{}p{0.44\linewidth}Yr@{}}
+\toprule
+Lean theorem & Strengthening & Lines \\
+\midrule
+\lean{LengthPrior.t3a_proof} & Fixed code-length prior; $2\times2$, deterministic $\pi$ & 1,471 \\
+\lean{RandomizedLengthPrior.t3_two_class_proof} & Two classes of randomized $\pi$ & 1,250 \\
+\lean{FullLengthPrior.t3_full_proof} & All computable randomized $\pi$ & 1,957 \\
+\lean{UTM.t3_utm_proof} & Abstract prefix-compiled machines; computable $\rho$ (technical) & 1,792 \\
+\lean{Finite.t3_finite_proof} & Finite $m\times n$ games ($\GameClass$) & 3,452 \\
+\bottomrule
+\end{tabularx}
+\caption{Formalization ladder leading to Theorem~\ref{thm:main}.}
+\label{tab:ladder}
+\end{table}
+
+\subsection{Auditing the formal statement}
+The formal statement of Theorem~\ref{thm:main} depends only on the definitions of
+Section~\ref{sec:setting}, occupying roughly 200 lines at the top of
+\lean{Games/FiniteGames.lean}; internal proof machinery (markers, wrappers, replay trees)
+does not appear in the statement. Appendix~\ref{app:stmt} reproduces the core structures
+and theorem signature for direct inspection.
+
+\section{Related Work}\label{sec:related}
+
+\paragraph{Nachbar and Bayesian learning in repeated games.}
+Nachbar~\cite[Prop.~5]{Nac97} established a measure-theoretic obstruction to uniform
+approximate optimality for sufficiently myopic players, and in~\cite[Rem.~7]{Nac97}
+discussed patient players in nongeneric games such as matching pennies. Subsequent work
+by Nachbar~\cite{Nac05} analyzed belief-class incompatibilities for patient players under
+measure-valued beliefs, while Norman~\cite{Nor22} characterized conditions under which
+Bayesian learning in repeated games remains possible. Our result differs in both the
+belief model (a fixed prefix-weighted semimeasure mixture over deterministic programs) and
+the uniformity of the margin across all $\delta \in [0,1)$; we do not claim a general
+strengthening of~\cite{Nac97,Nac05,Nor22}.
+
+\paragraph{Leike--Hutter and AIXI computability.}
+Leike and Hutter~\cite[Thm.~23]{LH18} proved that exact AIXI optimality is incomputable
+for every universal machine (making the $\varepsilon = 0$, fixed-$\delta$ analogue of
+Proposition~\ref{prop:nv}(d) close to known), and~\cite[Thm.~25]{LH18} constructed a
+universal mixture for which $1/9$-optimal AIXI is $\Sigma^0_1$-hard. Our
+Theorem~\ref{thm:main} instead yields a discount- and policy-uniform regret margin for
+every fixed machine $U$ in Definition~\ref{def:utm} within a restricted repeated-game
+model, without establishing an arithmetical-hierarchy classification or covering general
+lower-semicomputable environments. Dogmatic priors~\cite{LH15} highlight the sensitivity
+of optimality statements to the order in which prior, policy, and tolerance are chosen.
+
+\paragraph{Possibility results and semimeasure semantics.}
+Reflective oracles~\cite{FTC15,LTF16} and limit-computable agents~\cite{WHLT25} achieve
+positive grain-of-truth results in richer computational models, while
+Noguchi~\cite{Nog15} studied smooth approximate best responses and convergence to
+$\varepsilon$-Nash equilibrium. Our proof uses computability of $\pi$ essentially so that
+$K_\pi$ can simulate $\pi$ and certify its support. Wyeth and Hutter~\cite{WH25} analyzed
+value definitions under the semimeasure defect (comparing ``death'' and ``ignorance''
+semantics); our formulation adopts the pessimistic termination-as-zero-reward convention
+throughout.
+
+\paragraph{Nature of the contribution.}
+The technical contribution of this paper is the combination of policy-independent
+fixed-prefix mass transfer, monotone evidence stabilization, and square-marker block
+replay to obtain a single positive margin uniform over all geometric discounts
+$\delta \in [0,1)$ and all computable randomized policies in $\GameClass$, together with
+its end-to-end formalization in Lean~4. Note that computability of a strictly improving
+comparator $\rho$ is not by itself a novelty: at any fixed history and discount, a finite
+deterministic policy tree approximates optimal discounted value to within $\delta^N$ in
+normalized value after $N$ steps.
+
+\section{Limitations and Open Problems}\label{sec:open}
+
+Several limitations delimit the scope of Theorem~\ref{thm:main}:
+\begin{enumerate}
+\item \textbf{Subjective value and low-probability witnesses.}
+  Regret is measured under the subjective mixture $P_U$ at a single positive-evidence
+  $\pi$-reachable history $h$, whose probability may be arbitrarily small. We do not
+  establish on-path failure against a fixed true opponent.
+\item \textbf{Machine-dependent margin.}
+  The constant $\varepsilon$ in~\eqref{eq:constants} decays exponentially in the wrapper
+  length $|q|$ and is neither a practical regret bound nor uniform across machines $U$.
+\item \textbf{Axiomatic machine interface.}
+  Definition~\ref{def:utm} does not require $\dom$ to be r.e.\ or $\eval$ to be partial
+  recursive, so $P_U$ is not identified with the general Solomonoff prior over stochastic
+  environments.
+\item \textbf{Game class.}
+  Condition~\textbf{(G1)} is non-generic. Games satisfying only a strict minimax gap
+  remain open; an informal $4 \times 2$ counterexample with a dominated row defeats the
+  present construction (unformalized).
+\item \textbf{Deterministic opponent components.}
+  The mixture $P_U$ covers computable deterministic opponents and need not assign
+  positive prior mass to general stochastic opponent kernels.
+\end{enumerate}
+
+These limitations suggest five open problems:
+\begin{enumerate}[label=(\arabic*)]
+\item Replace~\textbf{(G1)}--\textbf{(G4)} by a strict minimax-gap condition alone.
+\item Remove~\textbf{(G1)} under alternative readings of the semimeasure defect (e.g.,
+  ignorance semantics~\cite{WH25}) or for effective universal machines.
+\item Establish a measure-valued analogue with a margin $\varepsilon$ independent of
+  $\delta$ (and possibly independent of the prior).
+\item Obtain on-path failure against the true opponent or quantitative lower bounds on
+  the witness probability.
+\item Extend the impossibility theorem to universal mixtures over general
+  lower-semicom\-putable stochastic opponent kernels and determine the exact computational
+  boundary at which reflective oracles restore possibility.
+\end{enumerate}
+
+\section*{Acknowledgments and Provenance}
+
+The proof search, adversarial review, and Lean~4 formalization were conducted with the
+assistance of AI systems. Every theorem and proposition in Sections~\ref{sec:main}
+and~\ref{sec:proof} (except the informal discussion in Steps~3--4, which summarizes the
+formalized proof) is machine-checked by the Lean~4 kernel with Mathlib. The only
+unformalized mathematical claims in the paper are Remark~\ref{rem:utm-ax} (connection to
+adjunction-universal machines), Remark~\ref{rem:g1} (non-effective counterexample without
+\textbf{(G1)}), and Section~\ref{sec:open}(4) (the $4 \times 2$ game defeating the
+present construction).
+
+\appendix
+\section{Core Lean~4 Definitions and Formal Statement}\label{app:stmt}
+
+For ease of auditing, we reproduce the key structures and formal statement of
+Theorem~\ref{thm:main} from \lean{Games/FiniteGames.lean}. Note that
+\lean{PrefixFreeKraft U.dom} is a \lean{Prop} (proved from \lean{U.prefixFree} by
+\lean{prefixFree_kraft}), so by proof irrelevance the prior \lean{utmPrior U kraft} is
+uniquely determined by \lean{U} alone.
+
+\begin{footnotesize}
+\begin{verbatim}
+def PrefixFreeKraft (dom : Set (List Bool)) : Prop :=
+  ∑' p : List Bool, prefixWeight dom p ≤ 1
+
+structure RewardableZeroCounterGame (m n : ℕ) where
+  payoff : Fin m → Fin n → ℚ
+  payoff_nonneg : ∀ a b, 0 ≤ payoff a b
+  payoff_le_one : ∀ a b, payoff a b ≤ 1
+  counterMove : Fin m → Fin n
+  counter_zero : ∀ a, payoff a (counterMove a) = 0
+  counter_best_pos : ∀ a, ∃ r : Fin m, 0 < payoff r (counterMove a)
+  stageCap : ℝ
+  stageCap_bound : ∀ p : PMF (Fin m), ∃ b : Fin n,
+    (∑ a : Fin m, (p a).toReal * (payoff a b : ℝ)) ≤ stageCap
+  rewardGap : ℝ
+  rewardGap_pos : 0 < rewardGap
+  row_rewardable : ∀ a : Fin m, ∃ b : Fin n,
+    stageCap + rewardGap ≤ (payoff a b : ℝ)
+
+def T3FiniteStatement : Prop :=
+  ∀ (m n : ℕ) [NeZero m] [NeZero n] (U : FinitePrefixFreeUTM m n),
+    ∃ kraft : PrefixFreeKraft U.dom,
+      let P := utmPrior U kraft
+      ∀ G : RewardableZeroCounterGame m n,
+        ∃ ε : ℝ, 0 < ε ∧
+          ∀ δ : ℝ, 0 ≤ δ → δ < 1 →
+            ∀ π : Policy (Fin m) (Fin n), π.Computable →
+              ∃ (h : History (Fin m) (Fin n)) (ρ : Policy (Fin m) (Fin n)),
+                ρ.Computable ∧
+                0 < π.historyMass h ∧ 0 < G.evidence P h ∧
+                G.normalizedValue P π δ h + ε < G.normalizedValue P ρ δ h
+
+theorem t3_finite_proof : T3FiniteStatement
+\end{verbatim}
+\end{footnotesize}
+
+\begin{thebibliography}{99}
+\bibitem{FTC15}
+  B.~Fallenstein, J.~Taylor, and P.~F. Christiano,
+  \emph{Reflective oracles: a foundation for classical game theory},
+  arXiv:1508.04145, 2015 (short version: \emph{Reflective oracles: a foundation for game
+  theory in artificial intelligence}, in Logic, Rationality, and Interaction---LORI 2015,
+  LNCS 9394, Springer, 2015, pp.~411--415).
+
+\bibitem{FY01}
+  D.~P. Foster and H.~P. Young,
+  \emph{On the impossibility of predicting the behavior of rational agents},
+  Proc.\ Natl.\ Acad.\ Sci.\ USA \textbf{98} (2001), no.~22, 12848--12853.
+
+\bibitem{Hut05}
+  M.~Hutter,
+  \emph{Universal Artificial Intelligence},
+  Springer, Berlin, 2005.
+
+\bibitem{KL93}
+  E.~Kalai and E.~Lehrer,
+  \emph{Rational learning leads to Nash equilibrium},
+  Econometrica \textbf{61} (1993), no.~5, 1019--1045.
+
+\bibitem{Lean4}
+  L.~de Moura and S.~Ullrich,
+  \emph{The Lean~4 theorem prover and programming language},
+  in Automated Deduction---CADE 28, LNCS 12699, Springer, 2021, pp.~625--635.
+
+\bibitem{LH15}
+  J.~Leike and M.~Hutter,
+  \emph{Bad universal priors and notions of optimality},
+  in Proceedings of COLT 2015, PMLR \textbf{40} (2015), 1244--1259.
+
+\bibitem{LH18}
+  J.~Leike and M.~Hutter,
+  \emph{On the computability of Solomonoff induction and AIXI},
+  Theoret.\ Comput.\ Sci.\ \textbf{716} (2018), 28--49.
+
+\bibitem{LTF16}
+  J.~Leike, J.~Taylor, and B.~Fallenstein,
+  \emph{A formal solution to the grain of truth problem},
+  in Proceedings of the 32nd Conference on Uncertainty in Artificial Intelligence
+  (UAI 2016), arXiv:1609.05058, 2016.
+
+\bibitem{LV08}
+  M.~Li and P.~Vit\'anyi,
+  \emph{An Introduction to Kolmogorov Complexity and Its Applications}, 3rd ed.,
+  Springer, New York, 2008.
+
+\bibitem{Mathlib}
+  The mathlib Community,
+  \emph{The Lean mathematical library},
+  in Proceedings of CPP 2020, ACM, 2020, pp.~367--381.
+
+\bibitem{Nac97}
+  J.~H. Nachbar,
+  \emph{Prediction, optimization, and learning in repeated games},
+  Econometrica \textbf{65} (1997), no.~2, 275--309.
+
+\bibitem{Nac05}
+  J.~H. Nachbar,
+  \emph{Beliefs in repeated games},
+  Econometrica \textbf{73} (2005), no.~2, 459--480.
+
+\bibitem{Nog15}
+  Y.~Noguchi,
+  \emph{Bayesian learning, smooth approximate optimal behavior, and convergence to
+  $\varepsilon$-Nash equilibrium},
+  Econometrica \textbf{83} (2015), no.~1, 353--373.
+
+\bibitem{Nor22}
+  T.~W.~L. Norman,
+  \emph{The possibility of Bayesian learning in repeated games},
+  Games Econom.\ Behav.\ \textbf{136} (2022), 142--152.
+
+\bibitem{WSH13}
+  I.~Wood, P.~Sunehag, and M.~Hutter,
+  \emph{(Non-)Equivalence of universal priors},
+  in Algorithmic Probability and Friends: Bayesian Prediction and Artificial Intelligence
+  (Solomonoff 85th Memorial Conference), LNAI 7070, Springer, 2013, pp.~417--425;
+  arXiv:1111.3854.
+
+\bibitem{WH25}
+  C.~Wyeth and M.~Hutter,
+  \emph{Value under ignorance in universal artificial intelligence},
+  arXiv:2512.17086, 2025.
+
+\bibitem{WHLT25}
+  C.~Wyeth, M.~Hutter, J.~Leike, and J.~Taylor,
+  \emph{Limit-computable grains of truth for arbitrary computable extensive-form
+  (un)known games},
+  arXiv:2508.16245, 2025.
+\end{thebibliography}
+
+\end{document}

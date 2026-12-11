@@ -1,0 +1,898 @@
+% Compile with XeLaTeX or Tectonic
+\documentclass[11pt,a4paper,reqno]{amsart}
+
+\usepackage[margin=1.1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,tabularx,array,enumitem}
+\usepackage[no-math]{fontspec}
+\IfFontExistsTF{DejaVu Sans Mono}{\setmonofont[Scale=0.82]{DejaVu Sans Mono}}{%
+  \setmonofont[Scale=0.82]{Menlo}}
+\usepackage{xurl}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\setlist{topsep=4pt,itemsep=2pt,parsep=0pt}
+\urlstyle{tt}
+\setlength{\emergencystretch}{1.5em}
+
+% Standard AMS theorem environments, numbered by section
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+% Macros
+\newcommand{\lean}[1]{\nolinkurl{#1}}
+\newcommand{\Hist}{\mathcal{H}}
+\newcommand{\GameClass}{\mathcal{G}_{m,n}}
+\newcommand{\NV}{\overline{V}}
+\newcommand{\C}{\mathcal{C}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Ind}{\mathbf{1}}
+\DeclareMathOperator{\dom}{dom}
+\DeclareMathOperator{\Ev}{Ev}
+\DeclareMathOperator{\eval}{eval}
+\DeclareMathOperator{\DetEst}{DetEst}
+\DeclareMathOperator{\CoversPure}{CoversPure}
+\DeclareMathOperator{\SelfDom}{SelfDom}
+\DeclareMathOperator{\BRClosed}{BRClosed}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\title[Oracles and a Computable Grain of Truth]{%
+  Where Oracles Are Needed for a Computable Grain of Truth:\\
+  Prior Relaxations, Turing Relativization, and the\\
+  Deterministic-Estimability Boundary}
+
+\author{Junwoo Lee}
+\address{Friedrich-Alexander-Universit\"at Erlangen-N\"urnberg (FAU), Erlangen, Germany}
+\email{junwoo.lee@fau.de}
+
+\date{December 2026}
+
+\subjclass[2020]{Primary 91A20, 91A26, 03D80; Secondary 03D30, 68T05, 68V20}
+\keywords{Grain of truth, repeated games, reflective oracles, Turing relativization,
+universal semimeasure, Lean 4}
+
+\begin{document}
+
+\begin{abstract}
+In infinitely repeated games with Bayesian learners, computable agents cannot be uniformly
+$\varepsilon$-Bayes-optimal under a fixed prefix-compiled universal prior, whereas
+reflective-oracle agents achieve a formal grain of truth. We map which assumptions drive
+this impossibility by systematically relaxing the prior, opponent class, belief
+semantics, and computational power. On the prior side, fixed-prefix compilation is
+derived from universal-by-adjunction prefix machines, and uniform impossibility survives
+for a universal mixture over all conditional lower-semicomputable stochastic opponent
+semimeasures as well as for measure-kernel priors (across all games in our class under
+self-dominance, and with a margin independent of both the discount factor and the prior on
+positive-security games). On the agent side, uniform impossibility relativizes to every
+deterministic Turing oracle $X : \mathbb{N} \to \{0,1\}$. We unify the self-dominating
+results in a single abstract impossibility theorem for closed function classes
+$\mathcal{C}$ and deterministically $\mathcal{C}$-estimable policies, yielding a direct
+incompatibility with exact history-wise Bayes optimality and a formalization of
+computable sampler collapse. Every theorem, proposition, and corollary in this paper is
+formally verified in Lean~4.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+In the Kalai--Lehrer model of rational learning~\cite{KL93}, Bayesian players in an
+infinitely repeated game whose priors satisfy absolute continuity---in particular, a
+\emph{grain of truth} assigning strictly positive prior probability to the opponent's
+true strategy---converge asymptotically to $\varepsilon$-Nash play. Nachbar~\cite{Nac97,Nac05}
+established measure-theoretic obstructions showing that conventional belief-class and
+optimality requirements conflict, whereas Leike, Taylor, and Fallenstein~\cite{LTF16}
+resolved the grain of truth problem positively using reflective oracles~\cite{FTC15}, and
+Wyeth et al.~\cite{WHLT25} extended this positive framework to limit-computable
+($\Delta^0_2$) agents in extensive-form games.
+
+In a companion paper~\cite{Lee26a}, we established and formalized in Lean~4 a baseline
+oracle-free impossibility theorem: for every fixed prefix-compiled universal machine $U$
+and every finite stage game $G$ in a class $\GameClass$ containing matching pennies and
+rock--paper--scissors, there exists $\varepsilon > 0$ such that no computable (possibly
+randomized) policy $\pi$ is $\varepsilon$-Bayes-optimal across all of its own
+positive-evidence reachable histories, uniformly over all discount factors
+$\delta \in [0,1)$. That baseline theorem leaves open which of its hypotheses drive the
+impossibility:
+\begin{enumerate}[label=(\textbf{H\arabic*})]
+\item \emph{Fixed-prefix compilation} of a specific universal machine $U$;
+\item \emph{Deterministic opponent programs} (excluding stochastic opponent kernels);
+\item \emph{Zero-counter game structure} combined with termination-as-zero-reward;
+\item \emph{Semimeasure beliefs} (allowing missing mass / termination ``hell'');
+\item \emph{Deterministic estimability of action probabilities} ($\DetEst_\C$, which
+  implies a $\C$-computable pure selector, closely related to Purity~\cite[Sec.~8]{WHLT25});
+\item \emph{Uniform history-wise optimality} across all reachable histories (as opposed to
+  ex-ante or hypothesis-testing notions).
+\end{enumerate}
+It also leaves open whether equipping the learner with an arbitrary deterministic Turing
+oracle $X : \N \to \{0,1\}$ overcomes the obstruction.
+
+\begin{table}[t]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}p{0.15\linewidth}p{0.26\linewidth}Xp{0.16\linewidth}@{}}
+\toprule
+Assumption & Content & Outcome & Verification \\
+\midrule
+\textbf{H1} & Fixed-prefix compilation & Derived from adjunction-universal prefix
+  machines (Prop.~\ref{prop:adj}); universal machines removed via $\SelfDom$
+  (Thm.~\ref{thm:lsc}). & Lean~4 \\
+\textbf{H2} & Deterministic opponents & \textbf{Unnecessary.} Impossibility survives
+  for universal mixture $\xi_{\mathrm{lsc}}$ over all conditional l.s.c.\ stochastic
+  opponents (Thm.~\ref{thm:lsc}). & Lean~4 \\
+\textbf{H4} & Semimeasure beliefs & \textbf{Unnecessary} under $\SelfDom$ (Thm.~\ref{thm:h4a})
+  or positive security (Thm.~\ref{thm:t2plus}, $(\delta,P)$-independent $\varepsilon$).
+  Thin measure priors on $0$-security games remain open. & Lean~4 \\
+Oracle $X$ & Deterministic Turing oracle $X$ & \textbf{Insufficient.} Impossibility
+  relativizes to every $X : \N \to \{0,1\}$ (Thm.~\ref{thm:oracleX}). & Lean~4 \\
+\textbf{H5} & Deterministic estimability ($\DetEst_\C$) & Common sufficient mechanism
+  under $\SelfDom$ (Thm.~\ref{thm:abstract}), incompatible with $\BRClosed$
+  (Cor.~\ref{cor:b1}); computable samplers collapse to $\DetEst$ (Prop.~\ref{prop:sampler}). & Lean~4 \\
+\textbf{H3}, \textbf{H6} & Zero-counter; uniform optimality & Related models indicate
+  \textbf{H6} cannot be dropped~\cite[Thm.~5.13]{Lei16}, \cite{FY03}. \textbf{H3} open
+  for effective machines. & Literature / Open \\
+\bottomrule
+\end{tabularx}
+\caption{Assumption-decomposition map from the baseline theorem~\cite{Lee26a} toward
+reflective-oracle possibility. All results proved in this paper are formally verified in
+Lean~4.}
+\label{tab:map}
+\end{table}
+
+\subsection{Main thesis and contributions}
+Our findings are summarized in Table~\ref{tab:map}:
+\begin{quote}
+\emph{The uniform impossibility of computable Bayesian play under a fixed rich prior is
+not an artifact of universal-machine coding (\textbf{H1}), deterministic opponent
+restrictions (\textbf{H2}), semimeasure termination defects (\textbf{H4}), or
+insufficient Turing computational power (Oracle~$X$). Deterministic estimability of
+action probabilities ($\DetEst_\C$) is the common sufficient mechanism behind all of our
+self-dominating impossibility results (and also supplies the pure selector in our
+prior-independent measure-prior theorem), and breaking $\DetEst_\C$ is necessary for
+exact history-wise Bayes optimality ($\BRClosed$) under rich priors.}
+\end{quote}
+
+Concretely, we make four contributions, all machine-checked in Lean~4:
+\begin{enumerate}
+\item \textbf{Prior-side relaxations (\textbf{H1}, \textbf{H2}, \textbf{H4}; Section~\ref{sec:prior}).}
+  We prove that (a) every universal-by-adjunction prefix machine satisfies fixed-prefix
+  compilation (Proposition~\ref{prop:adj}); (b) there exists a universal mixture
+  $\xi_{\mathrm{lsc}}$ covering every conditional lower-semicomputable stochastic
+  opponent semimeasure under which uniform impossibility holds, with verified
+  non-vacuity and sharpness (Theorem~\ref{thm:lsc}); and (c) uniform impossibility holds
+  for measure-kernel priors across all $G \in \GameClass$ under self-dominance
+  (Theorem~\ref{thm:h4a}), and with a margin $\varepsilon$ independent of both $\delta$
+  and the measure prior $P$ on positive-security games (Theorem~\ref{thm:t2plus}).
+\item \textbf{Turing relativization and abstract unification (Oracle~$X$, \textbf{H5}; Section~\ref{sec:abstract}).}
+  We prove that uniform impossibility relativizes to every deterministic Turing oracle
+  $X : \N \to \{0,1\}$ (Theorem~\ref{thm:oracleX}), and unify the unrelativized and
+  relativized theorems as corollaries (Corollary~\ref{cor:unify}) of a single abstract
+  impossibility theorem over any closed function class $\C$ (Theorem~\ref{thm:abstract}).
+\item \textbf{Deterministic-estimability boundary (Section~\ref{sec:boundary}).}
+  From Theorem~\ref{thm:abstract}, we derive that $\BRClosed$ is incompatible with
+  $\DetEst_\C$ under $\CoversPure_\C \wedge \SelfDom_\C$ (Corollary~\ref{cor:b1}), and
+  formalize that almost-surely halting computable samplers collapse to computable
+  policies (Proposition~\ref{prop:sampler}).
+\item \textbf{End-to-end Lean~4 verification (Section~\ref{sec:lean}).}
+  Every theorem, proposition, and corollary in this paper is formally verified in Lean~4
+  (\lean{leanprover/lean4:v4.36.0}) with Mathlib using only the three standard axioms
+  \lean{propext}, \lean{Classical.choice}, and \lean{Quot.sound}, audited via
+  \lean{lake comparator --paranoid} and a clean-clone \lean{Verify.lean} build.
+\end{enumerate}
+
+\section{Preliminaries and Abstract Framework}\label{sec:setting}
+
+We adopt the repeated-game model of~\cite{Lee26a}. Fix $m, n \ge 1$ and write
+$[m] = \{0,\dots,m-1\}$, $[n] = \{0,\dots,n-1\}$. A stage payoff matrix
+$u : [m] \times [n] \to [0,1] \cap \Q$ determines percepts $(b, u(a,b))$. Histories
+$h \in \Hist$ are finite lists of rounds $(a_t, (b_t, r_t))$, with standard primitive
+recursive encodings into $\N$. A policy $\pi : \Hist \to \Delta([m])$ induces path action
+mass $\bar{\pi}(h) := \prod_{t < |h|} \pi(h_{<t})(a_t)$ (with empty product $1$).
+
+An \emph{opponent semimeasure kernel} $\nu$ assigns to each $h \in \Hist$ a
+sub-probability vector $\nu(\cdot \mid h) \in [0,1]^n$ with
+$\sum_{b \in [n]} \nu(b \mid h) \le 1$; it is a \emph{measure kernel}
+(\lean{IsMeasureKernel}) if $\sum_b \nu(b \mid h) = 1$ for every $h \in \Hist$. A
+\emph{mixture prior} $P = (I, (w_i)_{i \in I}, (\nu_i)_{i \in I})$ over an index type $I$
+has extended nonnegative weights $w_i \in [0, \infty]$ (\lean{ℝ≥0∞} in Lean) satisfying
+$\sum_{i \in I} w_i \le 1$ (so at most countably many $i$ have $w_i > 0$; in Lean,
+\lean{FiniteSemimeasurePrior} refers to finite action/observation spaces). We call $P$ a
+\emph{measure prior} (\lean{IsMeasurePrior}) if every $\nu_i$ is a measure kernel and
+$\sum_{i \in I} w_i = 1$. Given a game $G$ with payoff matrix $u$, the likelihood
+$\nu_{i,G}(h)$, mixture evidence $\Ev_G(P, h) := \sum_i w_i \nu_{i,G}(h)$, posterior
+prediction $P(b \mid h)$, $k$-step value $V_k^\pi(h)$, and normalized discounted value
+$\NV_\delta^\pi(P, h) := (1-\delta) \sup_k V_k^\pi(h) \in [0,1]$ under the
+termination-as-zero-reward convention are defined as in~\cite{Lee26a} (see
+Appendix~\ref{app:lean}).
+
+Recall from~\cite{Lee26a} that $G = (u, c, v, \gamma) \in \GameClass$ (in Lean,
+\lean{RewardableZeroCounterGame m n}) satisfies: \textbf{(G1)} $u(a, c(a)) = 0$ for all
+$a$; \textbf{(G2)} for each $a$ some $r$ has $u(r, c(a)) > 0$; \textbf{(G3)} every mixed
+row strategy $p \in \Delta([m])$ has a column $b$ with $\sum_a p(a) u(a,b) \le v$; and
+\textbf{(G4)} every row $a$ has a column $b$ with $u(a,b) \ge v + \gamma$ ($v, \gamma > 0$).
+Note that $\GameClass = \emptyset$ unless $m, n \ge 2$, and $\GameClass$ contains
+matching pennies and rock--paper--scissors.
+
+\subsection{Closed function classes and deterministic estimability}
+
+We isolate four closure axioms for total functions on primcodable types.\footnote{Notice
+that unbounded minimization ($\mu$-recursion) is not needed; our impossibility proofs use
+only total functions closed under primitive recursion.}
+
+\begin{definition}[Closed function class]\label{def:closed-class}
+A \emph{closed function class} $\C$ assigns to each pair of primcodable types
+$\alpha, \beta$ a family of total functions $\C(\alpha, \beta) \subseteq \beta^\alpha$
+satisfying:
+\begin{enumerate}[label=\textbf{(C\arabic*)}]
+\item $\C$ contains every computable function;
+\item $\C$ is closed under composition: $f \in \C(\beta,\gamma)$ and
+  $g \in \C(\alpha,\beta)$ imply $f \circ g \in \C(\alpha,\gamma)$;
+\item $\C$ is closed under pairing: $f \in \C(\alpha,\beta)$ and
+  $g \in \C(\alpha,\gamma)$ imply $a \mapsto (f(a), g(a)) \in \C(\alpha, \beta \times \gamma)$;
+\item $\C$ is closed under primitive recursion on $\N$:
+  $g \in \C(\alpha,\beta)$ and $s \in \C(\alpha \times \N \times \beta, \beta)$ imply
+  that $(a, k) \mapsto \mathrm{rec}(g(a), s(a, \cdot, \cdot), k)$ belongs to
+  $\C(\alpha \times \N, \beta)$.
+\end{enumerate}
+\end{definition}
+
+Canonical examples are $\C_{\mathrm{comp}}$ (all computable functions) and $\C_X$ (all
+$X$-computable functions, given by upstream Mathlib's \lean{ComputableIn (oracleSet X)}
+in \lean{Mathlib.Computability.RecursiveIn}) for any deterministic oracle
+$X : \N \to \{0,1\}$.
+
+\begin{definition}[Deterministic $\C$-estimability]\label{def:detest}
+A policy $\pi : \Hist \to \Delta([m])$ is \emph{deterministically $\C$-estimable},
+written $\DetEst_\C(\pi)$, if there exists a single total function
+$\mathrm{approx} \in \C(\Hist \times [m] \times \N, \Q)$ such that
+\[
+  \bigl|\mathrm{approx}(h, a, k) - \pi(h)(a)\bigr| \le 2^{-k}
+  \qquad \text{for all } h \in \Hist,\ a \in [m],\ k \in \N.
+\]
+\end{definition}
+
+For $\C = \C_{\mathrm{comp}}$, $\DetEst_\C(\pi)$ is \lean{Policy.Computable}; for
+$\C = \C_X$, it is $X$-computability of $\pi$. Informally, $\DetEst_\C(\pi)$ yields a
+\emph{pure-selector property} (corresponding to the Purity condition discussed in
+\cite[Sec.~8]{WHLT25}): choosing $k$ with $2^{-k} \le 1/(4m)$ and taking
+$s_\pi(h) \in \arg\max_{a \in [m]} \mathrm{approx}(h, a, k)$ (which lies in $\C$ via
+\textbf{(C1)}--\textbf{(C3)}) gives $\pi(h)(s_\pi(h)) \ge 1/(2m)$ for all $h$.
+
+\subsection{Rich priors and conditional l.s.c.\ stochastic opponents}
+
+For a history preprocessor $f : \Hist \to \Hist$ and an opponent kernel $\nu$, define the
+wrapped kernel $(f^*\nu)(b \mid h) := \nu(b \mid f(h))$.
+
+\begin{definition}[Richness conditions on a prior $P$]\label{def:rich-prior}
+Let $\C$ be a closed function class and $P = (I, (w_i), (\nu_i))$ a mixture prior for
+$m \times n$ games.
+\begin{enumerate}[label=(\roman*)]
+\item \emph{$\C$-pure coverage} ($\CoversPure_\C(P)$): for every
+  $\phi \in \C(\Hist, [n])$, there exists $i \in I$ with $w_i > 0$ and
+  $\nu_i(b \mid h) = \Ind[\phi(h) = b]$.
+\item \emph{$\C$-preprocessor self-dominance} ($\SelfDom_\C(P)$): for every
+  $f \in \C(\Hist, \Hist)$, there exist $\alpha > 0$ and an injection
+  $\mathrm{emb} : I \to I$ such that $\alpha\,w_i \le w_{\mathrm{emb}(i)}$ and
+  $\nu_{\mathrm{emb}(i)} = f^*\nu_i$ for all $i \in I$.
+\end{enumerate}
+\end{definition}
+
+\begin{definition}[Conditional $X$-l.s.c.\ opponent and exact-law coverage]\label{def:lsc}
+For $X : \N \to \{0,1\}$, an opponent semimeasure kernel $\nu$ is \emph{conditional
+$X$-lower-semicomputable} ($X$-l.s.c.) if there exists an $X$-computable map
+$(h, b, k) \mapsto \psi(h,b,k) \in \Q_{\ge 0}$ that is nondecreasing in $k$ and satisfies
+$\nu(b \mid h) = \sup_{k \in \N} \psi(h, b, k)$ for all $h \in \Hist$ and $b \in [n]$.
+When $X$ is computable, we say \emph{conditional l.s.c.} A prior $P = (I, (w_i), (\nu_i))$
+\emph{covers all conditional $X$-l.s.c.\ opponents} (with exact laws) if for every
+conditional $X$-l.s.c.\ kernel $\nu$, there exists $i \in I$ with $w_i > 0$ and
+$\nu_i = \nu$.
+\end{definition}
+
+\begin{definition}[Exact history-wise Bayes optimality]\label{def:bropt}
+A policy $\pi$ is \emph{exactly Bayes-optimal} for $(G, P, \delta)$ if for every history
+$h \in \Hist$ with $\bar{\pi}(h) > 0$ and $\Ev_G(P, h) > 0$, and every (not necessarily
+computable) policy $\rho : \Hist \to \Delta([m])$,
+\[
+  \NV_\delta^\rho(P, h) \;\le\; \NV_\delta^\pi(P, h).
+\]
+A policy class $\Pi$ is \emph{BR-closed} for $(G, P, \delta)$, written
+$\BRClosed(\Pi, G, P, \delta)$, if some $\pi^* \in \Pi$ is exactly Bayes-optimal for
+$(G, P, \delta)$.
+\end{definition}
+
+\section{Removing Prior-Side Assumptions (\textbf{H1}, \textbf{H2}, \textbf{H4})}\label{sec:prior}
+
+We first show that the prior-side restrictions of~\cite{Lee26a}---fixed-prefix
+compilation, deterministic opponent components, and semimeasure termination defects---can
+be relaxed without losing uniform impossibility.
+
+\subsection{Universal-by-adjunction prefix machines (\textbf{H1})}
+
+In~\cite{Lee26a}, a \emph{prefix-compiled universal machine} consists of a prefix-free
+domain $\dom \subseteq \{0,1\}^*$ and partial evaluator $\eval : \dom \times \Hist \rightharpoonup [n]$
+that is universal for computable deterministic opponents and satisfies fixed-prefix
+compilation: every computable $f : \Hist \to \Hist$ admits a fixed string $q$ with
+$qp \in \dom$ and $\eval(qp, h) = \eval(p, f(h))$ for all $p \in \dom$. Adapting
+universality by adjunction~\cite[Def.~2]{WSH13} to interactive game-opponent machines
+yields the following formal interface (matching \lean{IsAdjunctionPrefixMachine} in
+\lean{AdjunctionUTM.lean}).
+
+\begin{definition}[Adjunction-universal prefix machine]\label{def:adj}
+A prefix-free pair $(\dom, \eval)$ for $m \times n$ games is \emph{universal by
+adjunction} if there exist a prefix-free index code $I : \N \to \{0,1\}^*$, a family of
+domains $(D_i)_{i \in \N}$ with $D_i \subseteq \{0,1\}^*$, and partial evaluators
+$(\eval_i)_{i \in \N}$ such that:
+\begin{enumerate}[label=(\roman*)]
+\item for every $i \in \N$ and $p \in D_i$, one has $I(i)p \in \dom$ and
+  $\eval(I(i)p, h) = \eval_i(p, h)$ for all $h \in \Hist$;
+\item every computable deterministic opponent $\phi : \Hist \to [n]$ equals
+  $\eval_i(p, \cdot)$ for some $i \in \N$ and $p \in D_i$; and
+\item for every computable history preprocessor $f : \Hist \to \Hist$, there exists an
+  index $j \in \N$ such that $\dom \subseteq D_j$ and
+  $\eval_j(p, h) = \eval(p, f(h))$ for all $p \in \dom$ and $h \in \Hist$.
+\end{enumerate}
+\end{definition}
+
+\begin{proposition}[Adjunction universality implies fixed-prefix compilation]\label{prop:adj}
+Every prefix-free machine $(\dom, \eval)$ satisfying Definition~\ref{def:adj} induces a
+prefix-compiled universal machine with the same domain and evaluator. Consequently, the
+uniform impossibility theorem of~\cite{Lee26a} holds for every adjunction-universal
+prefix machine without assuming fixed-prefix compilation separately.
+\end{proposition}
+
+While Proposition~\ref{prop:adj} shows that fixed-prefix compilation follows from
+adjunction universality (note that weaker non-adjunction notions of universality
+exist~\cite{WSH13}), the next theorem dispenses with universal machines entirely by
+working directly with $\SelfDom$.
+
+\subsection{Universal conditional-l.s.c.\ stochastic mixtures (\textbf{H1} and \textbf{H2})}
+
+\begin{theorem}[Universal l.s.c.\ stochastic mixture impossibility]\label{thm:lsc}
+For every $m, n \ge 1$, there exists a countable mixture prior $\xi_{\mathrm{lsc}}$
+(indexed by $\{0,1\}^*$) that covers every conditional l.s.c.\ stochastic opponent
+semimeasure (hence every computable deterministic opponent) and satisfies
+$\SelfDom_{\C_{\mathrm{comp}}}(\xi_{\mathrm{lsc}})$, such that for every
+$G \in \GameClass$ there exists $\varepsilon > 0$ with the following property: for every
+$\delta \in [0,1)$ and every computable policy $\pi$, there exist $h \in \Hist$ and a
+computable policy $\rho$ satisfying
+\[
+  \bar{\pi}(h) > 0, \qquad \Ev_G(\xi_{\mathrm{lsc}}, h) > 0, \qquad
+  \NV_\delta^\pi(\xi_{\mathrm{lsc}}, h) + \varepsilon < \NV_\delta^\rho(\xi_{\mathrm{lsc}}, h).
+\]
+Moreover (non-vacuity and sharpness), for $3 \times 3$ rock--paper--scissors,
+$\xi_{\mathrm{lsc}}$ assigns strictly positive weight to a genuinely stochastic opponent
+(the uniform $(1/3,1/3,1/3)$ kernel, $0 < \nu(b \mid h) < 1$), while for every
+$\delta \in [0,1)$ a non-computable exact Bayes-optimal policy exists (and no computable
+one can exist).
+\end{theorem}
+
+\emph{Construction sketch.} We enumerate partial-recursive approximators $\psi_e$ via
+prefix-free binary codes, normalizing each stage output if needed to ensure
+$\sum_b \nu_e(b \mid h) \le 1$. Given any computable preprocessor $f : \Hist \to \Hist$,
+the wrapped kernel $f^*\nu_e$ has approximator $(h, b, k) \mapsto \psi_e(f(h), b, k)$,
+which is encoded by prepending a fixed code for $f$, yielding an injective embedding
+$\mathrm{emb}$ with uniform weight factor $\alpha_f > 0$.
+
+\subsection{Measure-valued beliefs (\textbf{H4})}
+
+Inspired by semimeasure ``hell'' constructions~\cite{LH15,WH25}, one might hypothesize
+that impossibility is caused by missing semimeasure mass. The next two theorems show
+that removing semimeasure defects does not eliminate uniform impossibility under
+self-dominance or on positive-security games.
+
+\begin{theorem}[Impossibility under measure-kernel beliefs]\label{thm:h4a}
+For every $m, n \ge 1$, there exists a mixture prior $P$ (indexed by $\{0,1\}^*$) whose
+every component $\nu_i$ is a proper probability measure kernel (\lean{IsMeasureKernel},
+i.e., $\sum_b \nu_i(b \mid h) = 1$ for all $i, h$), such that $P$ satisfies
+$\CoversPure_{\C_{\mathrm{comp}}}(P)$ and $\SelfDom_{\C_{\mathrm{comp}}}(P)$, contains
+a genuinely stochastic component whenever $n \ge 2$, and for every $G \in \GameClass$
+(including zero-security games) admits $\varepsilon > 0$ witnessing uniform impossibility
+across all $\delta \in [0,1)$ and all computable policies $\pi$.
+\end{theorem}
+
+\begin{remark}[Logical dependence and weight normalization; informal]\label{rem:order}
+The impossibility halves of Theorems~\ref{thm:lsc} and~\ref{thm:h4a} are instances of the
+abstract Theorem~\ref{thm:abstract} below; their principal content is the \emph{existence}
+of rich conditional-l.s.c.\ and measure-kernel priors satisfying
+$\CoversPure \wedge \SelfDom$. Moreover, in Theorem~\ref{thm:h4a} (where Lean verifies
+\lean{IsMeasureKernel} for every component), rescaling the strictly positive total weight
+$\sum_i w_i \in (0,1]$ to $1$ leaves all conditional predictions $P(b \mid h)$,
+$\CoversPure$, and $\SelfDom$ unchanged, informally upgrading $P$ to a proper measure
+prior ($\sum_i w_i = 1$). By contrast, Theorem~\ref{thm:t2plus} below does \emph{not}
+require $\SelfDom$ and is not an instance of Theorem~\ref{thm:abstract}.
+\end{remark}
+
+\begin{theorem}[Prior- and discount-independent impossibility on positive-security games]\label{thm:t2plus}
+Let $G \in \GameClass$ admit a rational mixed row strategy
+$\sigma \in \Delta([m]) \cap \Q^m$ and a real security level $g > 0$ such that
+$\sum_{a \in [m]} \sigma(a) u(a, b) \ge g$ for every column $b \in [n]$. Then there
+exists $\varepsilon = \varepsilon(G, \sigma, g) > 0$---independent of both the discount
+factor $\delta \in [0,1)$ and the prior $P$---such that for every measure prior $P$
+(\lean{IsMeasurePrior}) satisfying $\CoversPure_{\C_{\mathrm{comp}}}(P)$, every
+$\delta \in [0,1)$, and every computable policy $\pi$, there exist $h \in \Hist$ and a
+computable policy $\rho$ with $\bar{\pi}(h) > 0$, $\Ev_G(P, h) > 0$, and
+$\NV_\delta^\pi(P, h) + \varepsilon < \NV_\delta^\rho(P, h)$.
+\end{theorem}
+
+\emph{Proof sketch.} Under a measure prior, every conditional prediction $P(\cdot \mid h)$
+sums to $1$, so the constant security policy $\rho_{\mathrm{sec}} \equiv \sigma$ (which is
+computable since $\sigma \in \Q^m$) guarantees normalized value at least $g > 0$ at every
+positive-evidence history. In the square-marker block replay dichotomy of~\cite{Lee26a},
+this prior-independent bound $g$ replaces the wrapped-marker branch in the undetected
+regime, while the detected-mixing branch relies only on monotone evidence stabilization
+along the computable counter-opponent $K_\pi$ (which uses $\DetEst$ for its pure
+selector). Hence no $\SelfDom$ assumption is required and $\varepsilon$ depends only on
+$(G, \sigma, g)$.
+
+\section{Turing Relativization and the Abstract Theorem}\label{sec:abstract}
+
+We next investigate whether raising the agent's computational power overcomes the
+obstruction.
+
+\begin{theorem}[Relativized impossibility for every deterministic Turing oracle]\label{thm:oracleX}
+For every deterministic oracle $X : \N \to \{0,1\}$ (computable or not) and every
+$m, n \ge 1$, there exists a countable mixture prior $\xi^X_{\mathrm{lsc}}$ covering
+every conditional $X$-l.s.c.\ stochastic opponent semimeasure and every $X$-computable
+pure opponent, and satisfying $\SelfDom_{\C_X}(\xi^X_{\mathrm{lsc}})$, such that for
+every $G \in \GameClass$ there exists $\varepsilon > 0$ with the following property: for
+every $\delta \in [0,1)$ and every $X$-computable policy $\pi$, there exist $h \in \Hist$
+and an $X$-computable policy $\rho$ satisfying
+\[
+  \bar{\pi}(h) > 0, \qquad \Ev_G(\xi^X_{\mathrm{lsc}}, h) > 0, \qquad
+  \NV_\delta^\pi(\xi^X_{\mathrm{lsc}}, h) + \varepsilon < \NV_\delta^\rho(\xi^X_{\mathrm{lsc}}, h).
+\]
+Moreover (non-vacuity and sharpness), for every $X$: (i) $\xi^X_{\mathrm{lsc}}$ on
+$3 \times 3$ assigns positive weight to the uniform $(1/3,1/3,1/3)$ kernel; (ii)
+$X$-computable policies exist; (iii) if $X$ is non-computable and $n \ge 2$, then some
+$X$-computable pure opponent is not computable; and (iv) dropping $X$-computability of
+$\pi$ restores an exact Bayes-optimal policy on rock--paper--scissors for every
+$\delta \in [0,1)$.
+\end{theorem}
+
+Theorem~\ref{thm:oracleX} shows that no deterministic Turing oracle---whether the halting
+problem $\emptyset'$, any arithmetical jump $\emptyset^{(k)}$, or an arbitrary
+non-computable $X$---restores uniform optimality. Constructing $\xi_{\mathrm{lsc}}^X$
+relativizes the code enumeration of Theorem~\ref{thm:lsc} to $X$-computable
+approximators; given the prior, the impossibility proof uses computability exclusively
+through the four closure axioms of Definition~\ref{def:closed-class} and $\DetEst_\C$.
+
+\begin{theorem}[Abstract impossibility over any closed class $\C$]\label{thm:abstract}
+Let $\C$ be any closed function class (Definition~\ref{def:closed-class}), let
+$m, n \ge 1$, and let $P$ be a mixture prior satisfying $\CoversPure_\C(P)$ and
+$\SelfDom_\C(P)$. Then for every $G \in \GameClass$, there exists $\varepsilon > 0$ such
+that for every $\delta \in [0,1)$ and every policy $\pi$ with $\DetEst_\C(\pi)$, there
+exist $h \in \Hist$ and a policy $\rho$ with $\DetEst_\C(\rho)$ satisfying
+\[
+  \bar{\pi}(h) > 0, \qquad \Ev_G(P, h) > 0, \qquad
+  \NV_\delta^\pi(P, h) + \varepsilon < \NV_\delta^\rho(P, h).
+\]
+\end{theorem}
+
+\begin{remark}[Countability of $\C$; informal]\label{rem:countable-C}
+Because $\CoversPure_\C(P)$ assigns strictly positive $\mathrm{ENNReal}$ weight to every
+$\phi \in \C(\Hist, [n])$ inside a prior with $\sum_i w_i \le 1$, any class $\C$
+admitting a prior $P$ with $\CoversPure_\C(P)$ must have $\C(\Hist, [n])$ countable.
+Theorem~\ref{thm:abstract} is therefore vacuous for uncountable classes (such as all
+total functions) and can be non-vacuous only for countable closed classes; non-vacuity
+for $\C_{\mathrm{comp}}$ and $\C_X$ is witnessed by Theorems~\ref{thm:lsc}
+and~\ref{thm:oracleX}.
+\end{remark}
+
+\begin{corollary}[Unification]\label{cor:unify}
+Instantiating Theorem~\ref{thm:abstract} at $\C = \C_{\mathrm{comp}}$ and at
+$\C = \C_X$ directly re-derives the prior-given impossibility statements of
+Theorem~\ref{thm:lsc} and Theorem~\ref{thm:oracleX}, respectively, without invoking
+their separate proofs.
+\end{corollary}
+
+\subsection{Proof overview of Theorem~\ref{thm:abstract} (informal)}\label{sec:abstract-overview}
+Theorem~\ref{thm:abstract} is formally verified in Lean~4 by assembling two regimes with
+$\varepsilon := \min(\varepsilon_1, \varepsilon_0)$ (choosing $\delta_1 < 1$ and
+$\varepsilon_1 > 0$ in the near-one regime first, then $\varepsilon_0 > 0$ for
+$\delta < \delta_1$):
+\begin{enumerate}[label=(\arabic*)]
+\item \emph{Near-one regime ($\delta \in [\delta_1, 1)$).} Using $\C$-closure
+  (\textbf{C1})--(\textbf{C4}) and $\SelfDom_\C(P)$, the proof transfers the
+  square-marker block replay (partitioning time into blocks starting at square rounds
+  $j^2$ so block lengths grow with $(1-\delta)^{-1}$; see~\cite[Sec.~4]{Lee26a}) and
+  wrapper dichotomy (using $\SelfDom_\C$ to transfer consistent mass past non-halting
+  ``hell twins'' when mixing is undetected) uniformly to all $\DetEst_\C(\pi)$ policies.
+  Deterministic and mixed policies are handled together by discretizing $\pi$'s action
+  probabilities into finitely many rational buckets ($\C$-bucket approximation), yielding
+  $\delta_1 < 1$ and $\varepsilon_1 > 0$.
+\item \emph{Bounded-discount regime ($\delta \in [0, \delta_1)$).} Let
+  $\alpha := 1 - \delta_1 \le 1 - \delta$ and $\mu := \min_a \max_r u(r, c(a)) > 0$.
+  $\DetEst_\C(\pi)$ gives a $\C$-selector $a_t$ with $\pi(h_t)(a_t) \ge 1/(2m)$, and a
+  $\C$-opponent plays $b_t = c(a_t)$ (paying $0$ against $a_t$). By evidence
+  stabilization along the induced path, for large $T$ the posterior predicts $b_t$ with
+  probability $> 1 - \eta$ for all $t \ge T$. Assuming toward a contradiction that no
+  one-step forced deviation beats $\pi$ by $\varepsilon_0$, forcing a best response at
+  $T$ gives the lower bound $V_T \ge \alpha\mu - \eta - \varepsilon_0$, while the
+  first-action averaging identity (accounting for the $\le \eta$ off-predicted opponent
+  mass) yields $V_t \le \delta V_{t+1} + \eta + 2m\varepsilon_0$ for all $t \ge T$. For
+  the tail supremum $S := \sup_{t \ge T} V_t$, this yields
+  \[
+    \alpha(\alpha\mu - \eta - \varepsilon_0)
+    \;\le\; \alpha V_T
+    \;\le\; \alpha S
+    \;\le\; (1-\delta)S
+    \;\le\; \eta + 2m\varepsilon_0,
+  \]
+  which is impossible when $\eta, \varepsilon_0 = O(\alpha^2 \mu / m)$.
+\end{enumerate}
+
+\section{The Deterministic-Estimability Boundary}\label{sec:boundary}
+
+We now show that breaking $\DetEst_\C$ is necessary for exact history-wise Bayes
+optimality under rich priors, and that internal coin-flip sampling at the computable
+level cannot break $\DetEst$.
+
+\begin{corollary}[$\BRClosed$ is incompatible with $\DetEst_\C$]\label{cor:b1}
+Let $\C$ be a closed function class, $m, n \ge 1$, $P$ a mixture prior satisfying
+$\CoversPure_\C(P)$ and $\SelfDom_\C(P)$, $G \in \GameClass$, and $\delta \in [0,1)$.
+If $\pi$ is exactly Bayes-optimal for $(G, P, \delta)$, then $\neg \DetEst_\C(\pi)$. In
+particular, no policy class $\Pi$ with $\forall \pi \in \Pi,\ \DetEst_\C(\pi)$ can
+satisfy $\BRClosed(\Pi, G, P, \delta)$.
+\end{corollary}
+
+\begin{proof}
+Suppose $\pi$ is exactly Bayes-optimal and $\DetEst_\C(\pi)$ holds. By
+Theorem~\ref{thm:abstract}, there exist $\varepsilon > 0$, a history $h$ with
+$\bar{\pi}(h) > 0$ and $\Ev_G(P, h) > 0$, and a policy $\rho$ with
+$\NV_\delta^\pi(P, h) + \varepsilon < \NV_\delta^\rho(P, h)$, contradicting
+$\NV_\delta^\rho(P, h) \le \NV_\delta^\pi(P, h)$.
+\end{proof}
+
+Switching from computable action probabilities to computable randomized \emph{sampling}
+with internal coin flips does not break $\DetEst_{\C_{\mathrm{comp}}}$:
+
+\begin{proposition}[Sampler collapse]\label{prop:sampler}
+Let $A, O$ be primcodable types with $A$ finite, and let
+$S : \Hist(A, O) \times \{0,1\}^* \to \mathrm{Option}(A)$ be a computable,
+prefix-monotone sampler that halts with probability $1$ on every encoded history $h$.
+Then there exists a computable policy $\pi$ (satisfying $\DetEst_{\C_{\mathrm{comp}}}$)
+whose action distribution $\pi(h)(a)$ equals the halting probability of $S$ outputting
+$a$ on $h$.
+\end{proposition}
+
+Proposition~\ref{prop:sampler} is classical folklore (cf.~\cite{dLMSS56}: each action
+probability is lower semicomputable and their finite sum is $1$, hence each is
+computable) and is formalized for completeness: sampling with internal coins cannot break
+$\DetEst$ without an external probabilistic oracle mechanism such as a reflective oracle.
+
+\begin{remark}[Reflective oracles and open boundary questions]\label{rem:refl}
+Reflective oracles~\cite{FTC15,LTF16,WHLT25} escape Corollary~\ref{cor:b1} by
+randomizing on exact ties (violating Purity~\cite[Sec.~8]{WHLT25}). Note that
+\cite{LTF16,WHLT25} establish positive results for estimable (e.g., computable) discount
+factors and completed reflective-oracle mixtures. Determining the exact structural
+conditions under which a fixed reflective oracle $O$ achieves exact history-wise Bayes
+optimality across all real discount factors $\delta \in [0,1)$---and how off-support
+punishment, measure completion, and self-dominance interact in reflective-oracle
+priors---is a natural direction for a dedicated follow-up study (Section~\ref{sec:open}).
+\end{remark}
+
+\section{Formalization and Auditability in Lean~4}\label{sec:lean}
+
+Every theorem, proposition, and corollary in Sections~\ref{sec:prior}--\ref{sec:boundary}
+is formally verified in Lean~4 (\lean{leanprover/lean4:v4.36.0})~\cite{Lean4} with
+Mathlib (\lean{v4.36.0})~\cite{Mathlib}. The companion baseline repository is available at
+\begin{center}
+\url{https://github.com/jackylee0503/computable-grain-of-truth}
+\end{center}
+and the extension modules for this paper (commit \lean{e3769f4}, verified from a clean
+clone via \lean{lake build} and \lean{lake env lean Verify.lean}) reside under
+\lean{Library/GrainOfTruth/Games/}. Table~\ref{tab:lean-map} gives the exact
+correspondence between paper statements and formal theorem declarations.
+
+\begin{table}[t]
+\centering\footnotesize
+\begin{tabularx}{\linewidth}{@{}p{0.19\linewidth}p{0.46\linewidth}Y@{}}
+\toprule
+Paper result & Lean~4 theorem & File (\lean{Games/}) \\
+\midrule
+Prop.~\ref{prop:adj} (\textbf{H1}) & \lean{adjunction_implies_uniform_impossibility} & \lean{AdjunctionUTM.lean} \\
+Thm.~\ref{thm:lsc} (\textbf{H1}, \textbf{H2}) & \lean{universal_lsc_stochastic_impossibility}, \lean{universal_lsc_non_vacuity_and_sharpness} & \lean{UniversalLSCImpossibility.lean} \\
+Thm.~\ref{thm:h4a} (\textbf{H4}) & \lean{measure_prior_impossibility} & \lean{H4MeasureImpossibility.lean} \\
+Thm.~\ref{thm:t2plus} (\textbf{H4}) & \lean{positive_security_measure_impossibility} & \lean{PositiveSecurityMeasureImpossibility.lean} \\
+Thm.~\ref{thm:oracleX} (Oracle~$X$) & \lean{oracle_relativized_impossibility}, \lean{oracle_x_non_vacuity_and_sharpness} & \lean{OracleXImpossibility.lean} \\
+Thm.~\ref{thm:abstract} (\textbf{H5}) & \lean{abstract_impossibility} & \lean{H5AbstractImpossibility.lean} \\
+Cor.~\ref{cor:unify} & \lean{task1b2_of_abstract}, \lean{task3a_of_abstract} & \lean{H5Corollaries.lean} \\
+Cor.~\ref{cor:b1} (\textbf{H5}) & \lean{br_closed_incompatible} & \lean{H5BRClosedIncompatible.lean} \\
+Prop.~\ref{prop:sampler} (\textbf{H5}) & \lean{almost_sure_sampler_is_computable} & \lean{H5SamplerCollapse.lean} \\
+\bottomrule
+\end{tabularx}
+\caption{Paper-to-Lean correspondence across \lean{Library/GrainOfTruth/Games/}
+(namespaces match the filenames, e.g., \lean{GrainOfTruth.Games.AdjunctionUTM},
+\lean{H5Abstract}, \lean{H5Corollaries}, \lean{H5BRClosedIncompatible}). Running
+\lean{lake env lean Verify.lean} checks all 12 headline theorems and prints exclusively
+\lean{[propext, Classical.choice, Quot.sound]} for each.}
+\label{tab:lean-map}
+\end{table}
+
+\subsection{Verification guarantees and audit protocol}
+Building the library (\lean{lake build Library}) completes in 6,332 jobs with zero errors
+and zero \lean{sorry}. Rebuilding all nine headline modules from a clean git clone (with
+zero prebuilt library \lean{.olean} files, reusing only the cached Mathlib packages
+directory) completes cleanly in 6,197 jobs. Running \lean{lake env lean Verify.lean}
+checks all 12 headline theorems in Table~\ref{tab:lean-map} and prints exclusively the
+three standard axioms \lean{[propext, Classical.choice, Quot.sound]} for every theorem.
+In addition, all underlying library modules were audited on macOS with the Lean~4
+kernel-level declaration comparator (\lean{lake comparator --paranoid} invoked with
+\lean{--inadvisably-no-sandbox} under macOS), verifying that exported theorem types and
+their transitive definition closures match locked reference hashes with zero non-standard
+axioms and zero violations.
+
+\subsection{AI-assisted pipeline and human interventions}
+The proofs were discovered and formalized using an automated multi-model proof-search
+harness (pairing paper-sketching, adversarial review, and Lean~4 proof search gated by
+locked statements and non-vacuity checks), with deterministic event-log replay matching
+final states across all production runs (noting the archived-copy repair exception in
+item~2 below). Scientific trust rests solely on the Lean~4 kernel and paranoid
+comparator audits. For complete transparency, we record the two points where manual
+intervention occurred:
+\begin{enumerate}
+\item \emph{Oracle~$X$ assembly (Theorem~\ref{thm:oracleX}).}
+  \lean{Games/OracleXImpossibility.lean} composes \lean{Games/Task3AUniversalMixture.lean}
+  with \lean{Games/Task3A.lean}. The automated search proved the bounded-discount node
+  and a near-one node whose proof did not use its blueprint's $n \ge 3$ restriction.
+  Those two verified nodes were assembled manually into \lean{Games/Task3A.lean} without
+  the $n \ge 3$ hypothesis, re-locked against the exact statement of
+  Theorem~\ref{thm:oracleX}, and verified by the paranoid comparator and non-vacuity
+  checks.
+\item \emph{Measure-prior repair (Theorem~\ref{thm:h4a}).}
+  \lean{Games/H4MeasureImpossibility.lean} composes \lean{Games/H4MeasurePrior.lean} with
+  \lean{Games/Task1b2.lean}. A parallel-run rollback race corrupted the archived copy of
+  an already gate-verified proof of \lean{Games/H4MeasurePrior.lean}. Two proof lines in
+  the internal witness construction \lean{eval_measure} were repaired manually; the
+  locked statement \lean{MeasurePriorExistsStatement} and all definitions in its closure
+  remained byte-identical to the original specification, as verified by the paranoid
+  comparator and non-vacuity checks. The race condition was subsequently fixed in the
+  harness.
+\end{enumerate}
+
+\section{Related Work}\label{sec:related}
+
+\paragraph{Nachbar, Norman, and measure-valued beliefs.}
+Nachbar~\cite[Prop.~5]{Nac97} established a uniform approximate-optimality obstruction
+for myopic players under measure-valued beliefs and noted in~\cite[Rem.~7]{Nac97} that
+extending to patient randomized players in nongeneric games such as matching pennies was
+open. Subsequent work by Nachbar~\cite{Nac05} studied belief-class incompatibilities for
+patient players, while Norman~\cite{Nor22} established possibility conditions delineating
+when Bayesian learning in repeated games can succeed. Theorem~\ref{thm:t2plus} proves a
+$(\delta, P)$-uniform margin for all positive-security games in $\GameClass$, while
+Theorem~\ref{thm:h4a} shows that under self-dominance, measure-kernel priors remain
+impossible even for zero-security games.
+
+\paragraph{Leike--Hutter and semimeasure semantics.}
+Leike and Hutter~\cite{LH15} demonstrated how dogmatic priors and semimeasure ``hell''
+obstruct exploration, and Wyeth and Hutter~\cite{WH25} compared death and ignorance
+semantics for semimeasures. Theorem~\ref{thm:h4a} shows that in our repeated-game
+setting, eliminating missing semimeasure mass does not restore a computable grain of
+truth. Leike and Hutter~\cite{LH18} analyzed the arithmetical-hierarchy hardness of
+AIXI; Theorem~\ref{thm:oracleX} complements this by showing that uniform local
+impossibility in repeated games persists relative to \emph{every} deterministic Turing
+oracle $X$.
+
+\paragraph{Reflective oracles and Purity.}
+Leike, Taylor, and Fallenstein~\cite{LTF16} and Wyeth et al.~\cite{WHLT25} constructed
+positive grain-of-truth solutions using reflective oracles~\cite{FTC15}. Wyeth et
+al.~\cite[Sec.~8]{WHLT25} already observed informally that reflective-oracle classes
+escape Nachbar's impossibility by violating Purity; accordingly, we do not claim
+Corollary~\ref{cor:b1} or Proposition~\ref{prop:sampler} as novel discoveries, but as
+formalizations within our uniform-$\varepsilon$, self-dominating framework.
+
+\section{Open Problems}\label{sec:open}
+
+Several questions remain open for future work:
+\begin{enumerate}[label=(\arabic*)]
+\item \textbf{Thin measure priors on zero-security games.} Does Theorem~\ref{thm:t2plus}
+  (pure coverage without self-dominance) extend to zero-security games in $\GameClass$,
+  where a zero-column opponent can mimic semimeasure termination?
+\item \textbf{General strict minimax-gap games.} Can~\textbf{(G1)}--\textbf{(G4)} be
+  weakened to a strict minimax-gap condition alone?
+\item \textbf{Effective machines without (G1) (\textbf{H3}).} Does uniform impossibility
+  survive for all-positive payoff games under effective universal machines (where
+  $(p, h) \mapsto \eval(p, h)$ is jointly partial recursive)?
+\item \textbf{Intermediate optimality ladder (\textbf{H6}).} Between ex-ante optimality
+  (possible~\cite[Thm.~5.13]{Lei16}) and uniform history-wise optimality (impossible),
+  where does the boundary lie for intermediate notions such as $\pi$-almost-every-history
+  optimality?
+\item \textbf{Non-self-dominating priors and joint l.s.c.\ mixtures.} Does impossibility
+  hold for arbitrary positive computable weights over deterministic programs (without
+  self-dominance), and for \emph{joint} (rather than conditional) l.s.c.\ stochastic
+  mixtures?
+\item \textbf{Reflective-oracle discount uniformity and uncompleted semimeasures.}
+  For a fixed reflective oracle $O$, under what prior conditions (measure completion,
+  off-support control, or two-action games) does exact history-wise Bayes optimality hold
+  on at most countably many $\delta \in [0,1)$ versus uncountable intervals, and does
+  impossibility persist for reflective-oracle agents over uncompleted semimeasure priors?
+\end{enumerate}
+
+\appendix
+\section{Core Lean~4 Definitions and Statements}\label{app:lean}
+
+We reproduce the primary formal definitions and statements from
+\lean{Library/GrainOfTruth/Games/} for direct auditability.
+
+\begin{footnotesize}
+\begin{verbatim}
+-- FiniteGames.lean (prior & value interface)
+structure FiniteSemimeasurePrior (m n : ℕ) (Index : Type*) where
+  kernel : Index → FiniteOpponentSemimeasure m n
+  weight : Index → ℝ≥0∞
+  total_le_one : (∑' i, weight i) ≤ 1
+
+-- PositiveSecurityMeasureImpossibility.lean (Theorem 3.4)
+def IsMeasurePrior {m n : ℕ} {Index : Type}
+    (P : FiniteSemimeasurePrior m n Index) : Prop :=
+  (∀ i h, (∑ b : Fin n, (P.kernel i).moveMass h b) = 1) ∧ (∑' i, P.weight i) = 1
+
+def T2PlusStatement : Prop :=
+  ∀ (m n : ℕ) [NeZero m] [NeZero n] (G : RewardableZeroCounterGame m n)
+    (q : Fin m → ℚ), (∀ a, 0 ≤ q a) → (∑ a : Fin m, q a) = 1 →
+    ∀ g : ℝ, 0 < g →
+      (∀ b : Fin n, g ≤ ∑ a : Fin m, (q a : ℝ) * (G.payoff a b : ℝ)) →
+      ∃ ε : ℝ, 0 < ε ∧
+        ∀ (Index : Type) (P : FiniteSemimeasurePrior m n Index),
+          IsMeasurePrior P → CoversComputablePureOpponents P →
+          ∀ δ : ℝ, 0 ≤ δ → δ < 1 →
+            ∀ π : Policy (Fin m) (Fin n), π.Computable →
+              ∃ (h : History (Fin m) (Fin n)) (ρ : Policy (Fin m) (Fin n)),
+                ρ.Computable ∧ 0 < π.historyMass h ∧ 0 < G.evidence P h ∧
+                G.normalizedValue P π δ h + ε < G.normalizedValue P ρ δ h
+
+-- H5AbstractImpossibility.lean (Theorem 4.2)
+def DetEst (C : ClosedClass) {Action Observation : Type}
+    [Primcodable Action] [Primcodable Observation]
+    (policy : Policy Action Observation) : Prop :=
+  ∃ approx : EncodedHistory Action Observation × Action × ℕ → RationalCode,
+    C.mem approx ∧ ∀ history action k,
+      |((approx (History.encode history, action, k)).value : ℝ) -
+        (policy history action).toReal| ≤ (1 : ℝ) / 2 ^ k
+
+def CoversPureIn (C : ClosedClass) {m n : ℕ} {Index : Type}
+    (P : FiniteSemimeasurePrior m n Index) : Prop :=
+  ∀ move : EncodedHistory (Fin m) (Fin n) → Fin n, C.mem move →
+    ∃ i : Index, 0 < P.weight i ∧ P.kernel i = ofPureOpponent (fun h => move h.encode)
+
+def SelfDomIn (C : ClosedClass) {m n : ℕ} {Index : Type}
+    (P : FiniteSemimeasurePrior m n Index) : Prop :=
+  ∀ f : EncodedHistory (Fin m) (Fin n) → EncodedHistory (Fin m) (Fin n), C.mem f →
+    ∃ (c : ℝ) (emb : Index → Index), 0 < c ∧ Function.Injective emb ∧
+      ∀ i : Index, ENNReal.ofReal c * P.weight i ≤ P.weight (emb i) ∧
+        P.kernel (emb i) = wrapKernel f (P.kernel i)
+
+theorem abstract_impossibility :
+  ∀ (C : ClosedClass) (m n : ℕ) [NeZero m] [NeZero n]
+    (Index : Type) (P : FiniteSemimeasurePrior m n Index),
+    CoversPureIn C P → SelfDomIn C P →
+    ∀ G : RewardableZeroCounterGame m n,
+      ∃ ε : ℝ, 0 < ε ∧
+        ∀ δ : ℝ, 0 ≤ δ → δ < 1 →
+          ∀ π : Policy (Fin m) (Fin n), DetEst C π →
+            ∃ (h : History (Fin m) (Fin n)) (ρ : Policy (Fin m) (Fin n)),
+              DetEst C ρ ∧ 0 < π.historyMass h ∧ 0 < G.evidence P h ∧
+              G.normalizedValue P π δ h + ε < G.normalizedValue P ρ δ h
+
+-- H5BRClosedIncompatible.lean (Corollary 5.1)
+def ExactlyOptimal {m n : ℕ} {Index : Type} (G : RewardableZeroCounterGame m n)
+    (P : FiniteSemimeasurePrior m n Index) (δ : ℝ) (π : Policy (Fin m) (Fin n)) : Prop :=
+  ∀ (h : History (Fin m) (Fin n)) (ρ : Policy (Fin m) (Fin n)),
+    0 < π.historyMass h → 0 < G.evidence P h →
+      G.normalizedValue P ρ δ h ≤ G.normalizedValue P π δ h
+
+theorem br_closed_incompatible :
+  ∀ (C : H5Abstract.ClosedClass) (m n : ℕ) [NeZero m] [NeZero n]
+    (Index : Type) (P : FiniteSemimeasurePrior m n Index),
+    H5Abstract.CoversPureIn C P → H5Abstract.SelfDomIn C P →
+    ∀ (G : RewardableZeroCounterGame m n) (δ : ℝ), 0 ≤ δ → δ < 1 →
+      ∀ π : Policy (Fin m) (Fin n), ExactlyOptimal G P δ π → ¬ H5Abstract.DetEst C π
+\end{verbatim}
+\end{footnotesize}
+
+\begin{thebibliography}{99}
+\bibitem{dLMSS56}
+  K.~de Leeuw, E.~F. Moore, C.~E. Shannon, and N.~Shapiro,
+  \emph{Computability by probabilistic machines},
+  in Automata Studies, Ann.\ of Math.\ Stud.\ \textbf{34}, Princeton University Press,
+  1956, pp.~183--212.
+
+\bibitem{FTC15}
+  B.~Fallenstein, J.~Taylor, and P.~F. Christiano,
+  \emph{Reflective oracles: a foundation for classical game theory},
+  arXiv:1508.04145, 2015 (short version: \emph{Reflective oracles: a foundation for game
+  theory in artificial intelligence}, in Logic, Rationality, and Interaction---LORI 2015,
+  LNCS 9394, Springer, 2015, pp.~411--415).
+
+\bibitem{FY03}
+  D.~P. Foster and H.~P. Young,
+  \emph{Learning, hypothesis testing, and Nash equilibrium},
+  Games Econom.\ Behav.\ \textbf{45} (2003), no.~1, 73--96.
+
+\bibitem{KL93}
+  E.~Kalai and E.~Lehrer,
+  \emph{Rational learning leads to Nash equilibrium},
+  Econometrica \textbf{61} (1993), no.~5, 1019--1045.
+
+\bibitem{Lean4}
+  L.~de Moura and S.~Ullrich,
+  \emph{The Lean~4 theorem prover and programming language},
+  in Automated Deduction---CADE 28, LNCS 12699, Springer, 2021, pp.~625--635.
+
+\bibitem{Lee26a}
+  J.~Lee,
+  \emph{A uniform impossibility theorem for computable Bayesian play under a fixed
+  prefix-compiled universal prior},
+  companion preprint, December 2026 (Lean~4 repository:
+  \url{https://github.com/jackylee0503/computable-grain-of-truth}, commit \lean{f9723ba}).
+
+\bibitem{Lei16}
+  J.~Leike,
+  \emph{Nonparametric General Reinforcement Learning},
+  Ph.D.\ thesis, Australian National University, 2016; arXiv:1611.08944.
+
+\bibitem{LH15}
+  J.~Leike and M.~Hutter,
+  \emph{Bad universal priors and notions of optimality},
+  in Proceedings of COLT 2015, PMLR \textbf{40} (2015), 1244--1259.
+
+\bibitem{LH18}
+  J.~Leike and M.~Hutter,
+  \emph{On the computability of Solomonoff induction and AIXI},
+  Theoret.\ Comput.\ Sci.\ \textbf{716} (2018), 28--49.
+
+\bibitem{LTF16}
+  J.~Leike, J.~Taylor, and B.~Fallenstein,
+  \emph{A formal solution to the grain of truth problem},
+  in Proceedings of the 32nd Conference on Uncertainty in Artificial Intelligence
+  (UAI 2016), arXiv:1609.05058, 2016.
+
+\bibitem{Mathlib}
+  The mathlib Community,
+  \emph{The Lean mathematical library},
+  in Proceedings of CPP 2020, ACM, 2020, pp.~367--381.
+
+\bibitem{Nac97}
+  J.~H. Nachbar,
+  \emph{Prediction, optimization, and learning in repeated games},
+  Econometrica \textbf{65} (1997), no.~2, 275--309.
+
+\bibitem{Nac05}
+  J.~H. Nachbar,
+  \emph{Beliefs in repeated games},
+  Econometrica \textbf{73} (2005), no.~2, 459--480.
+
+\bibitem{Nor22}
+  T.~W.~L. Norman,
+  \emph{The possibility of Bayesian learning in repeated games},
+  Games Econom.\ Behav.\ \textbf{136} (2022), 142--152.
+
+\bibitem{WSH13}
+  I.~Wood, P.~Sunehag, and M.~Hutter,
+  \emph{(Non-)Equivalence of universal priors},
+  in Algorithmic Probability and Friends (Solomonoff 85th Memorial Conference),
+  LNAI 7070, Springer, 2013, pp.~417--425; arXiv:1111.3854.
+
+\bibitem{WH25}
+  C.~Wyeth and M.~Hutter,
+  \emph{Value under ignorance in universal artificial intelligence},
+  arXiv:2512.17086, 2025.
+
+\bibitem{WHLT25}
+  C.~Wyeth, M.~Hutter, J.~Leike, and J.~Taylor,
+  \emph{Limit-computable grains of truth for arbitrary computable extensive-form
+  (un)known games},
+  arXiv:2508.16245, 2025.
+\end{thebibliography}
+
+\end{document}
