@@ -14,8 +14,8 @@
 | H1 | 고정 접두 컴파일 (Def 2(ii)) | 1 | **CLOSED** — 표준(adjunction) UTM 정의에서 나옴 (`got-batch1` `P2=SOLVED`) + 보편 혼합 자기지배(1b) + End-to-End `ξ_lsc` 합성 정리(`UniversalLSCImpossibility.lean`) Lean 4 완증명·공리 3개 감사·`gate lock` 완료. *(결정론 위 임의 가중치 1c는 별도 OPEN)* |
 | H2 | 상대 클래스 = 결정론 프로그램 | 2 | **CLOSED** — 조건부 l.s.c. 확률 상대 보편 혼합 `ξ_lsc`에서 불가능 유지 (`got-batch2` `P1+P2=SOLVED` + End-to-End 합성 정리 `UniversalLSCImpossibility.lean` + 비공허/날카로움 증명 완결, 공리 3개, `gate lock` 완료) *(결합 l.s.c.는 별도)* |
 | H3 | (G1) 0-반격 + 종료 = 보수 0 | 5 | 추상 기계: 빼면 FALSE (종이). 유효 기계: OPEN |
-| H4 | 믿음 = 반측도 (측도 아님) | 5 | **측도로 바꿔도 불가능 유지** (양수 보안가치 게임, **T2+ Lean 형식화 완료 `got-batch1` `P1=SOLVED`**). 0-보안·일반 MM: OPEN |
-| H5 | π의 행동 확률을 계산할 수 있음 (Def 1) | 4 | **제1 파단점.** 결정론적 근사기 → 순수 선택자 → Purity. 반사 오라클은 동률 무작위화로 이것을 깬다 (§4). **완료 기준 확정 (2026-12-10, [H5_COMPLETION_CRITERIA_DRAFT.md](H5_COMPLETION_CRITERIA_DRAFT.md)):** Purity와 BR-닫힘의 양립 불가(임의 메커니즘) + 반사 오라클 증인. **B2 종이 2라운드 (2026-12-10):** `∃O ∀δ∈[0,1)` 반박(Lemma T, 재검토 대기), 가산 `S`에 대한 `∃O ∀δ∈S` 양성형만 성립 → 최대 `PARTIAL`. Lean (A)/(B1)/(A′) 미착수. OPEN |
+| H4 | 믿음 = 반측도 (측도 아님) | 5 | **측도로 바꿔도 불가능 유지** (양수 보안가치 게임, **T2+ Lean 형식화 완료 `got-batch1` `P1=SOLVED`**). 0-보안·일반 MM: OPEN. **완료 기준 초안 (2026-12-11, [H4_COMPLETION_CRITERIA_DRAFT.md](H4_COMPLETION_CRITERIA_DRAFT.md), 확정 대기):** 측도 + `CoversPure ∧ SelfDom` 사전 존재(Lean) → Task1b2로 모든 게임에서 불가능(H4-a) + T2+(H4-b). 0-보안·얇은 사전·일반 MM은 `Open Problems` |
+| H5 | π의 행동 확률을 계산할 수 있음 (Def 1) | 4 | **제1 파단점.** 결정론적 근사기 → 순수 선택자 → Purity. 반사 오라클은 동률 무작위화로 이것을 깬다 (§4). **완료 기준 확정 (2026-12-10, [H5_COMPLETION_CRITERIA_DRAFT.md](H5_COMPLETION_CRITERIA_DRAFT.md)):** Purity와 BR-닫힘의 양립 불가(임의 메커니즘) + 반사 오라클 증인. **B2 종이 2라운드 (2026-12-10):** `∃O ∀δ∈[0,1)` 반박(Lemma T, 재검토 대기), 가산 `S`에 대한 `∃O ∀δ∈S` 양성형만 성립 → 최대 `PARTIAL`. Lemma T 재검토 PASS ([H5_LEMMA_T_REVIEW.md](H5_LEMMA_T_REVIEW.md)). Lean (A)/(B1)/(A′) 무인 실행 중 (`got-batch5`, 2026-12-11). 선행연구: [literature/17](literature/17_H4_H5_선행연구_2026-12-11.md). OPEN |
 | H6 | 균일 최적성 (도달 가능한 모든 이력) | 3 | ex ante는 가능(Leike 5.13), Foster–Young 2003 가설 검정형은 오라클 없이 가능 |
 | — | 에이전트 계산 수준 (튜링 오라클 X) | 3 | **CLOSED** — **임의의** 결정론적 오라클 `X : ℕ → Bool`에서 불가능 유지. End-to-End 합성 정리 `oracle_relativized_impossibility` + `oracle_x_non_vacuity_and_sharpness` (`OracleXImpossibility.lean`; `got-batch3` `P2=SOLVED` + 3A 전체 정리 `Task3A.lean`), 공리 3개, `lake comparator --paranoid` PASS, `gate lock` 완료 |
 
@@ -164,3 +164,4 @@
 - 2026-12-10: 3A는 종이 증명 후 잠그기로 순서 확정. 종이 증명 작성, P1 NonVacuity가 §6.1-3(가정 만족 가능성) 미달이라 재작성, informal 가이드 정정 후 `got-batch3` 재잠금.
 - 2026-12-10: H5 완료 기준 확정. Q1 = Purity를 깨는 임의 메커니즘으로 일반화(Purity ⊥ BR-닫힘 양립 불가 정식화), Q2 = 증인(반사 오라클) 부분은 종이 + 레드팀으로 닫기 허용, Q3 = 이력별 최적성 변환 실패 시 `PARTIAL`.
 - 2026-12-11: 3A(오라클 X) `CLOSED`. `got-batch3` `n11` + `n2` 수동 조립 후 End-to-End 합성 정리 Library 편입·`--paranoid`·`gate lock`. 핵심 5칸 중 `H1`·`H2`·`오라클 X` 닫힘, `H4`(0-보안·일반 MM)·`H5`(`PARTIAL` 예정) 남음.
+- 2026-12-11: 게이트가 `structure`/`inductive`/`class`를 받게 수정(harness-gate `8d9c626`), 하네스 루트 검사를 `verify-root`로 변경. `got-batch5` (H5-A·B1·A′) 잠금·무인 실행 시작. Lemma T 재검토 PASS. H4 완료 기준 초안과 H5 최종 정지조건 처리안 작성(사용자 확정 대기).
