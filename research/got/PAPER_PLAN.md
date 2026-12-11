@@ -3,7 +3,7 @@
 작성 2026-12-11. 근거: [PLAN.md](PLAN.md) §6.2 최종 정지조건. 핵심 5칸 판정이 모두 끝났다.
 - `H1`, `H2`, `H4`, `오라클 X`는 `CLOSED`.
 - `H5`는 미리 정한 반증으로 확정된 `PARTIAL`.
-- Lean `--paranoid` 전수 재검사는 진행 중이다(§1).
+- Lean `--paranoid` 전수 재검사 93/93 통과, replay 7개 런 일치.
 
 ## 0. 결정할 것 (사용자)
 
@@ -15,10 +15,7 @@
 
 ## 1. 집필 진입 전 마무리 (0단계)
 
-1. **Lean `--paranoid` 전수 재검사 완료 확인.**
-   - 로그: 스크래치 `audit_paranoid.log`.
-   - 실패가 나오면 그 칸을 다시 연다.
-   - 통과하면 결과를 `context/CURRENT_STATUS.md`에 적는다.
+1. ✅ **Lean `--paranoid` 전수 재검사 통과 (2026-12-11).** 93/93 ok, [lean/paranoid_audit_2026-12-11.json](lean/paranoid_audit_2026-12-11.json).
 2. **B1 무조건판 합성.**
    - `got-batch5` P2는 `AbstractImpossibilityStatement → BRClosedIncompatibleStatement` 꼴의 조건부 정리다.
    - 여기에 `H5Abstract.abstract_impossibility`를 넣어 `BRClosedIncompatibleStatement`를 무조건 정리로 Library에 만든다.
