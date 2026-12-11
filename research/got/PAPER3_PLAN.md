@@ -23,7 +23,7 @@
 
 | 기둥 | 타깃 | 핵심 주장 | 현재 상태 |
 |---|---|---|---|
-| **기둥 1: 오라클 불일치 ($O_1 \ne O_2$)** | `P3-1A` (정량 GoT 붕괴 $\varepsilon < 1/2$, $\delta$-무관) + `P3-1B` (매칭 페니 $\gamma < 1/2$ Nash 붕괴) + `O₁ ≠ O₂` 따름정리 | 임의의 측도 사전 $P_1$($\xi^{O_1}$)과 $\pi_1$에 대해, 단기 착취자 $\pi_2$는 $P_1$에 지배될 수 없으며(날카로운 $\varepsilon < 1/2$, 명시적 라운드 상계) Wyeth App. C로 $O_2 \ne O_1$을 구성해 GoT·Nash 동시 붕괴. | **SPEC + RED-TEAM 완료** ([PILLAR1_ORACLE_MISMATCH_SPEC.md](PILLAR1_ORACLE_MISMATCH_SPEC.md), `got-batch10` 착수 대기) |
+| **기둥 1: 오라클 불일치 ($O_1 \ne O_2$)** | `P3-1A` (정량 GoT 붕괴 $\varepsilon < 1/2$, $\delta$-무관) + `P3-1B` (매칭 페니 $\gamma < 1/2$ Nash 붕괴) + `O₁ ≠ O₂` 따름정리 | 임의의 측도 사전 $P_1$($\xi^{O_1}$)과 $\pi_1$에 대해, 단기 착취자 $\pi_2$는 $P_1$에 지배될 수 없으며(날카로운 $\varepsilon < 1/2$, 명시적 라운드 상계) Wyeth App. C로 $O_2 \ne O_1$을 구성해 GoT·Nash 동시 붕괴. | **CLOSED!** (`got-batch10` `SOLVED` 10분 원샷, `OracleMismatchImpossibility.lean`, `gate` 6/6 `--paranoid` PASS, `replay` 일치!) |
 | **기둥 2: 할인율 가산성 이분법** | `P3-2A` (일반 사전 반례) + `P3-2B` (2×2 매칭 페니 측도 사전 가산성) | **(2A)** 6×10 게임·일반 반측도 사전에서는 오프서포트 처벌로 단일 $\pi$가 비가산 구간 $[15/16, 1)$ 전체에서 정확 최적. **(2B)** 2×2 매칭 페니(오프서포트 봉쇄) + 측도 사전(`IsMeasureKernel`)에서는 단일 정책/가산 클래스가 정확 최적인 $\delta \in [0, 1)$는 **가산 개뿐**. | **CLOSED (2A + 2B 모두 완료!)** (`OffSupportDiscountCounterexample.lean` + `MatchingPenniesDiscountCountability.lean`, `gate` 6/6 `--paranoid` PASS!) |
 | **기둥 3: 측도 완성 & 근사 비견고성** | `P3-3A` (`Target 2b`: 비완성 반측도 $U^O$) + `P3-3B` ($\eta$-근사 오라클 붕괴) | **(3A)** 측도 완성 없는 일반 $O$-반측도 $U^O$에서는 반사 오라클 에이전트도 정지 가젯에 당해 균일 불가능. **(3B)** 정확한 등호 $p = q$ 대신 오차 $\eta > 0$를 갖는 근사 오라클의 취약성/붕괴. | **OPEN** |
 

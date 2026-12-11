@@ -87,9 +87,14 @@
 - **내용:** 2×2 매칭 페니 + 측도 사전(`IsMeasureKernel`) + `CoversCounterBlock` 아래에서는 `(OptimalDiscounts matchingPenniesGame P π).Countable`이며 어떤 가산 정책 클래스도 $[0, 1)$을 덮을 수 없음. `Library/GrainOfTruth/Games/MatchingPenniesDiscountCountability.lean` 승격 + `gate lock --library` 완료(`lean_proj` `785eea2`).
 - **이로써 Paper 3 기둥 2(할인율 가산성 이분법: 2A 반례 + 2B 복원) 전체 `CLOSED`!**
 
+### Batch 10 — `got-batch10` (`ORACLEMISMATCH`: 정량 오라클 불일치 $O_1 \ne O_2$, 2026-12-11) → **`SOLVED` (기둥 1 `CLOSED`!)**
+- **결과:** `ORACLEMISMATCH: SOLVED` (1사이클 원샷, 10분 9초, `gate` 6/6 `--paranoid` PASS, `harness replay` `matches_final_state: true`, 공리 3개).
+- **내용:** (1) 단기 착취자 $\pi_2$ 대비 $\gamma < 1/2$ Nash 붕괴, (2) 날카로운 $\varepsilon < 1/2$·$\delta$-무관·명시적 라운드 상계 GoT 붕괴, (3) $\pi_1$-도달 온폴리시 $\varepsilon < (1-\delta_1)/2$ GoT 붕괴, (4) 공리적 `ReflectiveOracleSystem` $O_1 \ne O_2$ 따름정리 + `NonVacuity`($\varepsilon = 1/2$ 정확 날카로움). `Library/GrainOfTruth/Games/OracleMismatchImpossibility.lean` 승격 + `gate lock --library` 완료.
+- **이로써 Paper 3 기둥 1 & 기둥 2 모두 `CLOSED`!**
+
 ### 다음 단계 (Paper 3)
-1. **기둥 1 (`got-batch10` — `ORACLEMISMATCH`):** [PILLAR1_ORACLE_MISMATCH_SPEC.md](../research/got/PILLAR1_ORACLE_MISMATCH_SPEC.md) (Opus High 레드팀 완료, 날카로운 $\varepsilon < 1/2$·$\delta$-무관·정량 라운드 상계 `Part 3*` + Wyeth App. C $O_1 \ne O_2$ 따름정리) → Lean 잠금 → 하네스 실행.
-2. **기둥 3 (`got-batch11` 후보):** 비완성 반측도 $U^O$ (`Target 2b`) & 확률적 $\eta$-근사 오라클 비견고성.
+1. **기둥 3 (`got-batch11` 후보):** 비완성 반측도 $U^O$ (`Target 2b`) & 확률적 $\eta$-근사 오라클 비견고성 종이 설계 → Opus High 레드팀 → Lean 잠금 → 하네스 실행.
+2. **최종 감사 & Paper 3 집필:** `VerifyPaper3.lean` 클린 클론 빌드(3공리 확인) + `amsart` 집필 + Opus High 레드팀.
 
 ---
 
