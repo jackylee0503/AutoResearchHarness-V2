@@ -60,10 +60,15 @@
 - **결과 파일 사고와 수리:** `got-batch5`의 롤백이 게이트 도중 Attempt를 codex의 첫 초안으로 되돌려, 게이트는 올바른 371행 증명에 PASS했지만 `ssd/results`에는 깨진 366행 초안이 저장됨(하네스 TOCTOU). 수정 내용은 로그에 없어 `eval_measure`의 두 곳(`split` 전 `change`, 재귀 호출의 타입 명시와 `decreasing_by`)을 수동 수리 → `gate verify-root` PASS(paranoid·공리·NonVacuity). 하네스는 `266cc77`에서 수정(게이트가 본 바이트를 저장, 변경 시 FAIL, `lean_proj` 런 잠금).
 - **End-to-End:** `Library/GrainOfTruth/Games/H4MeasurePrior.lean` + `H4MeasureImpossibility.lean`의 `measure_prior_impossibility`(측도 사전 + `Task1b2.target`: 0-보안 포함 모든 게임에서 균일 불가능). 빌드 에러 0, 공리 `[propext, Classical.choice, Quot.sound]`, `lake comparator --paranoid` PASS, `gate lock --library`. H4-b(T2+)는 Batch 1 완료 → **H4 `CLOSED`**.
 
+### Batch 7 — `got-batch7` (H5-A near-one, 2026-12-11) → **H5 `PARTIAL` 확정**
+- **`H5AN` (`NearOneStatement`):** near-one 절반만 분리한 문제. 안내문에 Task3A의 혼합 정책 처리 경로(확률 하한 1/(2m) 선택자 + 첫 행동 평균 항등식 + 귀류)를 종이 수준으로 명시. 1회 `SOLVED` (4 calls, 12m, 분할 없음, 1,110행). 저장본을 클론에서 다시 `gate verify-root` → PASS, 해시 일치.
+- **End-to-End:** `Library/GrainOfTruth/Games/H5AbstractImpossibility.lean`의 `H5Abstract.abstract_impossibility` (near-one + `got-batch5` `n2` 유계 할인, `ε = min`). `H5Corollaries.lean`에서 `computableClass`·`oracleClass X`로 `task1b2_of_abstract`·`task3a_of_abstract` 재유도(기존 `target` 미사용). 공리 3개, `lake comparator --paranoid` PASS, `lake build Library` 6,324 jobs 에러 0, `gate lock --library`.
+- H5 기준: (A)·(B1)·(A′) Lean 완료, (B2)는 Lemma T로 반증 → 미리 정한 `PARTIAL`.
+
 ### 다음 단계
-1. **H5-A 재시도 (Batch 7):** 증명된 6개 노드 재사용, near-one을 결정론/혼합으로 나누지 말고 `task3a_near_one_all`을 그대로 옮기도록 안내(DetEst_𝒞가 `exists_bucket_approx_in` 역할). 성공 시 Task1b2·3A 따름정리 재유도 합성 → H5 `PARTIAL` 확정.
-2. **최종 감사:** 전체 Lean 정리 paranoid 재검사 + Batch 1–7 `harness replay` 일치 확인(Batch 6 결과 파일 예외 문서화).
-3. **Batch 4 (종이 마무리):** 잔여 T2 (0-보안/일반 MM), 과제 1c, Target 2b, 과제 3C + 프리프린트 `Def 2`/`§7` 수정.
+1. **최종 감사:** `harness replay` 7개 런(batch1·2·3·3b·5·6·7) 전부 `matches_final_state: true` 확인 완료. Library 전체 paranoid 재검사 진행 중. Batch 6 결과 파일 예외는 위 Batch 6 항목에 기록.
+2. **논문 집필 진입** (감사 통과 시). 투고 전 Lemma T 사람 검토 권장.
+3. **Batch 4 (종이 마무리, Open Problems 정리):** 잔여 T2 (0-보안/일반 MM), 과제 1c, Target 2b, 과제 3C + 프리프린트 `Def 2`/`§7` 수정.
 
 ---
 
