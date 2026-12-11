@@ -78,15 +78,18 @@
 
 선행연구 검토: [research/got/literature/18_Paper3_반사오라클_선행연구_2026-12-11.md](../research/got/literature/18_Paper3_반사오라클_선행연구_2026-12-11.md).
 
-### Batch 8 — `got-batch8` (`LEMMAT`: Lemma T + Theorem R1, 2026-12-11) → **`DISPROVED` (기둥 2A 확보)**
+### Batch 8 — `got-batch8` (`LEMMAT`: Lemma T + Theorem R1, 2026-12-11) → **`DISPROVED` (기둥 2A `CLOSED`)**
 - **결과:** `LEMMAT: DISPROVED` (2사이클, 39분, `LEMMAT.neg` 원샷 `PASS`, `lake comparator --paranoid` PASS, `axioms_ok: true`, `VIOLATION=0`).
-- **내용:** 일반 반측도 사전(오프서포트 처벌 허용) + 8행 게임 + 부분 지지 정책 $\pi$에서 단일 $\pi$가 비가산 구간 $\delta \in [9/10, 1)$ 전체에서 정확 베이즈 최적임을 Lean 4로 반증. (이로 인해 Paper 2에서 구 Lemma T 종이 증명을 제거하고, Paper 3 기둥 2A로 편입.)
+- **내용:** 6×10 게임 + 일반 반측도 사전(오프서포트 처벌 허용) + 부분 지지 정책 $\pi$에서 단일 $\pi$가 비가산 구간 $\delta \in [15/16, 1)$ 전체에서 정확 베이즈 최적임을 Lean 4로 반증. `Library/GrainOfTruth/Games/OffSupportDiscountCounterexample.lean` 승격 + `gate lock --library` 완료(`lean_proj` `05682fe`).
+
+### Batch 9 — `got-batch9` (`LEMMAT2X2`: 2×2 매칭 페니 측도 사전 Lemma T, 2026-12-11) → **`SOLVED` (기둥 2B `CLOSED`, 기둥 2 전체 `CLOSED`!)**
+- **결과:** Cycle 1(15분)에 결정론적 사후비율 스파인 + 멱급수 일치 정리로 `LemmaT2x2Statement` 완증명(`NonVacuity.lean`의 `private lemma` 5건 정리 후 `gate verify-root` 6/6 전부 `true`, `--paranoid` PASS, 공리 3개).
+- **내용:** 2×2 매칭 페니 + 측도 사전(`IsMeasureKernel`) + `CoversCounterBlock` 아래에서는 `(OptimalDiscounts matchingPenniesGame P π).Countable`이며 어떤 가산 정책 클래스도 $[0, 1)$을 덮을 수 없음. `Library/GrainOfTruth/Games/MatchingPenniesDiscountCountability.lean` 승격 + `gate lock --library` 완료(`lean_proj` `785eea2`).
+- **이로써 Paper 3 기둥 2(할인율 가산성 이분법: 2A 반례 + 2B 복원) 전체 `CLOSED`!**
 
 ### 다음 단계 (Paper 3)
-1. `got-batch8` (`LEMMAT.neg`)을 `Library/GrainOfTruth/Games/OffSupportDiscountCounterexample.lean`으로 승격 + `gate lock --library`.
-2. **기둥 2B (`got-batch9` 후보):** 2×2 매칭 페니 + 측도 사전에서 수정판 Lemma T(할인율 가산성) 종이 레드팀 → Lean 잠금 → 실행.
-3. **기둥 1 (`got-batch10` 후보):** $O_1 \ne O_2$ 오라클 불일치 붕괴(GoT + 매칭 페니 수렴 붕괴) 종이 세션 → Lean 잠금 → 실행.
-4. **기둥 3 (`got-batch11` 후보):** 비완성 반측도 $U^O$ (`Target 2b`) & 확률적 $\eta$-근사 오라클 비견고성.
+1. **기둥 1 (`got-batch10` — `ORACLEMISMATCH`):** [PILLAR1_ORACLE_MISMATCH_SPEC.md](../research/got/PILLAR1_ORACLE_MISMATCH_SPEC.md) (Opus High 레드팀 완료, 날카로운 $\varepsilon < 1/2$·$\delta$-무관·정량 라운드 상계 `Part 3*` + Wyeth App. C $O_1 \ne O_2$ 따름정리) → Lean 잠금 → 하네스 실행.
+2. **기둥 3 (`got-batch11` 후보):** 비완성 반측도 $U^O$ (`Target 2b`) & 확률적 $\eta$-근사 오라클 비견고성.
 
 ---
 
