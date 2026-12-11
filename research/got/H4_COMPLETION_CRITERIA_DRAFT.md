@@ -1,6 +1,6 @@
 # H4 완료 기준 초안 (PLAN §6.2 추가안) + H5 최종 판정 처리안
 
-작성: 2026-12-11. **사용자 확정 대기.** 근거: [문헌 17](literature/17_H4_H5_선행연구_2026-12-11.md) §4, PLAN §2 H4 행, §4 표.
+작성: 2026-12-11. **사용자 확정 (같은 날): §5의 1–3 모두 권고안대로.** H4 `CLOSED` = H4-a ∧ H4-b, 최종 정지조건 문구 수정 채택, H4-a는 `got-batch6`(문제 `H4A`)으로 실행. 근거: [문헌 17](literature/17_H4_H5_선행연구_2026-12-11.md) §4, PLAN §2 H4 행, §4 표.
 
 ## 1. H4가 묻는 것
 
@@ -14,7 +14,7 @@ H4는 "믿음 = 반측도(측도 아님)" 가정이다. 질문은 이것이다. 
 
 | 항목 | 내용 | 수단 | 없으면 |
 |---|---|---|---|
-| **H4-a 측도 + 풍부한 사전, 모든 게임** | 모든 `m, n ≥ 1`에 대해 **측도 사전** P가 존재한다. 측도 사전은 모든 성분, 모든 이력에서 `Σ_b moveMass = 1`인 사전이다. P는 `CoversComputablePureOpponents P ∧ PreprocessorSelfDominating P`를 만족한다. 이것과 `Task1b2.target`을 합성해 측도 믿음 아래 균일 불가능성(ε는 δ, π와 무관)을 모든 `RewardableZeroCounterGame`에서 얻는다. NonVacuity: P에 진짜 확률 성분(`0 < moveMass < 1`)이 양의 무게로 있다. | Lean `--paranoid` PASS (Batch 6 후보: 존재 정리 1개 + 합성) | `PARTIAL` |
+| **H4-a 측도 + 풍부한 사전, 모든 게임** | 모든 `m, n ≥ 1`에 대해 **측도 사전** P가 존재한다. 측도 사전은 모든 성분, 모든 이력에서 `Σ_b moveMass = 1`인 사전이다. P는 `CoversComputablePureOpponents P ∧ PreprocessorSelfDominating P`를 만족한다. 이것과 `Task1b2.target`을 합성해 측도 믿음 아래 균일 불가능성(ε는 δ, π와 무관)을 모든 `RewardableZeroCounterGame`에서 얻는다. 타깃 자체에 "`1 < n`이면 진짜 확률 성분(`0 < moveMass < 1`)이 양의 무게로 있다"를 넣는다. n = 1이면 모든 측도 커널이 결정론이므로 이 조건을 요구할 수 없다. | Lean `--paranoid` PASS (Batch 6 후보: 존재 정리 1개 + 합성) | `PARTIAL` |
 | **H4-b 측도 + 얇은 사전, 양수 보안가치** | T2+ (순수 포괄만 가정, ε는 P와도 무관). | **완료** (`got-batch1` P1, Lean) | — |
 | **H4-c 측도 + 얇은 사전, 0-보안 게임** | SelfDom 없이 순수 포괄만 하는 측도 사전에서, 영 열(모든 행 0)이 있는 게임의 불가능 여부. | 정리 또는 명시적 반례 (종이 + 레드팀 허용) | **`CLOSED`에 필요 없음**, `Open Problems` |
 | **일반 MM** | `RewardableZeroCounterGame`보다 넓은 Nachbar MM 게임. | — | `Open Problems` |
