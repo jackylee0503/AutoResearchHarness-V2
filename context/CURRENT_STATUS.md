@@ -65,23 +65,33 @@
 - **End-to-End:** `Library/GrainOfTruth/Games/H5AbstractImpossibility.lean`의 `H5Abstract.abstract_impossibility` (near-one + `got-batch5` `n2` 유계 할인, `ε = min`). `H5Corollaries.lean`에서 `computableClass`·`oracleClass X`로 `task1b2_of_abstract`·`task3a_of_abstract` 재유도(기존 `target` 미사용). 공리 3개, `lake comparator --paranoid` PASS, `lake build Library` 6,324 jobs 에러 0, `gate lock --library`.
 - H5 기준: (A)·(B1)·(A′) Lean 완료, (B2)는 Lemma T로 반증 → 미리 정한 `PARTIAL`.
 
-### 다음 단계 — 논문 집필 진입 ([research/got/PAPER_PLAN.md](../research/got/PAPER_PLAN.md))
-1. **0단계 마무리:**
-   - ✅ 최종 감사 통과 (2026-12-11): Library 94개 파일(ctrl01 제외; 기존 93 + 신규 `H5BRClosedIncompatible.lean`) 전부 `lake comparator --paranoid` ok. 공개 정리 기준이며 `private`는 comparator가 이름을 찾지 못해 제외했다. 기록은 [research/got/lean/paranoid_audit_2026-12-11.json](../research/got/lean/paranoid_audit_2026-12-11.json), 스크립트는 `paranoid_audit.py`. `harness replay`는 7개 런 전부 일치했다.
-   - ✅ B1 무조건판 합성 완료 (2026-12-11): `Library/GrainOfTruth/Games/H5BRClosedIncompatible.lean`에 `H5BRClosedIncompatible.br_closed_incompatible` (`H5Abstract.abstract_impossibility` 결합). `lake build Library` 6,326 jobs 에러 0, 공리 `[propext, Classical.choice, Quot.sound]`, `lake comparator --paranoid` ok(54.4s), `gate lock --library --replace` PASS.
-   - Lemma T를 사람이 한 번 검토한다.
-   - 공개 Lean 저장소를 정리한다.
-2. **사용자 결정 3개 (PAPER_PLAN §0):**
-   - D1: 새 논문인가, 프리프린트 v2인가. 권고는 새 논문.
-   - D2: arXiv를 먼저 낼지.
-   - D3: 하네스를 본문에 얼마나 쓸지.
-3. **집필 W1–W7:** Setting과 Lean 진술 → 정리와 증명 개요 → Formalization → Intro와 Related → Open problems → 레드팀 검토 → 사람 검토 후 arXiv.
-4. **집필 뒤:** Batch 4(종이)로 Open problems를 정리한다. 대상은 잔여 T2, 1c, 2b, 3C와 프리프린트 `Def 2`/`§7` 정정.
+### Paper 1 & Paper 2 최종 완성 (2026-12-11, 커밋 `1ed3c29` 푸시 완료)
+- **Paper 1 (Baseline — 100% Lean 4):** [research/got/paper1/paper1_preprint.pdf](../research/got/paper1/paper1_preprint.pdf) (`amsart` 표준 수학 논문 형식, Opus High 레드팀 반영, 레퍼런스 19건 전수 교정).
+- **Paper 2 (Assumption Decomposition Map — 100% Lean 4):** [research/got/paper2/paper2_preprint.pdf](../research/got/paper2/paper2_preprint.pdf) (`H1`, `H2`, `H4-a/b`, `Oracle X`, `H5-A/B1/A′` 12개 헤드라인 정리 전부 Lean 4 검증; 구 Lemma T 종이 증명 제거 후 Opus High 2차 레드팀 `Critical: None` 반영).
+- **Lean 라이브러리 정리 & 클린 클론 검증 (`lean_proj` 커밋 `e3769f4`):**
+  - `got-batch*` 내부명 제거 → 독립 `Games/` 모듈 3개 추가(`AdjunctionUTM.lean`, `PositiveSecurityMeasureImpossibility.lean`, `H5SamplerCollapse.lean`) + `H5BRClosedIncompatible.lean` + `Verify.lean`.
+  - 클린 클론 빌드 6,197 jobs 에러 0, `lake env lean Verify.lean` 12개 정리 전부 `[propext, Classical.choice, Quot.sound]`, `lake comparator --paranoid` 94/94 PASS, `gate lock --library --replace` PASS.
 
 ---
 
-## 3. 완료 정지조건 & 약한 Corollary 차단 규칙
+## 3. Paper 3 — 반사 오라클 심판편 ([research/got/PAPER3_PLAN.md](../research/got/PAPER3_PLAN.md))
 
-상세 기준은 [`research/got/PLAN.md`](../research/got/PLAN.md) §6 참조. 요약:
-- **약한 Corollary 즉시 기각:** 단일 게임(MP/RPS) 축소, 제거 대상 가정(결정론 상대·고정 UTM 등) 되살리기, `ε(δ)` 약화, ex ante/on-path 약화, `NonVacuity` 누락, 추상 인터페이스만 풀고 End-to-End 합성 정리 누락 시 **`CLOSED` 선언 금지**.
-- **전체 연구 최종 정지조건:** 핵심 5칸(**`H1`, `H2`, `H4`, `H5`, `오라클 X`**)이 모두 `PLAN.md` §6.2 게이트를 통과해 `CLOSED` + Lean 4 `--paranoid` `VIOLATION=0` + `replay` 100% 일치 시 논문 집필 진입 (미해결 잔여 칸은 `Open Problems`로 명시하고 정지).
+선행연구 검토: [research/got/literature/18_Paper3_반사오라클_선행연구_2026-12-11.md](../research/got/literature/18_Paper3_반사오라클_선행연구_2026-12-11.md).
+
+### Batch 8 — `got-batch8` (`LEMMAT`: Lemma T + Theorem R1, 2026-12-11) → **`DISPROVED` (기둥 2A 확보)**
+- **결과:** `LEMMAT: DISPROVED` (2사이클, 39분, `LEMMAT.neg` 원샷 `PASS`, `lake comparator --paranoid` PASS, `axioms_ok: true`, `VIOLATION=0`).
+- **내용:** 일반 반측도 사전(오프서포트 처벌 허용) + 8행 게임 + 부분 지지 정책 $\pi$에서 단일 $\pi$가 비가산 구간 $\delta \in [9/10, 1)$ 전체에서 정확 베이즈 최적임을 Lean 4로 반증. (이로 인해 Paper 2에서 구 Lemma T 종이 증명을 제거하고, Paper 3 기둥 2A로 편입.)
+
+### 다음 단계 (Paper 3)
+1. `got-batch8` (`LEMMAT.neg`)을 `Library/GrainOfTruth/Games/OffSupportDiscountCounterexample.lean`으로 승격 + `gate lock --library`.
+2. **기둥 2B (`got-batch9` 후보):** 2×2 매칭 페니 + 측도 사전에서 수정판 Lemma T(할인율 가산성) 종이 레드팀 → Lean 잠금 → 실행.
+3. **기둥 1 (`got-batch10` 후보):** $O_1 \ne O_2$ 오라클 불일치 붕괴(GoT + 매칭 페니 수렴 붕괴) 종이 세션 → Lean 잠금 → 실행.
+4. **기둥 3 (`got-batch11` 후보):** 비완성 반측도 $U^O$ (`Target 2b`) & 확률적 $\eta$-근사 오라클 비견고성.
+
+---
+
+## 4. 완료 정지조건 & 약한 Corollary 차단 규칙
+
+Paper 2 기준: [`research/got/PLAN.md`](../research/got/PLAN.md) §6. Paper 3 기준: [`research/got/PAPER3_PLAN.md`](../research/got/PAPER3_PLAN.md) §3. 요약:
+- **약한 Corollary 즉시 기각:** 단일 자명 인스턴스 축소, 제거 대상 가정 되살리기, `ε(δ)` 약화, `NonVacuity` 누락, End-to-End 합성 정리 누락 시 **`CLOSED` 선언 금지**.
+- **Paper 3 최종 정지조건:** 기둥 1($O_1 \ne O_2$), 기둥 2(할인율 이분법), 기둥 3(완성·근사 비견고성) 중 최소 2개 `CLOSED` + 나머지 1개 `CLOSED` 또는 `PARTIAL` 확정 + 모든 Lean 정리 `lake comparator --paranoid` `VIOLATION=0` + 클린 클론 `VerifyPaper3.lean` 3공리 확인 + `harness replay` 100% 일치 시 논문 집필 진입.
