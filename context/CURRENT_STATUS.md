@@ -46,12 +46,24 @@
 - **End-to-End & 마무리:** `harness promote` 9개 → `Library/got-batch3/`. `Library/GrainOfTruth/Games/OracleXImpossibility.lean`에 `oracle_relativized_impossibility`(∀ `X : ℕ → Bool`) + `oracle_x_non_vacuity_and_sharpness`. `lake build Library` 6,298 jobs 에러 0, 공리 `[propext, Classical.choice, Quot.sound]`, 두 정리 `lake comparator --paranoid` PASS, `gate lock --library` 완료 → **오라클 X `CLOSED`**.
 
 ### H5 (종이)
-- B2 2라운드 종이 세션(`research/got/sessions/h5b2r2-20261210-2226/`): `∃O ∀δ∈[0,1)` 반박(Lemma T: `D_π`가 가산), 가산 `S`에 대한 양성형만 성립 → H5 최대 `PARTIAL`. Lemma T 독립 재검토, 기준 문구(l.50/l.55) 결정, Lean (A)/(B1)/(A′) 남음.
+- B2 2라운드 종이 세션(`research/got/sessions/h5b2r2-20261210-2226/`): `∃O ∀δ∈[0,1)` 반박(Lemma T: `D_π`가 가산), 가산 `S`에 대한 양성형만 성립 → H5 최대 `PARTIAL`. Lemma T 독립 재검토 PASS, 기준 문구(l.50/l.55) 확정(2026-12-11).
+
+### Batch 5 — `got-batch5` (H5 Lean, 2026-12-11)
+- **`P2` (H5-B1, `BRClosed → ¬Purity_𝒞`):** `SOLVED` (루트 1회, `non_vacuity: true`).
+- **`P3` (H5-A′, 샘플러 → `Policy.Computable`):** `SOLVED`.
+- **`P1` (H5-A, 추상 닫힌 클래스 𝒞 불가능성):** `PARTIAL` (52 calls, 2h 26m). 유계 할인 `n2`와 near-one 결정론 `n4` 등 6개 노드 증명. near-one **혼합 정책** 칸(`n10`, `n15`)이 30사이클 무진척으로 정지, `n12`는 레드팀 FALSE(균일 커널 반례), `n15` 분할은 깊이 6 초과. 진단: Task3A의 `task3a_near_one_all`(l.992)은 결정론/혼합을 나누지 않고 `exists_bucket_approx_in`(l.394)으로 π의 확률을 근사해 한 번에 처리하는데, 스케줄러가 결정론/혼합으로 쪼개면서 혼합 칸이 고립됨.
+- 검증 결과 8개 `Library/got-batch5/`로 승격, `lake build Library` 6,318 jobs 에러 0, `gate lock --library`.
+- 병렬 실행 사고: `got-batch6`과 같은 `lean_proj`를 써서 P1.n2 Lean 시도 1회가 거짓 VIOLATION으로 소모됨(재시도 PASS, 결과 해시·컴파일 확인).
+
+### Batch 6 — `got-batch6` (H4-a, 2026-12-11) → **H4 `CLOSED`**
+- **`H4A` (`MeasurePriorExistsStatement`):** 모든 성분이 확률측도이고 `CoversComputablePureOpponents ∧ PreprocessorSelfDominating`이며 `1 < n`이면 확률 성분을 갖는 사전 존재. 무인 실행 `SOLVED`(5 calls, 4.8m).
+- **결과 파일 사고와 수리:** `got-batch5`의 롤백이 게이트 도중 Attempt를 codex의 첫 초안으로 되돌려, 게이트는 올바른 371행 증명에 PASS했지만 `ssd/results`에는 깨진 366행 초안이 저장됨(하네스 TOCTOU). 수정 내용은 로그에 없어 `eval_measure`의 두 곳(`split` 전 `change`, 재귀 호출의 타입 명시와 `decreasing_by`)을 수동 수리 → `gate verify-root` PASS(paranoid·공리·NonVacuity). 하네스는 `266cc77`에서 수정(게이트가 본 바이트를 저장, 변경 시 FAIL, `lean_proj` 런 잠금).
+- **End-to-End:** `Library/GrainOfTruth/Games/H4MeasurePrior.lean` + `H4MeasureImpossibility.lean`의 `measure_prior_impossibility`(측도 사전 + `Task1b2.target`: 0-보안 포함 모든 게임에서 균일 불가능). 빌드 에러 0, 공리 `[propext, Classical.choice, Quot.sound]`, `lake comparator --paranoid` PASS, `gate lock --library`. H4-b(T2+)는 Batch 1 완료 → **H4 `CLOSED`**.
 
 ### 다음 단계
-1. **H5:** Lemma T 재검토 → 기준 문구 확정 → Lean (A)/(B1)/(A′) 배치(게이트 `structure` 지원 필요).
-2. **H4:** 0-보안·일반 MM 완료 기준 정하기.
-3. **Batch 4 (종이 마무리):** 잔여 T2 (0-보안/일반 MM), 과제 1c (임의 가중치 사전), Target 2b (`∀ U^O`), 과제 3C (최적성 사다리) + 프리프린트 `Def 2`/`§7` 수정.
+1. **H5-A 재시도 (Batch 7):** 증명된 6개 노드 재사용, near-one을 결정론/혼합으로 나누지 말고 `task3a_near_one_all`을 그대로 옮기도록 안내(DetEst_𝒞가 `exists_bucket_approx_in` 역할). 성공 시 Task1b2·3A 따름정리 재유도 합성 → H5 `PARTIAL` 확정.
+2. **최종 감사:** 전체 Lean 정리 paranoid 재검사 + Batch 1–7 `harness replay` 일치 확인(Batch 6 결과 파일 예외 문서화).
+3. **Batch 4 (종이 마무리):** 잔여 T2 (0-보안/일반 MM), 과제 1c, Target 2b, 과제 3C + 프리프린트 `Def 2`/`§7` 수정.
 
 ---
 
