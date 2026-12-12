@@ -70,6 +70,7 @@ Q4: B0 확정 후 비고립성부터 시작.
 | 0 원장 | Q1 | v0.1 초안 | [paper3/LEDGER_0.md](paper3/LEDGER_0.md) (WHLT v1 sha256 고정, D1–D20) | 레드팀 확인 |
 | B0 계약 | Q4 | v0.1 동결 후보 | [paper3/B0_CONTRACT.md](paper3/B0_CONTRACT.md) — L1–L3 완료, **L4(Thm21→후회0)·L5(비고립성) OPEN** | L5: 비정지 T*의 교차점 교란이 저인덱스 좌표를 보존하는지 |
 | A1 DETCAP | Q2 | **CLOSED (Lean)** — `got-batch16` SOLVED 원샷(6.8분, Lean 1회), replay 일치, gate PASS(paranoid·NonVacuity·3공리), `Library/got-batch16/DETCAP/root.lean` 승격 | [A1_DETCAP_SPEC.md](A1_DETCAP_SPEC.md) v0.3 | 남은 일: s=[] 회귀 따름정리(1b 재유도), `Games/` 모듈화와 VerifyPaper3 등록, 독립 진술 감사 |
+| A1 FORCE | Q2 | 게이트 2 리뷰 중 → `got-batch21` (코덱스+클코 풀) | [A1_FORCE_SPEC.md](A1_FORCE_SPEC.md) | DETCAP 귀류로 정확 동률 p(h)=t 강제 |
 | A3 KLMERGE | Q3 | **CLOSED (Lean)** — `got-batch17` SOLVED 원샷(7.3분, Lean 1회, 320줄; 이진 Pinsker를 이분법 논증으로 자체 증명), replay 일치, gate PASS(paranoid·NonVacuity·3공리), `Library/got-batch17/KLMERGE/root.lean` 승격 | [A3_KLMERGE_SPEC.md](A3_KLMERGE_SPEC.md) v0.2 | 다음: A3 본정리(L2+L4+L5+(a)) 배치 |
 | A3 LOCAL | Q3 | **CLOSED (Lean)** — `got-batch18` SOLVED 원샷(7.3분, Lean 1회, 302줄), 진술 축자 일치, replay 일치, gate PASS, 3공리, `Library/got-batch18/A3LOCAL/root.lean` 승격 | [A3_LOCAL_SPEC.md](A3_LOCAL_SPEC.md) | L4 시뮬레이션 재귀 + L2 단계 부등식; 다음: A3COUNT(got-batch19) |
 | A3 COUNT | Q3 | **CLOSED (Lean)** — `got-batch19` SOLVED 원샷(5.6분, 238줄), 진술 축자 일치, replay 일치, gate PASS, 3공리, `Library/got-batch19/A3COUNT/root.lean` 승격 | [A3_COUNT_SPEC.md](A3_COUNT_SPEC.md) | L5 추상 계수 보조정리; 다음: A3 조립(승격 모듈 네임스페이스 정리 선행) |
