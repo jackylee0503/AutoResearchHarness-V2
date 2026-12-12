@@ -64,6 +64,15 @@ Q1: WHLT 전사 → 0 원장 → 오라클 의미론 Lean 인터페이스와 비
 Q4: B0 확정 후 비고립성부터 시작.
 **최소 정지선:** 0 + A1 + A3 + (A2 또는 A4) + 선행연구 감사 + 경계 예. 이때 논문 제목·헤드라인은 forced mixing이고 knife-edge는 뺀다.
 
+### 0.5 진행 원장 (자동 진행, 2026-12-12)
+| 노드 | 큐 | 상태 | 산출물 | 다음 반증 시도 |
+|---|---|---|---|---|
+| 0 원장 | Q1 | v0.1 초안 | [paper3/LEDGER_0.md](paper3/LEDGER_0.md) (WHLT v1 sha256 고정, D1–D20) | 레드팀 확인 |
+| B0 계약 | Q4 | v0.1 동결 후보 | [paper3/B0_CONTRACT.md](paper3/B0_CONTRACT.md) — L1–L3 완료, **L4(Thm21→후회0)·L5(비고립성) OPEN** | L5: 비정지 T*의 교차점 교란이 저인덱스 좌표를 보존하는지 |
+| A1 DETCAP | Q2 | 게이트 1 초안, **게이트 2 레드팀 진행 중** | [A1_DETCAP_SPEC.md](A1_DETCAP_SPEC.md) | 영역 제한(H2/H3)이 5.1(b) 증명의 lookahead를 넘는지 |
+| A3 ACTUALTIE | Q3 | 게이트 1 초안 | [A3_ACTUALPLAY_SPEC.md](A3_ACTUALPLAY_SPEC.md) — (a)(b) 종이 완료, (c) 계수 감사 필요 | Lean: 이진 Pinsker 필요(Mathlib 부재) |
+| Lean 오라클 층 | Q1 | 설계 대기 | LEDGER §7 — Mathlib에 Kakutani 없음 → 조건부 형식화 권장 | 비자명 인스턴스는 진짜 고정점을 요구 |
+
 ---
 
 ## 1. 핵심 테제 & 논문 포지셔닝 (Paper 3 Framing)
