@@ -72,7 +72,7 @@ Q4: B0 확정 후 비고립성부터 시작.
 | A1 DETCAP | Q2 | **CLOSED (Lean)** — `got-batch16` SOLVED 원샷(6.8분, Lean 1회), replay 일치, gate PASS(paranoid·NonVacuity·3공리), `Library/got-batch16/DETCAP/root.lean` 승격 | [A1_DETCAP_SPEC.md](A1_DETCAP_SPEC.md) v0.3 | 남은 일: s=[] 회귀 따름정리(1b 재유도), `Games/` 모듈화와 VerifyPaper3 등록, 독립 진술 감사 |
 | A3 KLMERGE | Q3 | **CLOSED (Lean)** — `got-batch17` SOLVED 원샷(7.3분, Lean 1회, 320줄; 이진 Pinsker를 이분법 논증으로 자체 증명), replay 일치, gate PASS(paranoid·NonVacuity·3공리), `Library/got-batch17/KLMERGE/root.lean` 승격 | [A3_KLMERGE_SPEC.md](A3_KLMERGE_SPEC.md) v0.2 | 다음: A3 본정리(L2+L4+L5+(a)) 배치 |
 | A3 LOCAL | Q3 | **CLOSED (Lean)** — `got-batch18` SOLVED 원샷(7.3분, Lean 1회, 302줄), 진술 축자 일치, replay 일치, gate PASS, 3공리, `Library/got-batch18/A3LOCAL/root.lean` 승격 | [A3_LOCAL_SPEC.md](A3_LOCAL_SPEC.md) | L4 시뮬레이션 재귀 + L2 단계 부등식; 다음: A3COUNT(got-batch19) |
-| A3 COUNT | Q3 | 게이트 2 PASS → `got-batch19` 실행 중 | [A3_COUNT_SPEC.md](A3_COUNT_SPEC.md) | L5 추상 계수 보조정리; 다음: A3 조립(승격 모듈 네임스페이스 정리 선행) |
+| A3 COUNT | Q3 | **CLOSED (Lean)** — `got-batch19` SOLVED 원샷(5.6분, 238줄), 진술 축자 일치, replay 일치, gate PASS, 3공리, `Library/got-batch19/A3COUNT/root.lean` 승격 | [A3_COUNT_SPEC.md](A3_COUNT_SPEC.md) | L5 추상 계수 보조정리; 다음: A3 조립(승격 모듈 네임스페이스 정리 선행) |
 | A3 ACTUALTIE | Q3 | 게이트 1 초안 | [A3_ACTUALPLAY_SPEC.md](A3_ACTUALPLAY_SPEC.md) — (a)(b) 종이 완료, (c) 계수 감사 필요 | Lean: 이진 Pinsker 필요(Mathlib 부재) |
 | Lean 오라클 층 | Q1 | 설계 대기 | LEDGER §7 — Mathlib에 Kakutani 없음 → 조건부 형식화 권장 | 비자명 인스턴스는 진짜 고정점을 요구 |
 
