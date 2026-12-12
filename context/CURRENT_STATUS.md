@@ -105,6 +105,20 @@
   - A3는 미완성 샘플러를 질의하면 동률이 구간으로 넓어져 깨진다. 완성 샘플러 질의가 필수다.
   - A1이 성립하면 Thm 4.4의 `randBellmanPolicy`는 같은 오라클 안에서 구현될 수 없다.
 
+### Paper 3 디렉티브 진행 (2026-12-12 저녁 기준) — **여기서 정지, 다음 실행 대기**
+- **Lean CLOSED (모두 원샷, 3공리, `VerifyPaper3.lean` 등록, Games/ 네임스페이스 모듈):**
+  - A1 핵심 DETCAP (`got-batch16`, `DetCapCollapse.det_cap_collapse`)
+  - A3: KLMERGE (b17, `ActualPlayMerge.kl_merge`), A3LOCAL (b18, `ActualPlayLocal.actual_play_local`), A3COUNT (b19, `ActualPlayCount.actual_play_count`), **A3 본정리** (b20, `ActualPlayTie.actual_play_tie`)
+  - **A1 본정리** (b21, `ForcedMixing.forced_mixing`), **A2** (b22, `MovingTarget.moving_target`)
+  - 전부 **추상 측도 형태**: "C_t가 사전에 가중치 w로 있음"과 π의 전역 최적성을 가정으로 받음 → 오라클 층 다리 필요.
+- **풀:** 제미나이 없는 `configs/pools.got-cc-codex.json` (codex + claude_code + 레드팀 전용 claude_code_rt). 사용자 지시로 개인 쿼터 하한 0.
+- **다음 실행 (순서대로, 한 번에 하나 — 공유 lean_proj):**
+  1. **OLINST (`got-batch23`)** — 문제 파일 5개 + 힌트 완료, 게이트 2 PASS. 할 일: `harness init --run-id got-batch23` → `gate lock --pid OLINST` → `run_unattended.sh --pools configs/pools.got-cc-codex.json` → 검증·승격·`Games/OracleLayer` 패키징(구조체 `ThresholdSemantics`가 OLCOND에서 import됨).
+     표기 조건(리뷰어): "semantic interface consistency"로만 부를 것. 선택: thr 필드에 0 ≤ t ≤ 1 가드 또는 각주.
+  2. **OLCOND (`got-batch24`)** — 진술: π, S : ThresholdSemantics π, 0<δ<1, π가 S.ζ 아래 전역(정확) 최적 ⇒ (A1) 유효 접두 s·유리수 t∈(0,1)마다 ∃h⊒s, π(1|h)=t; (A3) 진짜 상대 thr [] ½에 대한 비동률 기대 횟수 ≤ log(1/wt)((1−δ)²+(1−δ)⁻²)/((1−δ)/2)². 필요한 보조정리: tie-free·hardcodeOpp-일관 u에서 historyMass (thr s t) u = 1 (라운드 귀납, thr_replay/below/above). 가능하면 브리지 Prop `∃ π S, 전역최적`을 명시. 헤드라인 표기: "conditional on WHLT Thm 11/43 + 18 + 20 + C3 + LEDGER §5".
+  3. 이후: (선택) A1/A2 지배가 경계에서 걸리는 2성분 NonVacuity, A3 (c) ε=0 공정성 귀결, A4, 선행연구 감사, 경계 예, 원고 반영, 리뷰어 교대 감사.
+- 진행표: [PAPER3_PLAN.md](../research/got/PAPER3_PLAN.md) §0.5.
+
 ### (구) 다음 단계 (Paper 3) — 2026-12-12 종료조건 교체로 대체됨
 1. **기둥 3 (`got-batch11` 후보):** 비완성 반측도 $U^O$ (`Target 2b`) & 확률적 $\eta$-근사 오라클 비견고성 종이 설계 → Opus High 레드팀 → Lean 잠금 → 하네스 실행.
 2. **최종 감사 & Paper 3 집필:** `VerifyPaper3.lean` 클린 클론 빌드(3공리 확인) + `amsart` 집필 + Opus High 레드팀.
