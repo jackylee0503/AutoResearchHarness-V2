@@ -69,7 +69,7 @@ Q4: B0 확정 후 비고립성부터 시작.
 |---|---|---|---|---|
 | 0 원장 | Q1 | v0.1 초안 | [paper3/LEDGER_0.md](paper3/LEDGER_0.md) (WHLT v1 sha256 고정, D1–D20) | 레드팀 확인 |
 | B0 계약 | Q4 | v0.1 동결 후보 | [paper3/B0_CONTRACT.md](paper3/B0_CONTRACT.md) — L1–L3 완료, **L4(Thm21→후회0)·L5(비고립성) OPEN** | L5: 비정지 T*의 교차점 교란이 저인덱스 좌표를 보존하는지 |
-| A1 DETCAP | Q2 | 게이트 1 초안, **게이트 2 레드팀 진행 중** | [A1_DETCAP_SPEC.md](A1_DETCAP_SPEC.md) | 영역 제한(H2/H3)이 5.1(b) 증명의 lookahead를 넘는지 |
+| A1 DETCAP | Q2 | **CLOSED (Lean)** — `got-batch16` SOLVED 원샷(6.8분, Lean 1회), replay 일치, gate PASS(paranoid·NonVacuity·3공리), `Library/got-batch16/DETCAP/root.lean` 승격 | [A1_DETCAP_SPEC.md](A1_DETCAP_SPEC.md) v0.3 | 남은 일: s=[] 회귀 따름정리(1b 재유도), `Games/` 모듈화와 VerifyPaper3 등록, 독립 진술 감사 |
 | A3 ACTUALTIE | Q3 | 게이트 1 초안 | [A3_ACTUALPLAY_SPEC.md](A3_ACTUALPLAY_SPEC.md) — (a)(b) 종이 완료, (c) 계수 감사 필요 | Lean: 이진 Pinsker 필요(Mathlib 부재) |
 | Lean 오라클 층 | Q1 | 설계 대기 | LEDGER §7 — Mathlib에 Kakutani 없음 → 조건부 형식화 권장 | 비자명 인스턴스는 진짜 고정점을 요구 |
 
