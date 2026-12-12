@@ -24,7 +24,7 @@
 
 ### 0.2 첫 산출물 4개 — 1차 진단 (작업용, 심사 전)
 
-**(i) 0 원장.** 미작성. WHLT(arXiv 2508.16245) 판 고정 + §known games·§8·App C–D 정의 전사가 선행돼야 한다. Q1 첫 작업. 원장 항목: 게임/히스토리 5종(valid, positive-evidence, own-support, joint-support, a.s.) · 기계/완성/오라클 · 혼합가중치/사후 · 최적성(전역 vs 온패스, WHLT 전략이 모든 positive-evidence 히스토리에서 전역 최적인지) · 각 객체 라벨(external / under O / under O′ / completion-only) · 각 정리가 limit-computable O · computable weight · effective discount tail 중 무엇을 쓰는지.
+**(i) 0 원장.** → v0.1 작성 완료: [paper3/LEDGER_0.md](paper3/LEDGER_0.md) (WHLT v1 고정, 정의 D1–D20 전사, 객체 라벨, C_t 검증). 아래는 원래 메모. WHLT(arXiv 2508.16245) 판 고정 + §known games·§8·App C–D 정의 전사가 선행돼야 한다. Q1 첫 작업. 원장 항목: 게임/히스토리 5종(valid, positive-evidence, own-support, joint-support, a.s.) · 기계/완성/오라클 · 혼합가중치/사후 · 최적성(전역 vs 온패스, WHLT 전략이 모든 positive-evidence 히스토리에서 전역 최적인지) · 각 객체 라벨(external / under O / under O′ / completion-only) · 각 정리가 limit-computable O · computable weight · effective discount tail 중 무엇을 쓰는지.
 
 **(ii) A1의 최소 결손 보조정리** — "유한 깊이 결정론 상한 붕괴(Deterministic-cap collapse)":
 > 측도 사전 P, 히스토리 s에서 조건부 지배 상수 w_s>0, 상대 커널 ν가 s 아래 깊이 N까지 결정론이며 행 단계 보수를 c<1로 묶음, ε<1−c, δ^L ≤ (1−c−ε)/4.
@@ -37,7 +37,7 @@
 - 시뮬레이션 재귀: |ΔV(h)| ≤ d + δ·E|ΔV(next)| ⇒ D ≤ E[Σ δ^j d_{n+j} | H_n] (계수 1, 정규화 가치 기준). ✓
 - 코시–슈바르츠: D_n² ≤ (1−δ)^{-1} Σ δ^j E[d²_{n+j}|H_n] ⇒ E Σ D² ≤ ln(1/w)/(2(1−δ)²). ✓
 - 비동률 횟수: g=(1−δ)/2−ε 로 두면 **E[#non-tie] ≤ ln(1/w)·((1−δ)² + (1−δ)^{-2}) / g²**. 따라서 거의 확실히 유한. 연쇄 자체는 성립한다.
-- **깨지는 지점 (발견):** 반사 오라클은 질의 "P(M=1)>t?"에 대해 P(M=1)>t이면 1, P(M=0)>1−t이면 0을 답하고 **그 사이 구간 전체에서 임의 무작위화가 허용된다**. C가 π의 **미완성(halting) 샘플러**를 질의하면 "동률"이 점 {1/2}가 아니라 구간 [P(1), 1−P(0)]이 된다. 그러면 C가 p≠1/2에서도 무작위화하고 결론이 "p=1/2"에서 "1/2 ∈ [raw P(1), 1−raw P(0)]"로 약해진다. 해결책: C는 **완성된 π**(a.s. 정지하는 O-기계)를 질의해야 한다. 이 변환은 지시문이 요구하는 "raw / completed / a.s. sampler 분리 + 변환 증명"에 해당하며 Q1에서 증명해야 한다.
+- **깨지는 지점 → 해소 (2026-12-12, LEDGER_0 §5):** 처음에는 미완성 샘플러를 질의하면 동률이 구간으로 넓어진다고 지적했다. 하지만 WHLT v1 Def 7(step RO)은 임계를 완성값 q와 비교하고, Def 14의 T_π는 proper라서 q = π(1|h)가 된다(변환 C3). 따라서 동률은 정확히 한 점이다. 계약에 "C는 λ^O_{T_π} = π인 proper 기계를 질의"를 명시하면 해소된다. LTF16 일반 정의에서도 proper 기계라면 마찬가지다.
 - 그 밖의 점검: ε=0일 때 C의 혼합이 공정으로 수렴하는지. 동률에서 두 행동 모두 온패스이므로 D→0이 연속 가치 차이를 지운다. 그러면 즉시 무차별 조건이 q→1/2를 강제한다(L² 의미, 증명 필요). KL 연쇄는 ξ가 **완성 측도**일 때만 ln(1/w)로 닫힌다.
 
 **(iv) B0 동결 계약 초안** (WHLT 전사 후 확정):
