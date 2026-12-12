@@ -105,7 +105,12 @@
   - A3는 미완성 샘플러를 질의하면 동률이 구간으로 넓어져 깨진다. 완성 샘플러 질의가 필수다.
   - A1이 성립하면 Thm 4.4의 `randBellmanPolicy`는 같은 오라클 안에서 구현될 수 없다.
 
-### Paper 3 디렉티브 진행 (2026-12-12 저녁 기준) — **여기서 정지, 다음 실행 대기**
+### Paper 3 디렉티브 진행 — 2026-12-13 새벽 갱신
+- **오라클 층 CLOSED (조건부):** OLINST (`got-batch23`, `OracleLayer.semantic_interface_consistent` — "semantic interface consistency"로만 표기), OLCOND (`got-batch24`, `OracleConditional.oracle_conditional`, 따름정리 `conditional_headlines`). 남은 다리 = `ReflectiveBridge` (WHLT Thm 11/43 + 18 + 20 + C3 + LEDGER_0 §5), Lean 미확립 → 헤드라인은 **조건부 형식화**. VerifyPaper3에 17개 정리, 전부 3공리.
+- **최소 종료선 남은 것 (Lean 외):** 선행연구 감사(Nachbar 97/05, Foster–Young 01, FTC15, LTF16, WHLT §8; 특히 A1 vs FY01 "values can be made exactly equal"), 경계 예(예: ε ≥ (1−δ)/2 또는 유한 격자 4.4 기준선), 출시 게이트(클린 클론 빌드, 헤드라인별 독립 진술 감사, 도달 가능성 개념 명시), 원고 반영.
+- 선택: A1/A2 지배가 경계에서 걸리는 2성분 NonVacuity, A3 (c) ε=0 공정성, A4.
+
+### Paper 3 디렉티브 진행 (2026-12-12 저녁 기준)
 - **Lean CLOSED (모두 원샷, 3공리, `VerifyPaper3.lean` 등록, Games/ 네임스페이스 모듈):**
   - A1 핵심 DETCAP (`got-batch16`, `DetCapCollapse.det_cap_collapse`)
   - A3: KLMERGE (b17, `ActualPlayMerge.kl_merge`), A3LOCAL (b18, `ActualPlayLocal.actual_play_local`), A3COUNT (b19, `ActualPlayCount.actual_play_count`), **A3 본정리** (b20, `ActualPlayTie.actual_play_tie`)
