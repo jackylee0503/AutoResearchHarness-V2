@@ -1,6 +1,6 @@
 # Current Project & Experiment Status
 
-마지막 갱신: 2026-12-11 (CET)  
+마지막 갱신: 2026-12-12 (CET)  
 브랜치: `phase2-walking-skeleton`
 
 ---
@@ -92,7 +92,20 @@
 - **내용:** (1) 단기 착취자 $\pi_2$ 대비 $\gamma < 1/2$ Nash 붕괴, (2) 날카로운 $\varepsilon < 1/2$·$\delta$-무관·명시적 라운드 상계 GoT 붕괴, (3) $\pi_1$-도달 온폴리시 $\varepsilon < (1-\delta_1)/2$ GoT 붕괴, (4) 공리적 `ReflectiveOracleSystem` $O_1 \ne O_2$ 따름정리 + `NonVacuity`($\varepsilon = 1/2$ 정확 날카로움). `Library/GrainOfTruth/Games/OracleMismatchImpossibility.lean` 승격 + `gate lock --library` 완료.
 - **이로써 Paper 3 기둥 1 & 기둥 2 모두 `CLOSED`!**
 
-### 다음 단계 (Paper 3)
+### Batch 11–14 & 원고 (2026-12-12)
+- `got-batch11`(APPROXBOUNDARY), `got-batch12`(RATIONALMETAGOT), `got-batch13`(ZEROSUMGEN), `got-batch14`(METAGOTREGRESS) 모두 원샷 `SOLVED` → `Library` 승격, `VerifyPaper3.lean` 7개 헤드라인 3공리 PASS. 상세는 [PAPER3_PLAN.md](../research/got/PAPER3_PLAN.md) §2.2.
+- 원고 `research/got/paper3/paper3_preprint.{tex,pdf}`: 최종 레드팀 **MAJOR REVISION**(치명 5건). 16:43 빌드에 반영했지만 재심사는 안 받았고, git에도 아직 커밋되지 않았다. **기준선으로 동결.**
+
+### ★ Paper 3 종료조건 교체 (2026-12-12)
+- 새 종료조건은 [research/got/PAPER3_DIRECTIVE.md](../research/got/PAPER3_DIRECTIVE.md)("What does reflective Bayesian play force?", 원문 고정)다. 해석·진단·필요 자원은 [PAPER3_PLAN.md](../research/got/PAPER3_PLAN.md) §0에 있다.
+- 최소 정지선은 0 원장 + A1(같은-O 정확 혼합 강제) + A3(C_{1/2} 상대 실제 플레이 동률 수렴) + (A2 또는 A4) + 선행연구 감사 + 경계 예다. 이 경로에서는 knife-edge 헤드라인을 쓸 수 없다.
+- knife-edge 헤드라인을 유지하려면 B0 + B1 + 대조군 + 양성 회복 정리가 필요하다.
+- 1차 진단:
+  - Lean 오라클 층(`ReflectiveOracleSystemGen`)에는 질의 의미론도 같은-O 컴파일도 없다. 인스턴스는 장난감뿐이다. 그래서 A1·A3·B가 진술조차 안 되며, Q1(WHLT 전사 + 의미론 층)이 병목이다.
+  - A3는 미완성 샘플러를 질의하면 동률이 구간으로 넓어져 깨진다. 완성 샘플러 질의가 필수다.
+  - A1이 성립하면 Thm 4.4의 `randBellmanPolicy`는 같은 오라클 안에서 구현될 수 없다.
+
+### (구) 다음 단계 (Paper 3) — 2026-12-12 종료조건 교체로 대체됨
 1. **기둥 3 (`got-batch11` 후보):** 비완성 반측도 $U^O$ (`Target 2b`) & 확률적 $\eta$-근사 오라클 비견고성 종이 설계 → Opus High 레드팀 → Lean 잠금 → 하네스 실행.
 2. **최종 감사 & Paper 3 집필:** `VerifyPaper3.lean` 클린 클론 빌드(3공리 확인) + `amsart` 집필 + Opus High 레드팀.
 
@@ -102,4 +115,4 @@
 
 Paper 2 기준: [`research/got/PLAN.md`](../research/got/PLAN.md) §6. Paper 3 기준: [`research/got/PAPER3_PLAN.md`](../research/got/PAPER3_PLAN.md) §3. 요약:
 - **약한 Corollary 즉시 기각:** 단일 자명 인스턴스 축소, 제거 대상 가정 되살리기, `ε(δ)` 약화, `NonVacuity` 누락, End-to-End 합성 정리 누락 시 **`CLOSED` 선언 금지**.
-- **Paper 3 최종 정지조건:** 기둥 1($O_1 \ne O_2$), 기둥 2(할인율 이분법), 기둥 3(완성·근사 비견고성) 중 최소 2개 `CLOSED` + 나머지 1개 `CLOSED` 또는 `PARTIAL` 확정 + 모든 Lean 정리 `lake comparator --paranoid` `VIOLATION=0` + 클린 클론 `VerifyPaper3.lean` 3공리 확인 + `harness replay` 100% 일치 시 논문 집필 진입.
+- **Paper 3 최종 정지조건 (구, 대체됨 → `PAPER3_DIRECTIVE.md`):** 기둥 1($O_1 \ne O_2$), 기둥 2(할인율 이분법), 기둥 3(완성·근사 비견고성) 중 최소 2개 `CLOSED` + 나머지 1개 `CLOSED` 또는 `PARTIAL` 확정 + 모든 Lean 정리 `lake comparator --paranoid` `VIOLATION=0` + 클린 클론 `VerifyPaper3.lean` 3공리 확인 + `harness replay` 100% 일치 시 논문 집필 진입.

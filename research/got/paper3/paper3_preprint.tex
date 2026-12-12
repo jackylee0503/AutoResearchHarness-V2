@@ -1,0 +1,844 @@
+% Compile with Tectonic or XeLaTeX
+\documentclass[11pt,a4paper,reqno]{amsart}
+
+\usepackage[margin=1.1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,tabularx,array,enumitem}
+\usepackage[no-math]{fontspec}
+\IfFontExistsTF{DejaVu Sans Mono}{\setmonofont[Scale=0.82]{DejaVu Sans Mono}}{%
+  \setmonofont[Scale=0.82]{Menlo}}
+\usepackage{xurl}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\setlist{topsep=4pt,itemsep=2pt,parsep=0pt}
+\urlstyle{tt}
+\setlength{\emergencystretch}{1.5em}
+
+% Standard AMS theorem environments, numbered by section
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+% Macros
+\newcommand{\lean}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\Hist}{\mathcal{H}}
+\newcommand{\GameClass}{\mathcal{G}_{m,n}}
+\newcommand{\NV}{\overline{V}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\TV}{\mathrm{TV}}
+\newcommand{\KL}{\mathrm{KL}}
+\DeclareMathOperator{\supp}{supp}
+\DeclareMathOperator{\Ev}{Ev}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\title[Knife-Edge Fixed Points and Meta-GoT Escape]{%
+  Knife-Edge Fixed Points and Meta-GoT Escape:\\
+  Putting Reflective Oracles on Trial in Repeated Games}
+
+\author{Junwoo Lee}
+\address{Friedrich-Alexander-Universit\"at Erlangen-N\"urnberg (FAU), Erlangen, Germany}
+\email{junwoo.lee@fau.de}
+
+\date{December 2026}
+
+\subjclass[2020]{Primary 91A20, 91A26; Secondary 68T05, 68V20, 03D80}
+\keywords{Grain of truth, reflective oracles, repeated games, meta-prior escape,
+minimax forcedness, patience--precision boundary, Lean 4}
+
+\begin{document}
+
+\begin{abstract}
+Reflective oracles~\cite{FTC15,LTF16,WHLT25} provide the standard formal resolution of the
+Bayesian grain of truth problem in repeated games: under a shared randomized reflective
+oracle $O$, completed probability measures, and appropriate randomized policies (e.g.,
+Thompson sampling in unknown environments~\cite{LTF16} or Bayes-optimal play in known
+repeated games~\cite{WHLT25}), each player's predictive law dominates the opponent's true
+induced law and equilibrium play is restored. In this paper we do not dispute these
+existence theorems; instead, we dissect the structural fragility of reflective-oracle fixed
+points along four quantitative axes, with \emph{zero computability assumptions} (strictly
+independent of our companion computability barriers~\cite{Lee26a,Lee26b}).
+First, in every finite zero-sum game in our class $\GameClass$ with pure--mixed duality
+gap $\Delta_G = \overline{v} - v^* > 0$, we eliminate the purity assumption entirely: any
+(possibly strictly full-support randomized) on-path $\varepsilon_2$-Bayes-optimal opponent
+maintaining a uniform exploitability margin $\beta > 0$ is incompatible with mutual grain
+of truth whenever $\varepsilon_1 + \varepsilon_2 < (1-\delta)\beta$, and incurs a
+\emph{$\delta$-free} on-path combined regret of at least $\beta$. Consequently, upgrading
+Player~1 from a single oracle to an arbitrary \emph{countable meta-prior}
+$\Xi = \sum_k w_k \xi^{O_k}$ still suffers one-step escape against full-support
+$\lambda$-perturbed Bellman opponents under every covering oracle $O^*$.
+Second, we establish $\delta$-free quantitative round bounds for $\varepsilon < \Delta_G$
+grain-of-truth collapse across $\GameClass$.
+Third, we prove a discount-factor countability dichotomy separating defective semimeasure
+priors (uncountable exact-optimality intervals on a $6\times 10$ game) from measure-kernel
+priors (countable exact-optimality sets in $2\times 2$ matching pennies).
+Fourth, we establish a rate-sharp patience--precision boundary $\eta = o(1-\delta)$ for
+$\eta$-accurate predictive priors, bracketing worst-case persistent regret in
+$(\theta/40, 2\theta]$ at accuracy $\eta_{\TV} = \theta(1-\delta)$ and yielding
+non-commuting worst-case limits as $\eta \to 0^+$ and $\delta \to 1^-$.
+All seven headline theorems and their non-vacuity and sharpness witnesses are formally
+verified in Lean~4 using only the three standard axioms.
+\end{abstract}
+
+\maketitle
+
+% ==============================================================================
+\section{Introduction}\label{sec:intro}
+% ==============================================================================
+
+In the Kalai--Lehrer model of Bayesian learning in infinitely repeated games~\cite{KL93},
+if each player's prior assigns strictly positive probability to the opponent's true
+behavioral strategy---a \emph{grain of truth} (GoT)---then Bayesian merging implies
+asymptotic convergence to $\varepsilon$-Nash equilibrium. Yet Nachbar~\cite{Nac97,Nac05}
+and Foster--Young~\cite{FY01} showed that richness of the belief class and Bayesian
+rationality stand in deep tension. In two companion papers~\cite{Lee26a,Lee26b}, we
+formalized in Lean~4 the computability side of this obstruction: under any fixed
+prefix-compiled universal prior, any universal lower-semicomputable stochastic mixture,
+any measure-kernel universal prior, or any deterministic Turing oracle $X : \N \to \{0,1\}$,
+deterministically estimable policies cannot be uniformly $\varepsilon$-Bayes-optimal.
+
+The leading positive resolution of the grain of truth problem is the \emph{reflective
+oracle} (RO) framework introduced by Fallenstein, Taylor, and Christiano~\cite{FTC15},
+developed for repeated games by Leike, Taylor, and Fallenstein~\cite{LTF16}, and extended
+to limit-computable ($\Delta^0_2$) agents in extensive-form games by Wyeth, Hutter, Leike,
+and Taylor~\cite{WHLT25} (see also Meulemans et al.~\cite{MNWH25} and Kusum~\cite{Kus26}).
+By allowing probabilistic Turing machines to query a shared, randomized reflective oracle
+$O$ that answers self-referential probability queries consistently, the class of
+$O$-computable stochastic strategies becomes closed under Bayes-optimal and
+Thompson-sampling responses.
+
+\medskip
+\noindent\textbf{Central Thesis: Existence $\neq$ Robustness.}
+The reflective-oracle program establishes an elegant \emph{existence} theorem: there exists
+a non-computable fixed point $(O, \xi^O)$ at which mutual grain of truth holds. In this
+paper we put that fixed point on trial---not by contesting its existence, nor by
+repackaging computability barriers from~\cite{Lee26a,Lee26b}, but by proving that the
+reflective-oracle fixed point sits on a mathematical \emph{knife-edge}. Every theorem in
+this paper is completely \emph{computability-free}: it holds for arbitrary measure priors,
+arbitrary countable mixtures, and arbitrary (non-computable) behavioral kernels. Specifically,
+we isolate four structural axes of fragility:
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{Knife-Edge Minimax Forcedness and Countable Meta-Prior Escape
+    (Section~\ref{sec:metagot}).}
+    Formalized in \lean{MetaGoTRegress.lean}. Prior impossibility theorems for rational opponents~\cite{Nac97,Nac05,FY01} and our
+    own pure-opponent specializations (\lean{RationalMetaGoT.lean}, \lean{ZeroSumGen.lean})
+    left two natural defenses for the RO camp: (i)~randomization (full-support
+    tie-breaking / $\varepsilon$-exploration) eliminates pure-strategy obstructions, and
+    (ii)~oracle mismatch ($O_1 \neq O_2$) can be mitigated by placing a countable
+    \emph{meta-prior} $\Xi = \sum_k w_k \xi^{O_k}$ over reflective oracles.
+    We close both defenses across every paired zero-sum game in $\GameClass$ with
+    pure--mixed duality gap $\Delta_G = \overline{v} - v^* > 0$: any (possibly strictly
+    full-support randomized) on-path $\varepsilon_2$-optimal $\pi_2$ with a uniform
+    exploitability margin $\beta > 0$ breaks mutual GoT whenever
+    $\varepsilon_1 + \varepsilon_2 < (1-\delta)\beta$ (Theorem~\ref{thm:knife-edge}),
+    and induces a \emph{$\delta$-free} combined true regret of at least $\beta$ at every
+    jointly on-path history (Theorem~\ref{thm:delta-free-regret}). In any axiomatic
+    reflective-oracle system satisfying Wyeth et al.'s single-kernel extension, small
+    full-support $\lambda$-perturbations of exact Bellman selectors are globally
+    $\varepsilon_2$-optimal under every covering oracle $O^*$ yet escape \emph{every}
+    oracle in any fixed countable meta-prior $\Xi$ (Theorem~\ref{thm:meta-escape}).
+    A shared-oracle $3\times 3$ rock--paper--scissors contrast witness at $\beta = 0$
+    (Proposition~\ref{prop:rps-contrast}) confirms that exact minimax balance ($\beta = 0$)
+    is the sharp knife-edge separating possibility from collapse.
+
+  \item \textbf{Sharp $\delta$-Free Quantitative Oracle-Mismatch Bounds
+    (Section~\ref{sec:mismatch}).}
+    For any measure prior $P_1$ dominating a myopic stage exploiter with weight $w > 0$ in
+    any game $G \in \GameClass$ with $\Delta_G > 0$, we establish an explicit,
+    $\delta$-free round bound
+    $T < (\lfloor \log(1/w) / ((\Delta_G - \varepsilon)/(8 m^L)) \rfloor + 1)L$
+    for $\varepsilon < \Delta_G$ optimality violation, sharp at $\varepsilon = \Delta_G$,
+    together with on-policy collapse for $\varepsilon < (1-\delta)\Delta_G$ and an
+    instantiation under Wyeth et al.~\cite[App.~C]{WHLT25} pair extension ($O_1 \neq O_2$;
+    see Table~\ref{tab:lean-map}).
+
+  \item \textbf{The Discount-Factor Countability Dichotomy
+    (Section~\ref{sec:discount}).}
+    Under defective semimeasure priors allowing off-support punishment, a single
+    partially-supported policy can be \emph{exact} Bayes-optimal across the entire
+    uncountable interval $\delta \in [15/16, 1)$ in a $6\times 10$ game
+    (Theorem~\ref{thm:off-support}). Restoring measure-kernel beliefs in $2\times 2$
+    matching pennies restores countability of exact-optimal discount sets via power-series
+    analyticity (Theorem~\ref{thm:mp-countability}), illustrating the delicate dependence
+    of exact-optimality geometry on measure completion.
+
+  \item \textbf{Patience--Precision Boundary $\eta = o(1-\delta)$
+    (Section~\ref{sec:approx}).}
+    Formalized in \lean{ApproxBoundary.lean}. Any $\eta$-accurate measure prior over any $G \in \GameClass$ yields an
+    $(\varepsilon + 2\eta/(1-\delta))$-best response (Theorem~\ref{thm:approx-upper},
+    formalizing the folklore simulation lemma~\cite{KS02,Kak03}). Conversely, even under
+    full-support measure priors and uniform off-policy accuracy $\eta_{\TV} = \theta(1-\delta)$,
+    there exist $2\times 2$ matching-pennies instances where every exact Bayes-optimal
+    policy suffers persistent on-path regret $> \theta/40$ at arbitrarily late histories
+    (Theorem~\ref{thm:approx-lower}). Worst-case regret is thus bracketed in
+    $(\theta/40, 2\theta]$ for all $\theta \in (0,1)$, and the limits $\eta \to 0^+$ and
+    $\delta \to 1^-$ fail to commute (Corollary~\ref{cor:noncommute}).
+\end{enumerate}
+
+All seven headline theorems and their accompanying non-vacuity and sharpness witnesses are
+machine-checked in Lean~4 (v4.36.0) with Mathlib~\cite{Mathlib} via a single verification
+entry point \lean{VerifyPaper3.lean}, depending exclusively on the three standard axioms
+\lean{propext}, \lean{Classical.choice}, and \lean{Quot.sound}.
+
+% ==============================================================================
+\section{The Strongest Case for Reflective Oracles}\label{sec:steelman}
+% ==============================================================================
+
+Before presenting our impossibility and fragility results, we state the strongest fair case
+for the reflective-oracle resolution of the grain of truth problem~\cite{FTC15,LTF16,WHLT25}.
+A critique of reflective oracles that attacks a caricature is scientifically worthless; our
+results should be read as an exact boundary analysis relative to the genuine guarantees of
+the RO framework.
+
+\begin{enumerate}[label=(\textbf{RO\arabic*})]
+  \item \textbf{Existence and normal-form equilibria.}
+    Fallenstein, Taylor, and Christiano~\cite{FTC15} proved via compactness and fixed-point
+    methods that reflective oracles exist and yield Nash equilibria in one-shot normal-form
+    games. By allowing probabilistic Turing machines to make independent randomized oracle
+    queries, the class of $O$-computable stochastic strategies avoids the deterministic
+    diagonalization barriers of~\cite{Nac97,Lee26a,Lee26b}. In $2\times 2$ matching pennies
+    or $3\times 3$ rock--paper--scissors, shared-oracle agents can randomize uniformly and
+    sustain exact $0$-Nash equilibria with mutual dominance (Proposition~\ref{prop:rps-contrast}).
+
+  \item \textbf{Limit computability ($\Delta^0_2$) and informed vs.\ unknown repeated games.}
+    Leike, Taylor, and Fallenstein~\cite{LTF16} showed that reflective oracles exist in
+    $\Delta^0_2$, separating informed-game equilibrium from convergence in probability for
+    asymptotically optimal agents in unknown environments (constructed via Thompson sampling).
+    Wyeth et al.~\cite{WHLT25} extended the limit-computable ($\Delta^0_2$) framework to
+    extensive-form games and separately established an almost-sure history-distribution
+    guarantee for Bayes-optimal players in known repeated games~\cite[Thm.~21]{WHLT25}
+    without requiring Thompson exploration.
+
+  \item \textbf{Completed measures and randomized tie-breaking.}
+    Across~\cite{LTF16,WHLT25}, the positive guarantees rely on a \emph{shared} oracle $O$,
+    \emph{completed} probability measures $\bar{\lambda}^O_T$ so that each player's
+    predictive law dominates the opponent's true induced law, and randomized play rather
+    than deterministic tie-breaking.
+\end{enumerate}
+
+\noindent\textbf{What this paper does and does not claim.}
+None of our theorems contradict~\cite{FTC15,LTF16,WHLT25}. Rather, they map quantitative
+structural boundaries that arise when the positive regime is perturbed---shared oracle
+identity, vanishing exploitability margin, measure completion / $\varepsilon$-relaxation,
+and predictive accuracy $\eta$ relative to $1-\delta$ (note that exact stage minimax and
+$\eta = o(1-\delta)$ are structural fragility boundaries we isolate, not explicit
+hypotheses of~\cite{LTF16,WHLT25}). In particular:
+\begin{itemize}
+  \item Theorem~\ref{thm:knife-edge} holds \emph{regardless of oracle identity} (including
+    $O_1 = O_2$); it shows that full-support randomization alone is insufficient unless the
+    uniform exploitability margin $\beta$ vanishes.
+  \item Theorem~\ref{thm:meta-escape} proves \emph{one-step escape from any fixed countable
+    meta-prior} $\Xi = \sum_k w_k \xi^{O_k}$ for small uniform full-support trembles around
+    deterministic Bellman selectors, conditional on an axiomatic single-kernel extension
+    interface abstracting~\cite[App.~C]{WHLT25}.
+  \item Theorem~\ref{thm:approx-lower} uses a dogmatic point prior ($\mu \perp \nu$ on
+    infinite paths) and therefore does \emph{not} contradict Blackwell--Dubins merging for
+    well-specified mixtures; it establishes that the $2\eta/(1-\delta)$ rate of the
+    simulation lemma is tight under uniform $\eta$-accuracy without merging.
+\end{itemize}
+
+% ==============================================================================
+\section{Formal Model and Notation}\label{sec:setup}
+% ==============================================================================
+
+We work in the exact finite-game formalization shared with~\cite{Lee26a,Lee26b},
+using modules \lean{FiniteGames} and \lean{H4MeasurePrior} under
+\lean{Library.GrainOfTruth.Games}.
+
+\begin{definition}[Stage Game Class $\GameClass$]\label{def:game}
+For $m, n \ge 1$, a \emph{rewardable zero-counter game}
+$G \in \GameClass$ (\lean{RewardableZeroCounterGame}) consists of a payoff matrix
+$u_G : \mathrm{Fin}\,m \times \mathrm{Fin}\,n \to \Q \cap [0,1]$, a counter-move map
+$\mathrm{counter} : \mathrm{Fin}\,m \to \mathrm{Fin}\,n$ with $u_G(a, \mathrm{counter}(a)) = 0$
+and a strictly positive best response $\exists a',\, u_G(a', \mathrm{counter}(a)) > 0$
+(\lean{counter_best_pos}), a stage cap $\mathrm{stageCap}_G \in \R$ such that for every
+mixed row $p \in \Delta(\mathrm{Fin}\,m)$ there exists $b \in \mathrm{Fin}\,n$ with
+$\sum_a p(a)\,u_G(a,b) \le \mathrm{stageCap}_G$ (note that $\mathrm{stageCap}_G$ may be
+looser than the exact minimax value $v^*$ unless paired with a matching security strategy),
+and a positive reward gap $g_G > 0$ such that every row $a$ has some column $b$ with
+$u_G(a,b) \ge g_G$ (\lean{row_rewardable}). For a paired zero-sum game with minimax value
+$v^*$, we call $\overline{v} := \min_b \max_a u_G(a,b)$ the \emph{pure-column floor} and
+$\Delta_G := \overline{v} - v^*$ the \emph{pure--mixed duality gap}; in our theorems any
+valid lower bound $\overline{v} \le \min_b \max_a u_G(a,b)$ suffices. Standard examples
+include $2\times 2$ matching pennies ($u(a,b) = \mathbf{1}_{a=b}$, $v^* = \mathrm{stageCap} = 1/2$,
+$\overline{v} = 1$), $k\times k$ matching pennies, and $3\times 3$ rock--paper--scissors
+($u \in \{0, 1/2, 1\}$, $v^* = \mathrm{stageCap} = 1/2$, $\overline{v} = 1$).
+\end{definition}
+
+A history $h \in \Hist_{m,n} := (\mathrm{Fin}\,m \times (\mathrm{Fin}\,n \times \Q))^*$
+records action--observation--reward triples; $\mathrm{finiteChild}_G(h,a,b)$ appends
+$(a, (b, u_G(a,b)))$. A \emph{policy} $\pi : \Hist_{m,n} \to \Delta(\mathrm{Fin}\,m)$
+maps histories to probability mass functions (\lean{PMF}) over actions, with action-path
+likelihood $\pi.\mathrm{historyMass}(h)$. An \emph{opponent semimeasure}
+$\nu$ (\lean{FiniteOpponentSemimeasure}) assigns move masses
+$\nu.\mathrm{moveMass}(h, b) \in [0,1]$ summing to $\le 1$; it is a \emph{measure kernel}
+(\lean{IsMeasureKernel}) if $\sum_{b} \nu.\mathrm{moveMass}(h,b) = 1$ for every $h$.
+A \emph{prior} $P$ over an index type $I$ assigns nonnegative weights $w_i$ with
+$\sum_i w_i \le 1$ and opponent semimeasures $\nu_i$. The \emph{evidence} of $h$ is
+$\Ev_G(P, h) := \sum_i w_i \, \mathrm{historyMass}_G(\nu_i, h)$, the predictive probability
+is $q_P(h,b) := \mathrm{nextMass}_G(P,h,b) / \Ev_G(P,h)$ (with $0/0 = 0$ in $\R_{\ge 0}\cup\{\infty\}$),
+and for $\delta \in [0,1)$ the \emph{normalized discounted value} is
+\[
+  \NV_G(P, \pi, \delta, h) := (1-\delta)\,\sup_{k \in \N} V^{(k)}_G(P, \pi, \delta, h) \in [0,1].
+\]
+For a single kernel $\nu$, $\mathrm{pointPriorOf}(\nu)$ places unit weight on $\nu$.
+
+\begin{definition}[Dominance, On-Path Optimality, and Zero-Sum Coordinates]
+Let $G \in \GameClass$ and $P$ be a prior.
+\begin{enumerate}[label=(\alph*)]
+  \item $P$ \emph{dominates} $\nu$ with constant $w > 0$ (\lean{DominatesKernelGame})
+    if $w \cdot \mathrm{historyMass}_G(\nu, h) \le \Ev_G(P, h)$ for every $h \in \Hist_{m,n}$.
+  \item $\pi$ is \emph{on-path $\varepsilon$-Bayes-optimal} (\lean{EpsOptimalOnPathGame})
+    if $\NV_G(P, \rho, \delta, h) \le \NV_G(P, \pi, \delta, h) + \varepsilon$ for every $\rho$
+    and every $h$ with $\pi.\mathrm{historyMass}(h) > 0$ and $\Ev_G(P, h) > 0$. It is
+    \emph{globally $\varepsilon$-optimal} (\lean{EpsOptimalGame}) if this holds for every $h$
+    with $\Ev_G(P, h) > 0$.
+  \item A pair $(G, G_2) \in \GameClass \times \mathcal{G}_{n,m}$ is a \emph{paired zero-sum
+    transpose} if $u_{G_2}(b, a) = 1 - u_G(a, b)$ for all $a, b$. The involution
+    $\mathrm{toP2Gen} : \Hist_{m,n} \to \Hist_{n,m}$ maps each step $(a, (b, r))$ to
+    $(b, (a, 1-r))$; $\mathrm{p1AsOppGen}(\pi_1)$ and $\mathrm{p2AsOppGen}(\pi_2)$ view
+    each player's stochastic policy as a measure kernel in the opponent's coordinates.
+\end{enumerate}
+\end{definition}
+
+% ==============================================================================
+\section{Main Result: Knife-Edge Minimax Forcedness and Meta-Prior Escape}\label{sec:metagot}
+% ==============================================================================
+
+This section presents our headline result (\lean{Library.GrainOfTruth.Games.MetaGoTRegress},
+theorem \lean{meta_got_regress}), which removes the purity assumption of prior rational-vs-rational
+impossibility theorems and establishes one-step escape from arbitrary countable meta-priors.
+
+\begin{definition}[Uniform Exploitability Margin]\label{def:margin}
+For $G \in \GameClass$, $v^* \in \R$, and $\beta > 0$, a (possibly stochastic) policy
+$\pi_2 : \Hist_{n,m} \to \Delta(\mathrm{Fin}\,n)$ has \emph{uniform exploitability margin
+$\beta$ above $v^*$} (\lean{NonMinimaxMargin} for $(G, \pi_2, v^*, \beta)$) if for every history
+$g \in \Hist_{n,m}$ there exists a pure row $a \in \mathrm{Fin}\,m$ such that
+\[
+  \sum_{b \in \mathrm{Fin}\,n} \pi_2(g)(b) \cdot u_G(a, b) \;\ge\; v^* + \beta.
+\]
+\end{definition}
+
+Observe that pure policies $\pi_2$ automatically satisfy Definition~\ref{def:margin} with
+$\beta = \Delta_G := \overline{v} - v^*$ whenever every column admits a pure best response
+earning at least $\overline{v} > v^*$. Crucially, however, Definition~\ref{def:margin}
+permits \emph{strictly full-support randomized} policies---for instance, any $\lambda$-mixture
+between a pure action and uniform noise with $\lambda < \Delta_G$, or in $2\times 2$ matching
+pennies any distribution with bias $\ge \beta$ away from $(1/2, 1/2)$.
+
+\begin{theorem}[Knife-Edge Minimax Forcedness for Arbitrary Randomized Policies]\label{thm:knife-edge}
+Let $(G, G_2) \in \GameClass \times \mathcal{G}_{n,m}$ be a paired zero-sum transpose with
+mixed security strategies $p_{\mathrm{sec}} \in \Delta(\mathrm{Fin}\,m)$ guaranteeing
+$\ge v^*$ in $G$ and $q_{\mathrm{sec}} \in \Delta(\mathrm{Fin}\,n)$ guaranteeing
+$\ge 1 - v^*$ in $G_2$. Let $P_1, P_2$ be arbitrary measure-kernel priors, $\delta \in [0,1)$,
+$\beta > 0$, and $\varepsilon_1, \varepsilon_2 \ge 0$ satisfy
+\[
+  \varepsilon_1 + \varepsilon_2 \;<\; (1 - \delta)\,\beta.
+\]
+If $\pi_1$ is on-path $\varepsilon_1$-Bayes-optimal under $(G, P_1, \delta)$ and $\pi_2$ is
+an arbitrary (possibly strictly full-support randomized) on-path $\varepsilon_2$-Bayes-optimal
+policy under $(G_2, P_2, \delta)$ satisfying \lean{NonMinimaxMargin} for $(G, \pi_2, v^*, \beta)$, then for
+all $w_1, w_2 > 0$,
+\begin{align*}
+  \neg\Big(&\mathrm{DominatesKernelGame}(G, P_1, \mathrm{p2AsOppGen}\,\pi_2, w_1) \\
+    &\wedge\; \mathrm{DominatesKernelGame}(G_2, P_2, \mathrm{p1AsOppGen}\,\pi_1, w_2)\Big).
+\end{align*}
+\end{theorem}
+
+\begin{proof}[Proof idea]
+Assume both dominance bounds hold; evaluating at the empty history gives $0 < w_i \le 1$.
+Along the independent joint trajectory $\pi_1 \times \pi_2$, every supported history $h$
+has positive evidence under both priors and satisfies stochastic zero-sum transport:
+\begin{align*}
+  &\NV_G\big(\mathrm{pointPriorOf}(\mathrm{p2AsOppGen}\,\pi_2), \pi_1, \delta, h\big) \\
+  &\quad + \NV_{G_2}\big(\mathrm{pointPriorOf}(\mathrm{p1AsOppGen}\,\pi_1), \pi_2, \delta, \mathrm{toP2Gen}\,h\big) = 1.
+\end{align*}
+Using a square-root likelihood-ratio (Hellinger/Bhattacharyya) drift argument over the
+joint trajectory, the cumulative expected squared total-variation error of both priors is
+uniformly bounded by $\log(1/w_1) + \log(1/w_2)$ (or equivalently via a Lyapunov potential
+on the joint tree). Choosing a horizon $L$ with $2\delta^L$ small and an error budget
+$\eta > 0$, a single combined pigeonhole step over length-$L$ blocks locates a single
+jointly on-path history $h_T$ where both players' $L$-step prediction errors are $\le \eta$.
+At $h_T$, Player~1 deviates by playing the margin row $a^*$ at step $0$ (losing at most
+$\TV \le \sqrt{\eta}$ against $q_1(h_T)$) and switching to $p_{\mathrm{sec}}$ at all
+subsequent steps (which guarantees $\ge v^*$ directly under the measure prior $P_1$ without
+requiring off-path merging). Player~2 compares against $q_{\mathrm{sec}}$ ($\ge 1 - v^*$).
+Applying finite-horizon value transfer only to the \emph{played} policies $\pi_1, \pi_2$
+and summing via zero-sum transport yields
+$1 \ge 1 + ((1-\delta)\beta - \varepsilon_1 - \varepsilon_2) - O(\sqrt{L\eta} + \delta^L) > 1$,
+a contradiction.
+\end{proof}
+
+\begin{theorem}[$\delta$-Free Persistent On-Path $\gamma$-Nash Failure]\label{thm:delta-free-regret}
+Under the game and margin hypotheses of Theorem~\ref{thm:knife-edge} (for any $\delta \in [0,1)$
+and any policies $\pi_1, \pi_2$ satisfying \lean{NonMinimaxMargin} for $(G, \pi_2, v^*, \beta)$), at \emph{every}
+jointly on-path history $h$ ($\pi_1.\mathrm{historyMass}(h) > 0$ and
+$\mathrm{historyMass}_G(\mathrm{p2AsOppGen}\,\pi_2, h) > 0$), there exist deviating
+policies $\rho_1, \rho_2$ such that
+\begin{align*}
+  &\Big(\NV_G(\nu_2, \rho_1, \delta, h) - \NV_G(\nu_2, \pi_1, \delta, h)\Big) \\
+  &\quad + \Big(\NV_{G_2}(\nu_1, \rho_2, \delta, \mathrm{toP2Gen}\,h) - \NV_{G_2}(\nu_1, \pi_2, \delta, \mathrm{toP2Gen}\,h)\Big)
+  \;\ge\; \beta,
+\end{align*}
+where $\nu_2 = \mathrm{pointPriorOf}(\mathrm{p2AsOppGen}\,\pi_2)$ and
+$\nu_1 = \mathrm{pointPriorOf}(\mathrm{p1AsOppGen}\,\pi_1)$. In particular, at least one
+player suffers true regret at least $\beta/2$ at every jointly on-path history, independently
+of $\delta \in [0,1)$.
+\end{theorem}
+
+\begin{proof}[Proof idea]
+Because \lean{NonMinimaxMargin} holds at \emph{every} history $g$, the deterministic
+deviator $\rho_1(u) := \delta_{a^*(\mathrm{toP2Gen}\,u)}$ earns at least $v^* + \beta$ at
+\emph{every} stage against $\pi_2$, giving $\NV_G(\nu_2, \rho_1, \delta, h) \ge v^* + \beta$,
+while $\rho_2 \equiv q_{\mathrm{sec}}$ earns at least $1 - v^*$ at every stage against $\pi_1$.
+Subtracting the zero-sum identity $\NV_G(\pi_1) + \NV_{G_2}(\pi_2) = 1$ yields a
+$\delta$-free regret sum $\ge \beta$.
+\end{proof}
+
+To connect Theorems~\ref{thm:knife-edge}--\ref{thm:delta-free-regret} to reflective
+oracles without restricting to a single oracle $O_1$, we introduce an axiomatic
+generalization \lean{ReflectiveOracleSystemGen} (for $m \times n$ games) abstracting~\cite[Def.~7 \& App.~C]{WHLT25}:
+it specifies a program type $\mathrm{Prog}$, an oracle predicate $\mathrm{IsReflective}$,
+measure-kernel completions $\mathrm{completion}_1(O, T)$ and $\mathrm{completion}_2(O, T)$,
+positive-weight universal priors $\xi^O_1, \xi^O_2$, and the single-kernel extension axiom
+\lean{covers_measure2}: every measure kernel $\nu$ on $\Hist_{n,m}$ equals
+$\mathrm{completion}_2(O^*, T_1)$ for some reflective oracle $O^*$ and program $T_1$.
+Given any countable family of reflective oracles $\{O_k\}_{k \in \N}$ and positive
+meta-weights $\mathrm{metaW}_k > 0$ with $\sum_{k=0}^\infty \mathrm{metaW}_k \le 1$, we
+form the flattened \emph{countable meta-prior}
+\[
+  \Xi := \sum_{k \in \N} \mathrm{metaW}_k \, \xi^{O_k}_1
+  \quad\text{on }\N \times \mathrm{Prog}
+  \qquad \text{(\lean{metaPrior})}.
+\]
+For any $\lambda \in (0,1)$, the \emph{full-support $\lambda$-perturbed Bellman policy}
+\lean{randBellmanPolicy} mixes weight $1-\lambda$ on the exact $0$-optimal Dirac-valued
+Bellman selector \lean{bellmanPolicy} (from \lean{FiniteGames.lean}) with weight $\lambda$
+on the uniform distribution over $\mathrm{Fin}\,n$.
+
+\begin{theorem}[One-Step Escape from Any Fixed Countable Meta-Prior]\label{thm:meta-escape}
+Let $(G, G_2)$ be a paired zero-sum transpose with security strategies at $v^*$ and pure
+column best-response floor $\overline{v}$ satisfying $\Delta_G := \overline{v} - v^* > 0$.
+Let $S$ be any \lean{ReflectiveOracleSystemGen} over $m \times n$ games, $\{O_k\}_{k \in \N}$ any countable
+family of reflective oracles, $\mathrm{metaW}_k > 0$ with $\sum_k \mathrm{metaW}_k \le 1$,
+$\delta \in [0,1)$, $\varepsilon_1 \ge 0$, $\varepsilon_2 > 0$, and $\lambda \in (0,1)$ satisfy
+\[
+  \lambda \le \varepsilon_2 (1-\delta), \qquad
+  \lambda < \Delta_G, \qquad
+  \varepsilon_1 + \varepsilon_2 < (1-\delta)(\Delta_G - \lambda).
+\]
+Then for every policy $\pi_1$ that is on-path $\varepsilon_1$-Bayes-optimal under the
+countable meta-prior $\Xi$:
+\begin{enumerate}[label=(\alph*)]
+  \item There exists a reflective oracle $O^*$ and program $T_1$ with
+    $\mathrm{completion}_2(O^*, T_1) = \mathrm{p1AsOppGen}(\pi_1)$.
+  \item For \emph{every} such covering oracle $O^*$, the policy
+    $\pi_2 := \mathrm{randBellmanPolicy}(G_2, \xi^{O^*}_2, \delta, \lambda)$ simultaneously
+    satisfies:
+    \begin{enumerate}[label=(\roman*)]
+      \item \emph{Strictly full-support randomized:}
+        $\pi_2(g)(b) \ge \lambda / n > 0$ for all $g, b$;
+      \item \emph{Globally $\varepsilon_2$-Bayes-optimal under $\xi^{O^*}_2$:}
+        \lean{EpsOptimalGame} holds for $(G_2, \xi^{O^*}_2, \delta, \varepsilon_2, \pi_2)$;
+      \item \emph{Escapes the entire countable meta-prior $\Xi$:}
+        $\mathrm{completion}_1(O_k, T) \neq \mathrm{p2AsOppGen}(\pi_2)$ for all $k \in \N$
+        and $T \in \mathrm{Prog}$, and $\neg\mathrm{DominatesKernelGame}(G, \Xi, \mathrm{p2AsOppGen}\,\pi_2, w_1)$
+        for every $w_1 > 0$;
+      \item \emph{$\delta$-free persistent regret:} at every jointly on-path history $h$,
+        the combined true regret of $(\pi_1, \pi_2)$ is at least $\Delta_G - \lambda$.
+    \end{enumerate}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}[Proof idea]
+Part~(a) is immediate from \lean{covers_measure2}. For~(b)(ii), finite-horizon induction
+on $k$ bounds the normalized Bellman perturbation loss by
+$D_{k+1} \le \lambda + (1-\lambda)\delta D_k$, closing at
+$D_k \le \lambda/(1-\delta) \le \varepsilon_2$ (indeed $\lambda/(1-(1-\lambda)\delta)$);
+combining with exact $0$-optimality of \lean{bellmanPolicy} (\lean{exists_exact_bayes_optimal})
+gives global $\varepsilon_2$-optimality. Because \lean{bellmanPolicy} is pointwise pure
+and $\overline{v} \le 1$, $\pi_2$ satisfies \lean{NonMinimaxMargin} with
+$\beta = \Delta_G - \lambda$. Since $T_1$ gives $\xi^{O^*}_2$-dominance of $\pi_1$,
+Theorem~\ref{thm:knife-edge} rules out $\Xi$-dominance of $\pi_2$ (hence every component
+$(k, T)$ of $\Xi$), and Theorem~\ref{thm:delta-free-regret} gives~(b)(iv).
+\end{proof}
+
+\begin{proposition}[Possibility Contrast at $\beta = 0$ and Non-Vacuity on $3\times 3$ RPS]\label{prop:rps-contrast}
+In $3\times 3$ rock--paper--scissors ($G_2 = G$, $v^* = 1/2$, $\overline{v} = 1$,
+$\Delta_G = 1/2$), the uniform policy $\pi_1 = \pi_2 = \mathrm{unif}_3$ under the shared
+measure prior $P = \mathrm{pointPriorOf}(\mathrm{unif}_3)$ achieves mutual dominance
+($w = 1$) and exact $0$-optimality ($\varepsilon_1 = \varepsilon_2 = 0$), showing that
+$\beta > 0$ in Theorem~\ref{thm:knife-edge} is necessary. Separately, the game and
+parameter hypotheses of Theorems~\ref{thm:knife-edge}--\ref{thm:meta-escape} are jointly
+satisfiable at $\delta = 1/2$, $\varepsilon_1 = \varepsilon_2 = 1/16$, $\lambda = 1/32$,
+$\mathrm{metaW}_k = 2^{-(k+1)}$ (\lean{NonVacuity.lean}, zero \lean{sorry}; this witness
+establishes possibility at $\beta = 0$ and parameter satisfiability, not tightness of the
+$(1-\delta)\beta$ cutoff).
+\end{proposition}
+
+\begin{remark}[Honest Scope of Theorem~\ref{thm:meta-escape}]
+Theorem~\ref{thm:meta-escape} proves one-step escape from a fixed countable meta-prior
+using an adversarial near-pure perturbed selector (\lean{randBellmanPolicy}) that retains
+a uniform exploitability margin $\ge \Delta_G - \lambda$; it does \emph{not} provide a
+sensitivity bound for perturbations around a shared-oracle minimax equilibrium (where
+$\beta = 0$, as in Proposition~\ref{prop:rps-contrast}). Moreover, \lean{covers_measure2}
+is an axiomatic interface abstracting~\cite[App.~C]{WHLT25}; establishing literal kernel
+representability and operational oracle implementability of the particular Bellman selector
+inside each covering oracle remains outside our abstract interface.
+\end{remark}
+
+% ==============================================================================
+\section{Sharp Quantitative Oracle-Mismatch and General-Game Bounds}\label{sec:mismatch}
+% ==============================================================================
+
+Complementing the rational-opponent results of Section~\ref{sec:metagot}, we also formalize
+\emph{explicit finite-round} quantitative grain-of-truth collapse bounds for arbitrary
+measure priors against myopic stage exploiters, generalizing Nachbar~\cite{Nac97,Nac05}
+and Foster--Young~\cite{FY01} across $\GameClass$ (\lean{OracleMismatchImpossibility.lean},
+\lean{RationalMetaGoT.lean}, \lean{ZeroSumGen.lean}).
+
+\begin{theorem}[$\delta$-Free Quantitative GoT Collapse with Explicit Round Bound]\label{thm:quant-mismatch}
+Let $G \in \GameClass$ admit a pure column best-response floor $\overline{v}$ with
+$\Delta_G := \overline{v} - \mathrm{stageCap}_G > 0$, let $P_1$ be any measure-kernel
+prior, $\pi_1$ any policy, and $\mathrm{stageExploiter}(G, \pi_1)$ a myopic column
+capping Player~1's immediate expected payoff at $\le \mathrm{stageCap}_G$.
+\begin{enumerate}[label=(\alph*)]
+  \item \emph{Persistent $\gamma < \Delta_G$ Nash failure:} Against
+    $\mathrm{stageExploiter}(G, \pi_1)$, Player~1's true normalized value is
+    $\le \mathrm{stageCap}_G$ while \lean{bestRow} earns $\ge \overline{v}$ at every
+    consistent history and every $\delta \in [0,1)$.
+  \item \emph{Explicit round bound for the $\delta$-independent threshold ($\varepsilon < \Delta_G$):}
+    If $P_1$ dominates $\mathrm{stageExploiter}(G, \pi_1)$ with constant $w > 0$, then
+    for every $\delta \in [0,1)$, every $\varepsilon \in [0, \Delta_G)$, and every
+    $L \ge 1$ with $\delta^L \le (\Delta_G - \varepsilon)/4$, there exist a
+    positive-evidence history $h$ of length
+    \[
+      |h| \;<\; \left(\left\lfloor \frac{\log(1/w)}{(\Delta_G - \varepsilon)/(8 m^L)} \right\rfloor + 1\right) L
+    \]
+    and a policy $\rho$ satisfying $\NV_G(P_1, \rho, \delta, h) > \NV_G(P_1, \pi_1, \delta, h) + \varepsilon$.
+    (Here the optimality threshold $\Delta_G$ is $\delta$-independent, while the round
+    bound depends on $\delta$ through $L$: uniform action probing over the $m$-ary tree
+    introduces the $m^L$ factor to control every depth-$L$ continuation, so the resulting
+    positive-evidence history $h$ may lie off $\pi_1$'s own support.)
+    This threshold is sharp: in $2\times 2$ matching pennies and $3\times 3$ RPS,
+    $\pi_1 = \mathrm{unif}$ against a point prior achieves exact regret $\Delta_G = 1/2$.
+  \item \emph{On-policy reachable collapse ($\varepsilon < (1-\delta)\Delta_G$):}
+    If $P_1$ dominates $\mathrm{stageExploiter}(G, \pi_1)$ with constant $w > 0$ and
+    $p_{\mathrm{sec}}$ is a mixed security strategy guaranteeing $\ge \mathrm{stageCap}_G$,
+    then for every $\varepsilon \in [0, (1-\delta)\Delta_G)$ there exist a $\pi_1$-reachable
+    positive-evidence history $h$ (found via on-policy probing along $\pi_1$) and $\rho$
+    beating $\pi_1$ by strictly more than $\varepsilon$.
+  \item \emph{Axiomatic $O_1 \neq O_2$ mismatch corollary (\lean{OracleMismatchImpossibility.lean}):}
+    In $2\times 2$ matching pennies, for every \lean{ReflectiveOracleSystem} satisfying
+    Wyeth et al.~\cite[App.~C]{WHLT25} pair extension, every reflective $O_1$, every
+    $\delta \in [0,1)$, $\varepsilon \in [0, 1/2)$, and every globally $\varepsilon$-optimal
+    $\pi_1$ under $\xi^{O_1}$, there exists $O_2 \neq O_1$ whose universal prior covers
+    both $\pi_1$ and $\mathrm{myopicExploiter}(\pi_1)$, while $\xi^{O_1}$ omits
+    $\mathrm{myopicExploiter}(\pi_1)$.
+\end{enumerate}
+\end{theorem}
+
+The pure-opponent specializations (\lean{RationalMetaGoT.lean} for $2\times 2$ matching
+pennies and \lean{ZeroSumGen.lean} Part~2 for general $m \times n$ paired zero-sum games)
+appear as the $\lambda = 0$ boundary of Theorem~\ref{thm:knife-edge} with $\beta = \Delta_G$.
+
+% ==============================================================================
+\section{The Discount-Factor Countability Dichotomy}\label{sec:discount}
+% ==============================================================================
+
+A second subtle assumption of the RO framework~\cite{LTF16,WHLT25} is \emph{measure
+completion}: non-halting programs are artificially completed into probability measures
+$\bar{\lambda}^O_T$ rather than left as defective semimeasures, and agents optimize for
+a countable (computable) set of discount factors. We formalize a sharp dichotomy for
+\emph{exact} ($\varepsilon = 0$) Bayes optimality: let
+$\mathrm{OptimalDiscounts}(G, P, \pi) := \{\delta \in [0,1) : \pi \text{ is exact on-path
+Bayes-optimal under }(G, P, \delta)\}$.
+
+\begin{theorem}[Uncountable Exact-Optimality Interval Under Defective Semimeasures]\label{thm:off-support}
+(\lean{OffSupportDiscountCounterexample.lean}, theorem \lean{off_support_discount_counterexample}.)
+There exist a $6\times 10$ game $G \in \mathcal{G}_{6,10}$, a defective semimeasure prior
+$P$ (which also satisfies counter-block coverage while allowing off-support mass loss /
+punishment via zero continuation mass off the policy's support), and a single partially
+supported policy $\pi$ such that
+\[
+  \left[\frac{15}{16},\, 1\right) \;\subseteq\; \mathrm{OptimalDiscounts}(G, P, \pi).
+\]
+In particular, $\mathrm{OptimalDiscounts}(G, P, \pi)$ is uncountable.
+\end{theorem}
+
+\begin{theorem}[Countability Restored Under Measure Priors in Matching Pennies]\label{thm:mp-countability}
+Say a prior $P$ satisfies \emph{counter-block coverage} (\lean{CoversCounterBlock}) for a
+policy $\pi$ if $P$ assigns strictly positive weight to the opponent kernel that counters
+$\pi$ on finite probing blocks (forcing posterior forecasts to track the counter-block
+kernel along high-probability trajectories). In $2\times 2$ matching pennies, for every
+measure-kernel prior $P$ and every policy $\pi$ for which $P$ satisfies
+\lean{CoversCounterBlock}, the set $\mathrm{OptimalDiscounts}(G_{\mathrm{MP}}, P, \pi)$ is
+countable (Table~\ref{tab:lean-map}). Consequently, no countable class of
+policies---each covered by $P$ via \lean{CoversCounterBlock}---can provide an exact
+Bayes-optimal response for every $\delta \in [0,1)$.
+\end{theorem}
+
+\begin{proof}[Proof idea]
+For each reachable history $h$ and action pair $a \neq a'$, let $W_{h,a}(\delta)$ be the
+discounted value of forcing action $a$ at $h$ and thereafter following the \emph{fixed}
+policy $\pi$. Each difference $W_{h,a}(\delta) - W_{h,a'}(\delta)$ is a power series
+analytic on $(-1,1)$ with $\delta$-independent coefficients. If
+$\mathrm{OptimalDiscounts}(G_{\mathrm{MP}}, P, \pi)$ were uncountable, then by isolatedness
+of zeros of non-zero analytic functions (cf.\ Blackwell~\cite{Bla62}) this difference would
+vanish identically at every reachable history where $\pi$ mixes, forcing the immediate
+one-step forecasts at all such histories to tie. Counter-block coverage then supplies a
+late block on which posterior forecasts are strictly biased, forcing pure low-payoff play
+across the block and contradicting the security value $1/2$ achievable by the uniform
+policy.
+\end{proof}
+
+\begin{remark}[Scope of the Dichotomy]
+Two caveats are essential. First, Theorems~\ref{thm:off-support} and~\ref{thm:mp-countability}
+concern \emph{exact} ($\varepsilon = 0$) Bayes optimality: when $\varepsilon > 0$ is
+permitted, any policy $\pi$ with strict slack at $\delta_0$ remains $\varepsilon$-optimal
+on an open neighborhood of $\delta_0$ by uniform continuity of the normalized discount
+weights, so a countable subcover covers $[0,1)$; likewise, without \lean{CoversCounterBlock},
+a fair point prior already yields an uncountable exact-optimal discount set under a measure
+kernel. Second, because Theorem~\ref{thm:off-support} uses a $6\times 10$ game and
+Theorem~\ref{thm:mp-countability} uses $2\times 2$ matching pennies, game dimension and
+measure completion remain partially confounded; extending Theorem~\ref{thm:mp-countability}
+to general $m\times n$ games is left to future work.
+\end{remark}
+
+% ==============================================================================
+\section{The Patience--Precision Boundary for $\eta$-Accurate Priors}\label{sec:approx}
+% ==============================================================================
+
+Because reflective oracles are non-computable ($\Delta^0_2$), practical or bounded
+approximations naturally introduce predictive misspecification $\eta > 0$. Here we
+formalize the exact trade-off between uniform predictive accuracy $\eta$ and agent patience
+$\delta \to 1^-$ directly at the level of predictive kernels (\lean{ApproxBoundary.lean},
+theorem \lean{approx_boundary}; connecting oracle-query approximation error to uniform
+kernel TV error is a separate step not formalized here).
+
+A measure prior $P$ is \emph{uniformly $\eta$-accurate} for a measure kernel $\nu$ on $G$
+(\lean{EtaAccurateOn} for $(G, P, \nu, \eta)$) if for every $\nu$-consistent history $h$, $\Ev_G(P, h) > 0$
+and $\frac{1}{2}\sum_b |q_P(h, b) - \nu.\mathrm{moveMass}(h,b)| \le \eta$.
+
+\begin{theorem}[Simulation Upper Bound — General $m \times n$ Games]\label{thm:approx-upper}
+For every $G \in \GameClass$, every measure-kernel prior $P$ and measure kernel $\nu$
+satisfying \lean{EtaAccurateOn} for $(G, P, \nu, \eta)$, every $\delta \in [0,1)$, and every $\nu$-consistent
+history $h$:
+\begin{enumerate}[label=(\alph*)]
+  \item For every policy $\rho$,
+    $|\NV_G(P, \rho, \delta, h) - \NV_G(\mathrm{pointPriorOf}\,\nu, \rho, \delta, h)| \le \eta / (1-\delta)$.
+  \item Every globally $\varepsilon$-Bayes-optimal policy $\pi$ under $(G, P, \delta)$ is
+    an $(\varepsilon + 2\eta/(1-\delta))$-best response against $\nu$ at $h$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Rate-Sharp $\theta$-Family Recurrent Patient-Agent Lower Bound]\label{thm:approx-lower}
+For every $\theta \in (0,1)$, every $\eta \in (0, \theta/6)$, and $\delta := 1 - \eta$,
+there exist full-support measure kernels $\mu, \nu$ on $2\times 2$ matching pennies
+satisfying \lean{EtaAccurateOn} for $(G_{\mathrm{MP}}, \mathrm{pointPriorOf}\,\mu, \nu, \theta(1-\delta))$ such that:
+\begin{enumerate}[label=(\alph*)]
+  \item An exact $0$-Bayes-optimal policy $\pi_0$ exists for $(\mathrm{pointPriorOf}\,\mu, \delta)$;
+  \item For \emph{every} globally exact $0$-Bayes-optimal policy $\pi$ for
+    $(\mathrm{pointPriorOf}\,\mu, \delta)$ and \emph{every} $T \in \N$, there exist an
+    on-path history $h$ of length $|h| \ge T$ ($\pi.\mathrm{historyMass}(h) > 0$,
+    $\mathrm{historyMass}_{G_{\mathrm{MP}}}(\nu, h) > 0$) and a deviating policy $\rho$
+    such that
+    \[
+      \NV_{G_{\mathrm{MP}}}(\mathrm{pointPriorOf}\,\nu, \rho, \delta, h)
+      \;>\; \NV_{G_{\mathrm{MP}}}(\mathrm{pointPriorOf}\,\nu, \pi, \delta, h) + \frac{\theta}{40}.
+    \]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}[Proof idea]
+We encode a four-phase renewal automaton (\lean{Fork}, \lean{Safe}, \lean{Trap},
+\lean{Cooldown} of length $L$ with $\delta^L < \theta/16$) inside $2\times 2$ matching
+pennies. At \lean{Fork}, action $1$ enters the absorbing \lean{Safe} state paying
+$s = 3/4 + \theta/18$; action $0$ enters \lean{Trap}, where $\mu$ exits to \lean{Cooldown}
+at rate $(1-\theta)\eta$ while $\nu$ exits at rate $\eta$ (differing in TV by exactly
+$\theta\eta = \theta(1-\delta)$). Under $\mu$, the slower exit rate makes \lean{Trap}
+strictly superior to \lean{Safe}, forcing every exact optimal $\pi$ to choose action $0$
+at every \lean{Fork}. Under $\nu$, the faster exit rate drops \lean{Trap}'s value below
+$3/4 + \theta/64$, creating regret $> \delta \cdot ((\theta/18) - (\theta/64)) > \theta/40$
+at every recurrent \lean{Fork} history of arbitrary length $\ge T$.
+\end{proof}
+
+\begin{corollary}[Non-Commuting Worst-Case Limits]\label{cor:noncommute}
+For $\eta > 0$ and $\delta \in [0,1)$, define the worst-case persistent on-path regret
+$R(\eta, \delta)$ as the supremum, over all $\eta$-accurate full-support measure instances
+$(P, \nu)$ and globally exact $0$-Bayes-optimal policies $\pi$ for $(P, \delta)$, of
+$\limsup_{T \to \infty} \sup_{|h| \ge T} \mathrm{Regret}(\pi, \nu, \delta, h)$ over
+jointly supported histories $h$. Then for every fixed $\delta \in [0,1)$,
+$\lim_{\eta \to 0^+} R(\eta, \delta) = 0$ (Theorem~\ref{thm:approx-upper}), whereas for
+every fixed $\eta > 0$ and $\theta \in (0,1)$, all
+$\delta \in (\max(1-\theta/6, 1-\eta/\theta), 1)$ admit arbitrarily late supported
+histories with regret $> \theta/40$ (Theorem~\ref{thm:approx-lower}), whence
+$\liminf_{\delta \to 1^-} R(\eta, \delta) \ge 1/40$.
+\end{corollary}
+
+% ==============================================================================
+\section{Lean~4 Verification Architecture and Discussion}\label{sec:lean}
+% ==============================================================================
+
+Every theorem in this paper is machine-checked in Lean~4 (v4.36.0) with Mathlib~\cite{Mathlib}.
+Reproducibility is audited through two distinct checks: (i)~the standalone entry point
+\lean{VerifyPaper3.lean} imports all seven headline declarations and prints their exact
+axiom footprints---every declaration depends solely on
+\lean{[propext, Classical.choice, Quot.sound]}---and (ii)~each batch's accompanying
+\lean{NonVacuity.lean} witness file (including the $3\times 3$ RPS shared-oracle contrast
+and parameter-satisfiability proofs of Proposition~\ref{prop:rps-contrast}) is independently
+typechecked with zero \lean{sorry} and verified by \lean{lake comparator --paranoid}
+(zero violations). Table~\ref{tab:lean-map} summarizes the complete mapping.
+
+\begin{table}[htbp]
+\centering
+\caption{Complete Paper-to-Lean~4 verification map (\lean{VerifyPaper3.lean}, 7/7 theorems,
+3 standard axioms, zero \lean{sorry}).}\label{tab:lean-map}
+\footnotesize
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.2cm} >{\raggedright\arraybackslash}p{6.3cm} Y@{}}
+\toprule
+Paper Result & Lean~4 Module \& Theorem & Scope / Key Feature \\
+\midrule
+Thms.~\ref{thm:knife-edge}--\ref{thm:meta-escape} &
+  \lean{MetaGoTRegress}\newline\quad\lean{.meta_got_regress} &
+  General $m\times n$, randomized $\pi_2$, $\delta$-free regret, countable meta-prior $\Xi$ \\
+Thm.~\ref{thm:quant-mismatch}(a--c) &
+  \lean{ZeroSumGen}\newline\quad\lean{.zero_sum_gen} &
+  General $m\times n$, explicit $m^L$ round bound, pure-$\pi_2$ mutual GoT \\
+Thm.~\ref{thm:quant-mismatch}(d) &
+  \lean{OracleMismatchImpossibility}\newline\quad\lean{.oracle_mismatch_impossibility} &
+  $2\times 2$ MP, sharp $\varepsilon < 1/2$, Wyeth App.~C $O_1 \neq O_2$ \\
+Sec.~\ref{sec:mismatch} ($\lambda=0$) &
+  \lean{RationalMetaGoT}\newline\quad\lean{.rational_metagot} &
+  $2\times 2$ MP, pure rational $\pi_2$, shared-oracle exclusion \\
+Thm.~\ref{thm:off-support} &
+  \lean{OffSupportDiscountCounterexample}\newline\quad\lean{.off_support_discount_counterexample} &
+  $6\times 10$ defective semimeasure, uncountable $[15/16, 1)$ \\
+Thm.~\ref{thm:mp-countability} &
+  \lean{MatchingPenniesDiscountCountability}\newline\quad\lean{.matching_pennies_discount_countability} &
+  $2\times 2$ MP measure prior, countable exact-optimal $\delta$ \\
+Thms.~\ref{thm:approx-upper}--\ref{thm:approx-lower}, Cor.~\ref{cor:noncommute} &
+  \lean{ApproxBoundary}\newline\quad\lean{.approx_boundary} &
+  General $m\times n$ upper bound + $\theta$-family lower bound \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\medskip
+\noindent\textbf{Outlook: Beyond Reflective Oracles.}
+Taken together, Papers~1--3 draw a sharp landscape. Papers~1--2~\cite{Lee26a,Lee26b} show
+that computable and deterministic-oracle Bayesian learners cannot achieve a uniform grain
+of truth in $\GameClass$, while the present paper shows that the reflective-oracle escape
+hatch sits on a knife-edge: small uniform trembles around deterministic Bayes selectors
+still escape arbitrary countable meta-priors, defective semimeasures distort exact-optimality
+geometry, and finite predictive precision $\eta$ must vanish strictly faster than $1-\delta$.
+The natural next question---addressed in a planned fourth companion paper---is constructive:
+\emph{what survives without reflective oracles} under bounded rationality, restricted
+hypothesis classes, or approximate equilibrium notions?
+
+% ==============================================================================
+\begin{thebibliography}{99}
+
+\bibitem{BD62}
+  D.~Blackwell and L.~Dubins,
+  \emph{Merging of opinions with increasing information},
+  Ann.\ Math.\ Statist.\ \textbf{33} (1962), no.~3, 882--886.
+
+\bibitem{Bla62}
+  D.~Blackwell,
+  \emph{Discrete dynamic programming},
+  Ann.\ Math.\ Statist.\ \textbf{33} (1962), no.~2, 719--726.
+
+\bibitem{FTC15}
+  B.~Fallenstein, J.~Taylor, and P.~Christiano,
+  \emph{Reflective oracles: A foundation for game theory in artificial intelligence},
+  in Logic, Rationality, and Interaction (LORI 2015), LNCS 9394, Springer, 2015, pp.~411--415
+  (extended preprint: \emph{Reflective oracles: A foundation for classical game theory},
+  arXiv:1508.04145).
+
+\bibitem{FY01}
+  D.~P. Foster and H.~P. Young,
+  \emph{On the impossibility of predicting the behavior of rational agents},
+  Proc.\ Natl.\ Acad.\ Sci.\ USA \textbf{98} (2001), no.~22, 12848--12853.
+
+\bibitem{Kak03}
+  S.~M. Kakade,
+  \emph{On the Sample Complexity of Reinforcement Learning},
+  Ph.D.\ thesis, Gatsby Computational Neuroscience Unit, University College London, 2003.
+
+\bibitem{KL93}
+  E.~Kalai and E.~Lehrer,
+  \emph{Rational learning leads to Nash equilibrium},
+  Econometrica \textbf{61} (1993), no.~5, 1019--1045.
+
+\bibitem{KS02}
+  M.~Kearns and S.~Singh,
+  \emph{Near-optimal reinforcement learning in polynomial time},
+  Mach.\ Learn.\ \textbf{49} (2002), 209--232.
+
+\bibitem{Kus26}
+  D.~Kusum,
+  \emph{Solomonoff induction with reflective oracles},
+  arXiv:2611.14454, 2026.
+
+\bibitem{Lee26a}
+  J.~Lee,
+  \emph{A uniform impossibility theorem for computable Bayesian play under a fixed
+  prefix-compiled universal prior},
+  companion preprint (Paper~1), December 2026
+  (\url{https://github.com/jackylee0503/computable-grain-of-truth}).
+
+\bibitem{Lee26b}
+  J.~Lee,
+  \emph{Where oracles are needed for a computable grain of truth: Prior relaxations,
+  Turing relativization, and the deterministic-estimability boundary},
+  companion preprint (Paper~2), December 2026
+  (\url{https://github.com/jackylee0503/computable-grain-of-truth}).
+
+\bibitem{LTF16}
+  J.~Leike, J.~Taylor, and B.~Fallenstein,
+  \emph{A formal solution to the grain of truth problem},
+  in Proceedings of the 32nd Conference on Uncertainty in Artificial Intelligence
+  (UAI 2016), AUAI Press, 2016, pp.~256--265; arXiv:1609.05058.
+
+\bibitem{Mathlib}
+  The mathlib Community,
+  \emph{The Lean mathematical library},
+  in Proceedings of CPP 2020, ACM, 2020, pp.~367--381.
+
+\bibitem{MNWH25}
+  A.~Meulemans, R.~Nasser, M.~Wo{\l}czyk, M.~Hutter, et~al.,
+  \emph{Embedded universal predictive intelligence},
+  arXiv:2511.22226, 2025.
+
+\bibitem{Nac97}
+  J.~H. Nachbar,
+  \emph{Prediction, optimization, and learning in repeated games},
+  Econometrica \textbf{65} (1997), no.~2, 275--309.
+
+\bibitem{Nac05}
+  J.~H. Nachbar,
+  \emph{Beliefs in repeated games},
+  Econometrica \textbf{73} (2005), no.~2, 459--480.
+
+\bibitem{WHLT25}
+  C.~Wyeth, M.~Hutter, J.~Leike, and J.~Taylor,
+  \emph{Limit-computable grains of truth for arbitrary computable extensive-form
+  (un)known games},
+  arXiv:2508.16245, 2025.
+
+\end{thebibliography}
+
+\end{document}
