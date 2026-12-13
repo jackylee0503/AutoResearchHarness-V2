@@ -107,7 +107,8 @@
 
 ### Paper 3 디렉티브 진행 — 2026-12-13 새벽 갱신
 - **오라클 층 CLOSED (조건부):** OLINST (`got-batch23`, `OracleLayer.semantic_interface_consistent` — "semantic interface consistency"로만 표기), OLCOND (`got-batch24`, `OracleConditional.oracle_conditional`, 따름정리 `conditional_headlines`). 남은 다리 = `ReflectiveBridge` (WHLT Thm 11/43 + 18 + 20 + C3 + LEDGER_0 §5), Lean 미확립 → 헤드라인은 **조건부 형식화**. VerifyPaper3에 17개 정리, 전부 3공리.
-- **최소 종료선 남은 것 (Lean 외):** 선행연구 감사(Nachbar 97/05, Foster–Young 01, FTC15, LTF16, WHLT §8; 특히 A1 vs FY01 "values can be made exactly equal"), 경계 예(예: ε ≥ (1−δ)/2 또는 유한 격자 4.4 기준선), 출시 게이트(클린 클론 빌드, 헤드라인별 독립 진술 감사, 도달 가능성 개념 명시), 원고 반영.
+- **경계 예 CLOSED:** A3SHARP (`got-batch25`, `ActualPlaySharp.actual_play_sharp`) — A3 문턱 (1−δ)/2 양쪽 날카로움 (ε = (1−δ)/2 정확히는 열림).
+- **최소 종료선 남은 것 (Lean 외):** 선행연구 감사(Nachbar 97/05, Foster–Young 01, FTC15, LTF16, WHLT §8; 특히 A1 vs FY01 "values can be made exactly equal"), 출시 게이트(클린 클론 빌드, 헤드라인별 독립 진술 감사, 도달 가능성 개념 명시), 원고 반영.
 - 선택: A1/A2 지배가 경계에서 걸리는 2성분 NonVacuity, A3 (c) ε=0 공정성, A4.
 
 ### Paper 3 디렉티브 진행 (2026-12-12 저녁 기준)
