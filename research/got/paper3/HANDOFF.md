@@ -1,0 +1,103 @@
+# Paper 3 continuation — final handoff (DRAFT, updated as runs land)
+
+Baseline: `forced_mixing_preprint.tex` v0.1 (§1 Intro, §2 Model, §3 Forced mixing, §4 Ties, §5 Boundary, §6 Oracle layer,
+§7 Related work, §8 Lean, §9 Open problems). Order: `CONTINUATION_ORDER.md`. Ledger: `CONTINUATION_LEDGER.md`
+(row-level detail) and `tools/board_ledger.json` (status board, http://127.0.0.1:8770).
+
+Status legend: PROVED_LEAN (gate PASS: comparator, no sorry/axioms beyond propext/choice/Quot.sound, non-vacuity file
+with a theorem, paranoid replay) · CONDITIONAL (Lean proof from an explicit premise) · PAPER_PROOF · OPEN · REFUTED.
+
+## 1. Claim ledger (compact)
+
+| Target | Status | Lean / evidence | Premises |
+|---|---|---|---|
+| E1 (ε=b/2, w=1 ⇒ p=½ on support, S_k=0) | PROVED_LEAN | `Paper3.EqualityBoundary.equality_w_one` | — |
+| E1+ / TILT | PROVED_LEAN | EQ1 (i),(ii) | — |
+| E2 (ε=b/2, any 0<w<1 ⇒ non-ties at infinitely many depths) | PROVED_LEAN | `Paper3.ForcedEndpoint.forced_endpoint` | abstract prior witness (not a WHLT instance) |
+| E+ (Ω(k/log k) non-ties at ε=b/2) | PROVED_LEAN | EPLUS | — |
+| F (fair response) | PROVED_LEAN | `Paper3.FairResponse.fair_response`; FGCOR (non-tie ½, counts, a.s.) | — |
+| G1 MP, two Bayesian players | PROVED_LEAN | `Paper3.MutualTwo.mutual_two`; b⁻¹ constant: G1BINV | — |
+| G1 finite constant-sum games | PROVED_LEAN | G1GEN (payoff-only `PGame`); b⁻¹ constant: G1GENB; RZC class: MUTUALFIN | — |
+| G2 (stopping-time energy, b⁻¹) | PROVED_LEAN | `Paper3.StoppingEnergy.stopping_energy` | — |
+| G3 (lower family b²·min(k,N), w=4⁻ᴺ) | PROVED_LEAN | `Paper3.MutualLower.mutual_lower`; pinned: G3P (running) | — |
+| Path-measure corollaries (Cor 4.2, F a.s., E1+ a.s., G1 a.s.) | PROVED_LEAN | `Paper3.PathMeasure.path_measure_corollaries`; FGCOR | Ionescu–Tulcea `trajMeasure` |
+| T (moving target at same-O sampler level) | CONDITIONAL (sampler algebra); TLIT pending | TSAMP (ε=0, set equality), TEPS (ε≥0, [ε+κ,1−ε−κ], reward-consistent hit) | `SameO.SamplerAlgebra` fields; non-vacuity with optimality = TLIT (needs S2F) |
+| S1 semantic joint existence | CONDITIONAL on KFG only | S1KFG: `KFG → ∀ δ∈[0,1), ReflectiveBridge δ` | KFG (true theorem, absent from Mathlib) |
+| S2 literal bridge | S2A–S2E PROVED_LEAN (KFG-cond. where needed); S2F running; S2H pending | LiteralS2A, S2B, S2C, S2E, S2F, S2H | KFG only |
+| R1 clean replay | PASS | clean-clone build of VerifyPaper3 | — |
+| R2/AUDIT2/AUDIT3 independent audits | DONE | R2_STATEMENT_AUDIT.md, AUDIT2_BATCH1.md, AUDIT3_WAVE1.md | — |
+| NV: NVA12 (Thm 3.2/3.3 two-component, binding), NVA12D (δ>0), NVA3 (Thm 4.1), NVA3F (forced non-tie) | PROVED_LEAN | ForcedMixingNV, NVA12D, NVA3, NVA3F | — |
+| B-a (two distinct step ROs) | PROVED_LEAN, KFG-cond. | BA | limit-computability NOT covered |
+| B-L (local modification lemma) | PROVED_LEAN, KFG-cond. | BL | — |
+| B1 (persistent mismatch regret) | OPEN | B_BRANCH.md §B-c.1″ | blocked on non-isolation B0-L5 |
+
+## 2. Assumptions diagram
+
+```
+KFG (Kakutani–Fan–Glicksberg; explicit premise, true, not in Mathlib)
+ ├─► S2A: ∃ reflective O (machine semantics on Nat.Partrec.Code)
+ ├─► S2B: ∃ step-reflective O; step ⇒ reflective
+ │      └─► S2C (no premise): crossing unique, C3, bisection sampler code
+ │             └─► S2E (no premise): ζ posterior-predictive sampler code
+ │                    └─► S2F (no premise, ∀ step RO): optimal agent code A under literal ζ^O   [running]
+ │                           ├─► S2H: LitBridge(δ) ∧ ReflectiveBridge(δ)                     [queued]
+ │                           └─► TLIT: SamplerAlgebra inhabited with Optimal (T non-vacuous)   [queued]
+ ├─► S1KFG: ReflectiveBridge(δ) (semantic; threshold kernels need not be machines)
+ ├─► BA: two distinct step ROs;  BL: local modification
+ │
+ReflectiveBridge(δ) ──► OLCOND (§6 headlines (a),(b) for that π)
+SamplerAlgebra + Optimal/ε-optimal ──► TSAMP, TEPS (T)
+Abstract priors (no oracle): Thms 3.2/3.3/4.1/5.1, E1/E2/E+, F, G1/G2/G3, path corollaries — unconditional.
+```
+
+## 3. Counterexamples / witnesses
+- E2: for every δ and 0<w<1, an abstract prior/opponent/policy with ε=b/2 and non-ties at infinitely many depths
+  (so Thm 4.1's bound genuinely needs ε < b/2 OR w=1 at the boundary).
+- Thm 5.1 (baseline): ε > b/2 ⇒ unbounded non-ties even at w=1.
+- B-a: reflective oracles are not unique at machine level (two step ROs differing on a free coordinate).
+- S1 route note: the uniform policy cannot serve as π in S1 (measure-kernel contradiction; ledger working notes).
+
+## 4. Corrections to the baseline preprint
+
+§1 (Introduction)
+- Results/oracle bullet: "conditional on the cited reflective bridge" → the semantic bridge is PROVED in Lean from KFG
+  alone (S1KFG); the literal machine-level bridge is proved through S2A–S2E, with S2F/S2H [pending — update at close].
+- Verification paragraph: "the reflective bridge … is not proved in Lean" → replace by the KFG-premise statement.
+- Add the new results: equality boundary ε=(1−δ)/2 resolved (E1/E2/E+), fair response (F), mutual learning in
+  finite constant-sum games (G1, constant 2(b²+b⁻¹)), lower family (G3), improved patience constant (G2).
+§4 (Ties)
+- Cor 4.2 "on paper only" → PROVED_LEAN (PathMeasure, Ionescu–Tulcea path measure).
+- Thm 4.1's constant `(1−δ)^{-2}` improves to `(1−δ)^{-1}` via the stopping-time energy bound (G2); state both.
+§5 (Boundary)
+- "the case ε=(1−δ)/2 is open" → resolved: at w=1 no non-ties (E1); for every 0<w<1 infinitely many may occur (E2);
+  rate Ω(k/log k) (E+). Sharpness among same-oracle strategies remains OPEN.
+§6 (Oracle layer)
+- Rename `ReflectiveBridge` → *semantic bridge* (AUDIT3: it is semantic; the literal bridge is `LitBridge`).
+- Citation chain (i)–(iv) is superseded: (i) S2A/S2B, (ii) S2C (sampling, incl. ties), (iii) we use the completed
+  MIXTURE over all codes, each component a measure (completion), with exact Bayes conditionals sampled by rejection
+  (S2E) — this sidesteps the footnote-9 ratio issue instead of passing to the single-component ζ; (iv) S2F.
+- Thm 6.3 needs `0<δ`; S1KFG/S2H cover `0≤δ<1` (S2H rational δ).
+§7 (Related work): add F/G1 vs Kalai–Lehrer merging and Noguchi (rates, mutual dominance, finite games); B-a vs
+  WHLT App C non-uniqueness.
+§8 (Lean): table gains the Paper3.* declarations (see §5 below); "NV instances do not yet exhibit binding at w<1 on
+  both components" → done (NVA12, NVA12D with δ>0; NVA3/NVA3F for Thm 4.1); Cor 3.4 is Lean (NoFiniteGrid).
+§9 (Open problems)
+- Bullet 1 (ε=(1−δ)/2): resolved (see §5).
+- Bullet 2 (oracle randomization → fair coins on ties): resolved as a count bound, E Σ (ν(1|H)−½)² ≤ (1+b⁻³)ln(1/w) (G2 (iii)).
+- Bullet 3 (other zero-sum games, constants, lower family): resolved (G1GEN/G1GENB, G3).
+- Bullet 4 (unconditional Lean bridge): reduced to KFG (S1, S2).
+- Release gates: clean-clone build and independent statement audits are DONE (R1, R2, AUDIT2, AUDIT3).
+
+## 5. Declarations and build logs
+[to fill at merge: package FGCOR, G1GEN, G1GENB, G1BINV, S2B, S2C, S2E, S2F, S2H, TEPS, TLIT, NVA3F, NVA12D, BA, BL, G3P
+into `Paper3.*`, relock Library, rebuild VerifyPaper3, record `#print axioms` log and commit hashes.]
+
+## 6. Next unresolved mathematical obstruction
+B1 (persistent regret under oracle mismatch) is blocked on non-isolation (B0-L5): constructing step ROs `O_n → O`
+(metric of B0 §2) with `O_n ≠ O`. B-a/B-L give distinct oracles but modify small-index coordinates (machines that sample
+all codes statically query every pinned machine), and crossing points at small-index rationals are exact ties a nearby
+oracle must preserve. Candidate route: generic choice of `O` (no small-index rational crossings) + quantitative
+`2^{-n}` influence bound + a continuation/selection theorem for the pinned fixed point. See `B_BRANCH.md` §B-c.1″.
+
+## 7. Submission readiness vs progress
+[to fill at close]
