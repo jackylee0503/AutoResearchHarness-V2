@@ -105,6 +105,20 @@
   "Order-level OPEN only via vacuity: ε=0 (TSAMP) + ε>0 & reward-consistent hit (TEPS, got-batch42 PASS) proved conditional on sampler algebra; inhabitation with Optimal needs S2"
  ],
  [
+  "TEPS",
+  "B2 req",
+  "T with ε>0, targets in [ε+κ,1−ε−κ], reward-consistent hit (sampler-algebra conditional)",
+  "PROVED_LEAN",
+  "got-batch42 gate PASS"
+ ],
+ [
+  "TLIT",
+  "B2 req",
+  "T non-vacuity: sampler algebra inhabited WITH optimality, literal instance (KFG)",
+  "QUEUED",
+  "problem written; needs S2F"
+ ],
+ [
   "S1",
   "B2 req",
   "semantic joint existence (ReflectiveBridge)",
@@ -126,6 +140,20 @@
   "StoppingEnergy (MP) + G1 b⁻¹ for MP (G1BINV, got-batch41 PASS); finite-game b⁻¹ G1GENB running (batch45)"
  ],
  [
+  "G1BINV",
+  "B2 try",
+  "G1 (MP) with constant 2(b²+b⁻¹)",
+  "PROVED_LEAN",
+  "got-batch41 gate PASS"
+ ],
+ [
+  "G1GENB",
+  "B2 try",
+  "G1 (general finite games) with constant 2(b²+b⁻¹)",
+  "RUNNING",
+  "got-batch45 (q4)"
+ ],
+ [
   "E+",
   "B2 try",
   "Ω(k/log k) non-ties at ε=b/2",
@@ -140,6 +168,13 @@
   "Paper3.PathMeasure; G1 a.s. + exceedance + G₂ instance FGCOR (got-batch40 gate PASS)"
  ],
  [
+  "FGCOR",
+  "B2 try",
+  "F non-tie ½; G1 exceedance counts + a.s.; finite-game exceedance; G₂ instance",
+  "PROVED_LEAN",
+  "got-batch40 gate PASS"
+ ],
+ [
   "NVA3",
   "B2 try",
   "Thm 4.1 NV with w<1, positive count, binding",
@@ -151,7 +186,7 @@
   "after",
   "literal oracle bridge",
   "OPEN",
-  "S2A–C PROVED; S2D ⊂ S2C; S2E, S2F running; S2H to write"
+  "S2A–E PROVED; S2F running; S2H queued"
  ],
  [
   "B",
@@ -189,11 +224,18 @@
   "got-batch38 gate PASS (sampler is a genuine Code)"
  ],
  [
+  "S2D",
+  "S2",
+  "sampling λ̄ (absorbed into S2C(iii))",
+  "DONE",
+  "S2C bisection sampler"
+ ],
+ [
   "S2E",
   "S2",
   "ζ posterior-predictive as one oracle machine (rejection sampler)",
-  "RUNNING",
-  "got-batch43 (q3)"
+  "PROVED_LEAN",
+  "got-batch43 gate PASS (rejection sampler as a genuine Code)"
  ],
  [
   "S2F",
@@ -201,5 +243,12 @@
   "literal optimal agent machine (WHLT Thm 18) under ζ^O over all Codes",
   "RUNNING",
   "got-batch44 (q2); S2H after"
+ ],
+ [
+  "S2H",
+  "S2",
+  "literal bridge LB(δ) ⇒ ReflectiveBridge δ (KFG only)",
+  "QUEUED",
+  "problem written; needs S2F"
  ]
 ]
