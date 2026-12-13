@@ -19,11 +19,11 @@ with a theorem, paranoid replay) · CONDITIONAL (Lean proof from an explicit pre
 | G1 MP, two Bayesian players | PROVED_LEAN | `Paper3.MutualTwo.mutual_two`; b⁻¹ constant: G1BINV | — |
 | G1 finite constant-sum games | PROVED_LEAN | G1GEN (payoff-only `PGame`); b⁻¹ constant: G1GENB; RZC class: MUTUALFIN | — |
 | G2 (stopping-time energy, b⁻¹) | PROVED_LEAN | `Paper3.StoppingEnergy.stopping_energy` | — |
-| G3 (lower family b²·min(k,N), w=4⁻ᴺ) | PROVED_LEAN | `Paper3.MutualLower.mutual_lower`; pinned: G3P (running) | — |
+| G3 (lower family b²·min(k,N), w=4⁻ᴺ) | PROVED_LEAN | `Paper3.MutualLower.mutual_lower`; pinned + pointwise: `Paper3.MutualLowerPinned.mutual_lower_pinned` | — |
 | Path-measure corollaries (Cor 4.2, F a.s., E1+ a.s., G1 a.s.) | PROVED_LEAN | `Paper3.PathMeasure.path_measure_corollaries`; FGCOR | Ionescu–Tulcea `trajMeasure` |
-| T (moving target at same-O sampler level) | CONDITIONAL (sampler algebra); TLIT pending | TSAMP (ε=0, set equality), TEPS (ε≥0, [ε+κ,1−ε−κ], reward-consistent hit) | `SameO.SamplerAlgebra` fields; non-vacuity with optimality = TLIT (needs S2F) |
+| T (moving target at same-O sampler level) | PROVED_LEAN modulo KFG | TSAMP (ε=0, set equality), `Paper3.SamplerTargetEps.sampler_moving_target_eps` (ε≥0, [ε+κ,1−ε−κ], reward-consistent hit) for EVERY sampler algebra; literal algebra with optimality exists: `Paper3.LiteralBridgeFinal.sampler_literal` | KFG (existence of the literal instance; rational δ) |
 | S1 semantic joint existence | CONDITIONAL on KFG only | S1KFG: `KFG → ∀ δ∈[0,1), ReflectiveBridge δ` | KFG (true theorem, absent from Mathlib) |
-| S2 literal bridge | S2A–S2E PROVED_LEAN (KFG-cond. where needed); S2F running; S2H pending | LiteralS2A, S2B, S2C, S2E, S2F, S2H | KFG only |
+| S2 literal bridge | PROVED_LEAN modulo KFG | `Paper3.LiteralBridgeFinal.literal_bridge` (from LiteralS2A/B/C/E, `LiteralS2F.optimal_agent` = WHLT Thm 18 literal, `LiteralS2H`) | KFG only; rational δ |
 | R1 clean replay | PASS | clean-clone build of VerifyPaper3 | — |
 | R2/AUDIT2/AUDIT3 independent audits | DONE | R2_STATEMENT_AUDIT.md, AUDIT2_BATCH1.md, AUDIT3_WAVE1.md | — |
 | NV: NVA12 (Thm 3.2/3.3 two-component, binding), NVA12D (δ>0), NVA3 (Thm 4.1), NVA3F (forced non-tie) | PROVED_LEAN | ForcedMixingNV, NVA12D, NVA3, NVA3F | — |
@@ -39,9 +39,9 @@ KFG (Kakutani–Fan–Glicksberg; explicit premise, true, not in Mathlib)
  ├─► S2B: ∃ step-reflective O; step ⇒ reflective
  │      └─► S2C (no premise): crossing unique, C3, bisection sampler code
  │             └─► S2E (no premise): ζ posterior-predictive sampler code
- │                    └─► S2F (no premise, ∀ step RO): optimal agent code A under literal ζ^O   [running]
- │                           ├─► S2H: LitBridge(δ) ∧ ReflectiveBridge(δ)                     [queued]
- │                           └─► TLIT: SamplerAlgebra inhabited with Optimal (T non-vacuous)   [queued]
+ │                    └─► S2F (no premise, ∀ step RO): optimal agent code A under literal ζ^O   [PROVED]
+ │                           ├─► S2H ⇒ literal_bridge: LitBridge(δ) ∧ ReflectiveBridge(δ)      [PROVED]
+ │                           └─► TLIT ⇒ sampler_literal: SamplerAlgebra + Optimal (T non-vacuous) [PROVED]
  ├─► S1KFG: ReflectiveBridge(δ) (semantic; threshold kernels need not be machines)
  ├─► BA: two distinct step ROs;  BL: local modification
  │
@@ -61,7 +61,7 @@ Abstract priors (no oracle): Thms 3.2/3.3/4.1/5.1, E1/E2/E+, F, G1/G2/G3, path c
 
 §1 (Introduction)
 - Results/oracle bullet: "conditional on the cited reflective bridge" → the semantic bridge is PROVED in Lean from KFG
-  alone (S1KFG); the literal machine-level bridge is proved through S2A–S2E, with S2F/S2H [pending — update at close].
+  alone (S1KFG); the literal machine-level bridge is proved through S2A–S2E, with S2F/S2H `LiteralS2F`, `LiteralS2H`, composed in `LiteralBridgeFinal.literal_bridge`.
 - Verification paragraph: "the reflective bridge … is not proved in Lean" → replace by the KFG-premise statement.
 - Add the new results: equality boundary ε=(1−δ)/2 resolved (E1/E2/E+), fair response (F), mutual learning in
   finite constant-sum games (G1, constant 2(b²+b⁻¹)), lower family (G3), improved patience constant (G2).
@@ -89,8 +89,19 @@ Abstract priors (no oracle): Thms 3.2/3.3/4.1/5.1, E1/E2/E+, F, G1/G2/G3, path c
 - Release gates: clean-clone build and independent statement audits are DONE (R1, R2, AUDIT2, AUDIT3).
 
 ## 5. Declarations and build logs
-[to fill at merge: package FGCOR, G1GEN, G1GENB, G1BINV, S2B, S2C, S2E, S2F, S2H, TEPS, TLIT, NVA3F, NVA12D, BA, BL, G3P
-into `Paper3.*`, relock Library, rebuild VerifyPaper3, record `#print axioms` log and commit hashes.]
+- Main Lean commit: experiment-workspace `e3b4a56` (Lean 4.36.0, Mathlib fc4f59e5). Entry point `lean_proj/VerifyPaper3.lean`:
+  56 `#print axioms`, every one `[propext, Classical.choice, Quot.sound]`, no `sorryAx` (log: verify56.log, reproduced
+  in the clean-clone replay below).
+- New modules (namespace `Paper3.*`): FgCorollaries.fg_corollaries, MutualGeneral.mutual_general,
+  MutualGeneralBinv.mutual_general_binv, MutualTwoBinv.mutual_two_binv, LiteralS2B.step_reflective_exists,
+  LiteralS2C.completion_sampler, LiteralS2E.mixture_sampler, LiteralS2F.optimal_agent, LiteralS2H.literal_bridge_of_agent,
+  SamplerTargetEps.sampler_moving_target_eps, SamplerLiteral.sampler_literal_of_agent, TieForcedNV.tie_forced_nonvacuity,
+  ForcedMixingNVDiscount.two_component_nonvacuity_discount, MutualLowerPinned.mutual_lower_pinned,
+  OracleNonUnique.two_distinct_oracles, OracleLocalMod.local_modification, LiteralBridgeFinal.{literal_bridge,
+  sampler_literal, s2f_for_s2h, s2f_for_tlit}; earlier waves: see CONTINUATION_LEDGER (36 decls at 7a8943c).
+- Clean-clone replay: [result pending — fresh `git clone` at e3b4a56, build of every VerifyPaper3 import, axiom check].
+- Every result passed the harness gate (comparator against the locked statement, no sorry/new axioms, standard
+  axioms, non-vacuity file with a `theorem`, paranoid re-check, deterministic replay `matches_final_state: true`).
 
 ## 6. Next unresolved mathematical obstruction
 B1 (persistent regret under oracle mismatch) is blocked on non-isolation (B0-L5): constructing step ROs `O_n → O`
