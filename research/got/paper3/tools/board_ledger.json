@@ -203,6 +203,13 @@
   "B0 frozen v1.0; local-modification lemma (paper); obstruction B-c.1′: stability of pinned fixed point"
  ],
  [
+  "B-a",
+  "after",
+  "two distinct step ROs (pinned non-halting machine), machine-level distinct column laws (KFG)",
+  "RUNNING",
+  "got-batch47 (q4); limit-computability not in scope"
+ ],
+ [
   "HANDOFF",
   "final",
   "ledger, declarations, logs, assumptions diagram, §§1,4–9 corrections",
