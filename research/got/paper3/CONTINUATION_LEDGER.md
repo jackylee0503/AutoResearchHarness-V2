@@ -45,13 +45,14 @@ External content enters only as (i) hypotheses of the theorem statements, (ii) f
 | G1-bin | two players, MP: E Σ [b g − ε₁−ε₂]_+² ≤ 2(b²+b⁻²) ln(1/(w₁w₂)) | **PROVED_LEAN** (got-batch27 MUTUAL2) | `Paper3.MutualTwo.mutual_two` | finite games |
 | G3 | lower family b² min(k,N), w=4⁻ᴺ, global exact optimality ∀δ | **PROVED_LEAN** (got-batch27 LOWER) | `Paper3.MutualLower.mutual_lower` | — |
 | KLMERGEN | finite Pinsker + merging for n columns | **PROVED_LEAN** (got-batch29) | `GrainOfTruth.Games.MergeN.kl_merge_n` | feeds G1-fin, G2 |
-| G1-fin | finite constant-sum games (security certificates at the same v, mutual dominance) | **PROVED_LEAN** (got-batch34 MUTUALFIN, retry after infra failure of got-batch30) | `Paper3.MutualFinite.mutual_finite` (packaged in scratch clone, axioms standard; merge into main after live runs end) | a.s./exceedance counts → FGCOR |
+| G1-fin | finite constant-sum games (security certificates at the same v, mutual dominance) | **PROVED_LEAN for the library class `RewardableZeroCounterGame`** (rational payoffs + zero-counter column per row + rewardability gap; fields unused by the proof) — got-batch34 MUTUALFIN. General finite constant-sum games: **OPEN** (needs value defs on a payoff-only game structure → G1GEN) | `Paper3.MutualFinite.mutual_finite` (pending merge) | G1GEN; a.s./counts → FGCOR |
 | G2 | stopping-time constants b⁻¹ | OPEN, Lean attempt GTWO (got-batch32) | statement `problems_b31_33/GTWO` | — |
-| E+ | Ω(k/log k) non-tie count | OPEN, Lean attempt EPLUS (got-batch31) | — | — |
+| E+ | Ω(k/log k) non-tie count at ε=b/2, any 0<w<1; δ=0: count = k | **PROVED_LEAN** (got-batch31 EPLUS; manual verify-root PASS + in-run PASS after NV fix) | attempt pending merge | no converse claimed |
 | T | same-O sampler moving target | **PAPER_PROOF** (S1_T_PAPER.md); Lean CONDITIONAL on sampler-algebra closure laws: TSAMP + interface inhabitation TSAMPNV (got-batch32) | — | — |
-| S1 | semantic joint existence | **PAPER_PROOF** (S1_T_PAPER.md); Lean `KFG → ReflectiveBridge` attempt S1KFG (got-batch33); unconditional Lean BLOCKED (no KFG in pinned Mathlib) | — | — |
+| S1 | semantic joint existence | **PAPER_PROOF + PROVED_LEAN conditional on KFG only** (got-batch33 S1KFG, gate PASS by manual verify-root after NV-file fix): `KFG → ∀ δ ∈ [0,1), ReflectiveBridge δ`; proof applies KFG to the cube with the box correspondence, fixed point ⇒ greedy ⇒ globally optimal. Unconditional Lean BLOCKED only on KFG absent from Mathlib. | attempt `lean_clones/pending/attempts/S1KFG.lean` | merge |
 | S2 | literal oracle bridge | OPEN | — | — |
 | R2 | per-headline independent audit | **DONE for baseline 11 headlines**: all statements MATCH; 15 prose over-claims | R2_STATEMENT_AUDIT.md | re-audit new headlines before release |
+| NVA3 | Thm 4.1 NV: ∀δ, two components, 0<w<1 binding, positive count | **PROVED_LEAN** (got-batch31 NVA3, manual verify PASS) | pending merge | — |
 | R3 | two-component NV for 3.2/3.3 | **PROVED_LEAN** (got-batch28 NVA12, binding at non-root history, 0<w<1) | `ForcedMixingNV.two_component_nonvacuity` | A3 analogue NVA3 (got-batch31) |
 | R4 | Cor 3.4 in Lean | **PROVED_LEAN** (got-batch28 COR34) | `NoFiniteGrid.no_finite_grid` | — |
 | Cor 4.2 | a.s. eventual ties | PAPER_PROOF; Lean attempt PATHAS (got-batch31, `Kernel.trajMeasure`), also F a.s. and E1+ a.s. | — | — |
@@ -81,3 +82,12 @@ Report: AUDIT2_BATCH1.md. No MAJOR statement defects in the 9 new headlines. Gap
   "non-vacuity of hypotheses with binding dominance", NOT as "global optimality forces mixing in a non-trivial instance".
   A δ > 0 instance where optimality is non-trivial is OPEN (possible obstruction: global optimality under a 2-component prior
   with binding dominance tends to make the predictive fair; record if confirmed).
+
+## S2 progress
+- S2A (got-batch35): machine semantics on `Nat.Partrec.Code` + `KFG → ∃ reflective oracle` — **PROVED_LEAN conditional on KFG** (manual verify-root PASS).
+- S2B (step oracles, D3 form): statement ready, queued for wave 2.
+
+## Infra note (2026-12-13)
+Six correct proofs were gated FAIL repeatedly because the NonVacuity files I wrote contained only `example` blocks; the gate's
+NV check requires a `theorem` declaration. Comparator/paranoid/axioms were PASS on every such attempt. Fixed by editing NV
+(example → theorem), `gate lock --replace`, and manual `gate verify-root` of the saved attempts.
