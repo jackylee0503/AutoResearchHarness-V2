@@ -24,7 +24,8 @@ with a theorem, paranoid replay) · CONDITIONAL (Lean proof from an explicit pre
 | T (moving target at same-O sampler level) | PROVED_LEAN modulo KFG | TSAMP (ε=0), TEPS (ε≥0, [ε+κ,1−ε−κ], reward-consistent hit) for EVERY sampler algebra; END-TO-END on the literal algebra: `Paper3.LiteralEndToEnd.sampler_literal_teps` (KFG → literal algebra with Optimal ∧ full TEPS conclusion ∀ε≥0) | KFG; rational δ; depth bound in TEPS has existential w (contentless as a rate) |
 | S1 semantic joint existence | CONDITIONAL on KFG only | S1KFG: `KFG → ∀ δ∈[0,1), ReflectiveBridge δ` | KFG (true theorem, absent from Mathlib) |
 | S2 literal bridge — MIXTURE-PRIOR VARIANT | PROVED_LEAN modulo KFG | `Paper3.LiteralBridgeFinal.literal_bridge` (LiteralS2A/B/C/E, `LiteralS2F.optimal_agent`, `LiteralS2H`); headlines end-to-end: `Paper3.LiteralEndToEnd.literal_headlines` | KFG; rational δ; prior = mixture ζ over all codes (weights 2^-(encode+1)); O non-effective |
-| S2 AS ORDERED (single-component ζ = λ̄_Q, estimability, App D) | OPEN (partial) | variant above; S2ZETA (single-component ζ) running as batch54; estimability and App D not attempted | — |
+| S2 single-component ζ = λ̄_Q (as ordered, first part) | PROVED_LEAN, no premise beyond step RO + completion | `Paper3.LiteralS2Zeta.single_component_zeta` (batch54): ∃ Q A, Q halts on positive-evidence histories, evidence(λ̄_Q) = evidence(mixture), dominance wt T·λ̄_T(h) ≤ λ̄_Q(h), A halts and is optimal under λ̄_Q | rational δ; O non-effective |
+| S2 as ordered: estimability, App D | OPEN | not attempted | — |
 | R1 clean replay | PASS | clean-clone build of VerifyPaper3 | — |
 | R2/AUDIT2/AUDIT3 independent audits | DONE | R2_STATEMENT_AUDIT.md, AUDIT2_BATCH1.md, AUDIT3_WAVE1.md | — |
 | NV: NVA12 (Thm 3.2/3.3 two-component, binding), NVA12D (δ>0), NVA3 (Thm 4.1), NVA3F (forced non-tie) | PROVED_LEAN | ForcedMixingNV, NVA12D, NVA3, NVA3F | — |
@@ -92,7 +93,7 @@ Abstract priors (no oracle): Thms 3.2/3.3/4.1/5.1, E1/E2/E+, F, G1/G2/G3, path c
 - Release gates: clean-clone build and independent statement audits are DONE (R1, R2, AUDIT2, AUDIT3).
 
 ## 5. Declarations and build logs
-- Main Lean commit: experiment-workspace `4151aa5` (58 decls; log `checks/verify58.log`); clean replay below was at `e3b4a56` (Lean 4.36.0, Mathlib fc4f59e5). Entry point `lean_proj/VerifyPaper3.lean`:
+- Main Lean commit: experiment-workspace `a459ac4` (59 decls; log `checks/verify59.log`); clean replay below was at `e3b4a56` (Lean 4.36.0, Mathlib fc4f59e5). Entry point `lean_proj/VerifyPaper3.lean`:
   56 `#print axioms`, every one `[propext, Classical.choice, Quot.sound]`, no `sorryAx` (log: `checks/verify56.log`, reproduced
   in the clean-clone replay below).
 - New modules (namespace `Paper3.*`): FgCorollaries.fg_corollaries, MutualGeneral.mutual_general,
