@@ -76,6 +76,7 @@ def run_states():
 
 
 def page():
+    LEDGER = json.loads((pathlib.Path(__file__).parent / 'board_ledger.json').read_text())
     ok = sum(1 for r in LEDGER if r[3] in ("PROVED_LEAN", "PASS", "DONE"))
     req = [r for r in LEDGER if r[1] == "B2 req"]
     req_ok = sum(1 for r in req if r[3] in ("PROVED_LEAN", "DONE"))

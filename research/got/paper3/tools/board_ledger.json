@@ -1,0 +1,170 @@
+[
+ [
+  "E1",
+  "B1",
+  "ε=b/2, w=1 ⇒ p=½ on every jointly supported history; S_k=0",
+  "PROVED_LEAN",
+  "EQ1 · Paper3.EqualityBoundary.equality_w_one"
+ ],
+ [
+  "E1+",
+  "B1",
+  "ε=b/2: E Σ(p−½)² ≤ (1+b⁻⁴)ln(1/w)",
+  "PROVED_LEAN",
+  "EQ1 (ii)"
+ ],
+ [
+  "TILT",
+  "B1",
+  "∀ε: E Σ_NT [b(½+|p−½|)−ε]₊² ≤ (b²+b⁻²)ln(1/w)",
+  "PROVED_LEAN",
+  "EQ1 (i)"
+ ],
+ [
+  "E2",
+  "B1",
+  "ε=b/2, 0<w<1: non-ties at infinitely many depths, S_{e_j+1}=j+1",
+  "PROVED_LEAN",
+  "EQ2 · Paper3.ForcedEndpoint.forced_endpoint"
+ ],
+ [
+  "ENERGY",
+  "B1",
+  "f ≤ bd+D ⇒ E Σf² ≤ 2B(b²+b⁻²)",
+  "PROVED_LEAN",
+  "Paper3.EnergyBound.energy_bound"
+ ],
+ [
+  "F",
+  "B1",
+  "fair response: E Σ[bz−ε]₊² ≤ (b²+b⁻²)ln(1/w)",
+  "PROVED_LEAN",
+  "Paper3.FairResponse.fair_response"
+ ],
+ [
+  "G1-bin",
+  "B1",
+  "two Bayesian players, MP: E Σ[bg−ε₁−ε₂]₊² ≤ 2(b²+b⁻²)ln(1/w₁w₂)",
+  "PROVED_LEAN",
+  "Paper3.MutualTwo.mutual_two"
+ ],
+ [
+  "G3",
+  "B1",
+  "lower family b²·min(k,N), w=4⁻ᴺ, global exact optimality",
+  "PROVED_LEAN",
+  "Paper3.MutualLower.mutual_lower"
+ ],
+ [
+  "KLMERGEN",
+  "B1",
+  "finite Pinsker + merging, n columns",
+  "PROVED_LEAN",
+  "GrainOfTruth.Games.MergeN.kl_merge_n"
+ ],
+ [
+  "R1",
+  "B1",
+  "clean-clone build of VerifyPaper3",
+  "PASS",
+  "5e743d4 (009eff1 failed: untracked file)"
+ ],
+ [
+  "R2",
+  "B1",
+  "independent statement audit, 11 baseline headlines",
+  "DONE",
+  "R2_STATEMENT_AUDIT.md: all MATCH, 15 prose over-claims"
+ ],
+ [
+  "R3",
+  "B1",
+  "two-component binding NV for Thm 3.2/3.3",
+  "PROVED_LEAN",
+  "ForcedMixingNV.two_component_nonvacuity"
+ ],
+ [
+  "R4",
+  "B1",
+  "Corollary 3.4 in Lean",
+  "PROVED_LEAN",
+  "NoFiniteGrid.no_finite_grid"
+ ],
+ [
+  "G1-fin",
+  "B2 req",
+  "finite constant-sum games",
+  "PROVED_LEAN",
+  "RZC class only (batch34); general constant-sum class OPEN → G1GEN"
+ ],
+ [
+  "T",
+  "B2 req",
+  "moving target at same-O sampler level",
+  "PAPER_PROOF",
+  "TSAMP in-run PASS; TSAMPNV manual verify pending"
+ ],
+ [
+  "S1",
+  "B2 req",
+  "semantic joint existence (ReflectiveBridge)",
+  "CONDITIONAL",
+  "Lean: KFG ⇒ ReflectiveBridge PROVED (S1KFG, verify-root PASS) + paper proof"
+ ],
+ [
+  "AUDIT2",
+  "B2 req",
+  "clean replay + independent audit of the new headlines",
+  "OPEN",
+  "Batch 1 part done: AUDIT2_BATCH1.md, no MAJOR; gaps F count, G1 a.s./counts → FGCOR; wave-1 headlines pending"
+ ],
+ [
+  "G2",
+  "B2 try",
+  "E ΣD² ≤ ln(1/w)/(2b); F with b⁻³",
+  "OPEN",
+  "GTWO"
+ ],
+ [
+  "E+",
+  "B2 try",
+  "Ω(k/log k) non-ties at ε=b/2",
+  "PROVED_LEAN",
+  "EPLUS verify-root PASS"
+ ],
+ [
+  "PATH",
+  "B2 try",
+  "Cor 4.2 a.s., F a.s., E1+ a.s. (Ionescu-Tulcea)",
+  "OPEN",
+  "PATHAS"
+ ],
+ [
+  "NVA3",
+  "B2 try",
+  "Thm 4.1 NV with w<1, positive count, binding",
+  "PROVED_LEAN",
+  "NVA3 verify-root PASS"
+ ],
+ [
+  "S2",
+  "after",
+  "literal oracle bridge",
+  "OPEN",
+  "S2A PROVED (KFG ⇒ reflective oracle, Partrec machines); S2B queued; stages C–H open"
+ ],
+ [
+  "B",
+  "after",
+  "oracle mismatch branch (B0 freeze → B1)",
+  "OPEN",
+  "B0 frozen v1.0; B-a distinct oracles (sketch); B-b cross-dominance ⇒ gap→0; obstruction: local-modification lemma"
+ ],
+ [
+  "HANDOFF",
+  "final",
+  "ledger, declarations, logs, assumptions diagram, §§1,4–9 corrections",
+  "OPEN",
+  "—"
+ ]
+]
