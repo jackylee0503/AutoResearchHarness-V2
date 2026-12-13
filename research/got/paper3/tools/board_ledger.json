@@ -150,8 +150,8 @@
   "G1GENB",
   "B2 try",
   "G1 (general finite games) with constant 2(b²+b⁻¹)",
-  "RUNNING",
-  "got-batch45 (q4)"
+  "PROVED_LEAN",
+  "got-batch45 gate PASS"
  ],
  [
   "E+",
@@ -180,6 +180,13 @@
   "Thm 4.1 NV with w<1, positive count, binding",
   "PROVED_LEAN",
   "NVA3 verify-root PASS"
+ ],
+ [
+  "NVA3F",
+  "B2 try",
+  "Thm 4.1 NV with a FORCED non-tie (every optimal policy strict at root)",
+  "RUNNING",
+  "got-batch46 (q3)"
  ],
  [
   "S2",
