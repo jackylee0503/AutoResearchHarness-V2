@@ -36,21 +36,22 @@ External content enters only as (i) hypotheses of the theorem statements, (ii) f
 | ID | claim | status | evidence | next |
 |---|---|---|---|---|
 | R1 | clean-clone build of VerifyPaper3 | **PASS at 5e743d4** (FAILED at 009eff1: `MetaGoTRegress.olean` missing, file untracked) | `checks/R_clean_build.log` | commit pin into paper |
-| ENERGY | f ≤ b d + D ⇒ E Σ f² ≤ 2B(b²+b⁻²) | running `got-batch26` | — | — |
+| ENERGY | f ≤ b d + D ⇒ E Σ f² ≤ 2B(b²+b⁻²) | **PROVED_LEAN** (got-batch26, gate PASS all checks) | — | promote |
 | E1 | ε=b/2, w=1 ⇒ p=½ at every jointly supported history; S_k = 0 | running `got-batch26` (EQ1 iii) | paper proof in EQ1/informal.md | — |
 | E1+ | ε=b/2, any w ⇒ E Σ (p−½)² ≤ (1+b⁻⁴) ln(1/w) (new) | running (EQ1 ii) | — | — |
 | TILT | ∀ε: E Σ_{NT} [b(½+|p−½|)−ε]_+² ≤ (b²+b⁻²) ln(1/w) | running (EQ1 i) | — | — |
 | E2 | ε=b/2, any 0<w<1: infinitely many non-ties on every path, S_{e_j+1}=j+1 | running (EQ2) | exact-arith check `checks/check_e2_endpoint.py` (not proof) | — |
-| F | ∀ε: E Σ [b z_r − ε]_+² ≤ (b²+b⁻²) ln(1/w); ε=0: E Σ (r−½)² ≤ (1+b⁻⁴) ln(1/w) | running (FAIR) | — | a.s. corollary via `Kernel.traj` |
+| F | ∀ε: E Σ [b z_r − ε]_+² ≤ (b²+b⁻²) ln(1/w); ε=0: E Σ (r−½)² ≤ (1+b⁻⁴) ln(1/w) | **PROVED_LEAN** (got-batch26 FAIR, gate PASS) | — | a.s. corollary via `Kernel.traj` |
 | G1-bin | two players, MP: E Σ [b g − ε₁−ε₂]_+² ≤ 2(b²+b⁻²) ln(1/(w₁w₂)) | running `got-batch27` (MUTUAL2) | — | finite games |
 | G3 | lower family b² min(k,N), w=4⁻ᴺ, global exact optimality ∀δ | running (LOWER) | — | — |
-| G1-fin | finite constant-sum games | OPEN | — | after G1-bin |
+| KLMERGEN | finite Pinsker + merging for n columns | running `got-batch29` | — | feeds G1-fin, G2 |
+| G1-fin | finite constant-sum games | OPEN (Lean class = RewardableZeroCounterGame; general games need value defs refactor) | — | after KLMERGEN |
 | G2 | stopping-time constants b⁻¹ | OPEN | — | — |
 | E+ | Ω(k/log k) non-tie count | OPEN | — | — |
 | T | same-O sampler moving target | OPEN (paper work) | — | — |
 | S1 | semantic joint existence | OPEN — Lean BLOCKED on Brouwer/Kakutani (absent from pinned Mathlib) | — | paper proof |
 | S2 | literal oracle bridge | OPEN | — | — |
-| R2 | per-headline independent audit | OPEN | — | reviewer outside proof chain |
+| R2 | per-headline independent audit | **DONE for baseline 11 headlines**: all statements MATCH; 15 prose over-claims | R2_STATEMENT_AUDIT.md | re-audit new headlines before release |
 | R3 | two-component NV for 3.2/3.3 | OPEN (construction found, see §2) | — | Lean batch |
 | R4 | Cor 3.4 in Lean | OPEN | — | Lean batch |
 | Cor 4.2 | a.s. eventual ties | PAPER_PROOF (paper-only); Lean path measure available (`Mathlib/Probability/Kernel/IonescuTulcea/Traj.lean`) | — | attempt |
@@ -65,3 +66,7 @@ is globally exactly optimal (ε = 0), any δ. Take `π ≡ t` and `s = [(a, ⟨0
 is dominated on the tie-free region `{s}` with `evidence(s) = ½ = w` — binding at the tested history `s`.
 Conclusion `h = s`. A richer variant ties one round later (non-tie at `s`, fair predictive at `s` via equal
 posterior weights). Global optimality is NOT an obstruction here because the predictive is fair everywhere.
+
+### Open caveat from R2
+A3 (Thm 4.1) NonVacuity is trivial (w=1, zero count). A w<1 instance with a genuinely positive count below the
+boundary is still owed (EQ2 is AT the boundary).
