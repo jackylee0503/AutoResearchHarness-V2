@@ -1,0 +1,1 @@
+- Fallenstein–Taylor–Christiano 2015; Leike–Taylor–Fallenstein 2016 App. C (non-uniqueness: crossing points of non-halting machines are free).
