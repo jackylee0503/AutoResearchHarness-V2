@@ -48,9 +48,9 @@ External content enters only as (i) hypotheses of the theorem statements, (ii) f
 | G1-fin | finite constant-sum games (security certificates at the same v, mutual dominance) | **PROVED_LEAN for the library class `RewardableZeroCounterGame`** (rational payoffs + zero-counter column per row + rewardability gap; fields unused by the proof) — got-batch34 MUTUALFIN. General finite constant-sum games: **OPEN** (needs value defs on a payoff-only game structure → G1GEN) | `Paper3.MutualFinite.mutual_finite` (pending merge) | G1GEN; a.s./counts → FGCOR |
 | G2 | E Σ D² ≤ ln(1/w)/(2b); F with (b²+b⁻¹), ε=0 (1+b⁻³) | **PROVED_LEAN** (got-batch32 GTWO) | `Paper3.StoppingEnergy.stopping_energy` | G1 with b⁻¹ constant not yet |
 | E+ | Ω(k/log k) non-tie count at ε=b/2, any 0<w<1; δ=0: count = k | **PROVED_LEAN** (got-batch31 EPLUS; manual verify-root PASS + in-run PASS after NV fix) | attempt pending merge | no converse claimed |
-| T | same-O sampler moving target | **PAPER_PROOF + PROVED_LEAN conditional on the sampler-algebra closure laws** (TSAMP: moving target + set equality {p(h)}∩(0,1) = S_O; TSAMPNV: the interface is inhabited for every π) — got-batch32, verify-root PASS | attempts in lean_clones/pending | merge |
+| T | same-O sampler moving target | **T (order-level) OPEN.** Proved: PAPER_PROOF (ε=0) + PROVED_LEAN conditional on the sampler-algebra closure laws; AUDIT3: (a) no Lean witness that a `SamplerAlgebra` with `Optimal S δ` exists (possibly vacuous until S2), (b) ε=0 only (order: targets in [ε+κ,1−ε−κ]), (c) hit history not stated reward-consistent, (d) dominance assumed via `dom`/`colKernel`. Details: (TSAMP: moving target + set equality {p(h)}∩(0,1) = S_O; TSAMPNV: the interface is inhabited for every π) — got-batch32, verify-root PASS | attempts in lean_clones/pending | merge |
 | S1 | semantic joint existence | **PAPER_PROOF + PROVED_LEAN conditional on KFG only** (got-batch33 S1KFG, gate PASS by manual verify-root after NV-file fix): `KFG → ∀ δ ∈ [0,1), ReflectiveBridge δ`; proof applies KFG to the cube with the box correspondence, fixed point ⇒ greedy ⇒ globally optimal. Unconditional Lean BLOCKED only on KFG absent from Mathlib. | attempt `lean_clones/pending/attempts/S1KFG.lean` | merge |
-| S2 | literal oracle bridge | OPEN | — | — |
+| S2 | literal oracle bridge | OPEN — S2A PROVED_LEAN (KFG-conditional), S2B PROVED_LEAN (got-batch38, KFG-conditional: step RO exists and is reflective), S2C running, S2D absorbed into S2C(iii), S2E problem written (problems_wave3/S2E) | — | S2C → S2E → S2F–H |
 | R2 | per-headline independent audit | **DONE for baseline 11 headlines**: all statements MATCH; 15 prose over-claims | R2_STATEMENT_AUDIT.md | re-audit new headlines before release |
 | NVA3 | Thm 4.1 NV: ∀δ, two components, 0<w<1 binding, positive count | **PROVED_LEAN** (got-batch31 NVA3, manual verify PASS) | pending merge | — |
 | R3 | two-component NV for 3.2/3.3 | **PROVED_LEAN** (got-batch28 NVA12, binding at non-root history, 0<w<1) | `ForcedMixingNV.two_component_nonvacuity` | A3 analogue NVA3 (got-batch31) |
@@ -95,3 +95,12 @@ NV check requires a `theorem` declaration. Comparator/paranoid/axioms were PASS 
 
 ## Wave 1 merged (2026-12-13, experiment-workspace 7a8943c)
 PathMeasure, StoppingEnergy, EndpointRate, SamplerTarget, SamplerInterface, TieNonVacuity, SemanticBridge, LiteralS2A, MutualFinite. Gate Library lock refreshed; clones q2/q3/q4 synced. Running: got-batch38 (S2B, S2C), got-batch39 (G1GEN), got-batch40 (FGCOR). Independent audit AUDIT3 of the nine new headlines running.
+
+## AUDIT3 (independent, statement-level) — wave 1 headlines, 2026-12-13
+Report: AUDIT3_WAVE1.md. No MAJOR findings. Carry-forward caveats:
+1. T may be vacuous in Lean (no `SamplerAlgebra` with `Optimal` exhibited; S1 gives `ThresholdSemantics`, not `SamplerAlgebra`) — only S2 closes it.
+2. T weaker than ordered: ε=0 only; hit history not reward-consistent; dominance assumed.
+3. G1-fin class far narrower than finite constant-sum [0,1] games (rational, zero-in-row, one-in-column, gaps) → G1GEN.
+4. G2 is single-player MP only; "b⁻¹ in G1" not stated → G2 parent stays PROVED only for MP; G1-b⁻¹ OPEN.
+5. Naming: `ReflectiveBridge` is semantic — rename to `SemanticBridge` in paper; `SamplerAlgebra`/`KFG` duplicated unlinked copies (consolidate at packaging).
+6. Tie NV example degenerate (all policies optimal) — needs a non-degenerate instance (open minor item).
