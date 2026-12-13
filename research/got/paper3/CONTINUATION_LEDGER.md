@@ -13,7 +13,7 @@ Statuses: PROVED_LEAN, PAPER_PROOF, CONDITIONAL, REFUTED, OPEN, BLOCKED. A weake
 | toolchain | `leanprover/lean4:v4.36.0` (Lean 4.36.0, commit 611c117b) |
 | Mathlib | `fc4f59e577feb1a4956671bc04ac18aaaf8cd842` |
 | other deps | plausible 054b228c, LeanSearchClient 4fb58e74, importGraph 8370c640, proofwidgets 2f0f3520, aesop 66ff77cf, Qq ff055a2f, batteries b4b25a38, Cli 50810f72 |
-| verification entry | `lean_proj/VerifyPaper3.lean` (18 `#print axioms`) |
+| verification entry | `lean_proj/VerifyPaper3.lean` (27 `#print axioms` at e64dbb2, all `[propext, Classical.choice, Quot.sound]`) |
 | time indexing | round index = `h.length` (history of completed rounds, oldest first); root `[]` = round 0; `pathSum f k []` sums `f` over depths `0..k-1` |
 | evidence | `G.evidence P h = Σ' i, P.weight i * G.historyMass (P.kernel i) h`; `historyMass` = product of column move masses, 0 on reward-inconsistent percepts |
 | value | `normalizedValue = (1-δ) * ⨆ k, finiteValue k` with posterior predictive `predictReal = nextMass/evidence` |
@@ -37,24 +37,24 @@ External content enters only as (i) hypotheses of the theorem statements, (ii) f
 |---|---|---|---|---|
 | R1 | clean-clone build of VerifyPaper3 | **PASS at 5e743d4** (FAILED at 009eff1: `MetaGoTRegress.olean` missing, file untracked) | `checks/R_clean_build.log` | commit pin into paper |
 | ENERGY | f ≤ b d + D ⇒ E Σ f² ≤ 2B(b²+b⁻²) | **PROVED_LEAN** (got-batch26, gate PASS all checks) | — | promote |
-| E1 | ε=b/2, w=1 ⇒ p=½ at every jointly supported history; S_k = 0 | running `got-batch26` (EQ1 iii) | paper proof in EQ1/informal.md | — |
-| E1+ | ε=b/2, any w ⇒ E Σ (p−½)² ≤ (1+b⁻⁴) ln(1/w) (new) | running (EQ1 ii) | — | — |
-| TILT | ∀ε: E Σ_{NT} [b(½+|p−½|)−ε]_+² ≤ (b²+b⁻²) ln(1/w) | running (EQ1 i) | — | — |
-| E2 | ε=b/2, any 0<w<1: infinitely many non-ties on every path, S_{e_j+1}=j+1 | running (EQ2) | exact-arith check `checks/check_e2_endpoint.py` (not proof) | — |
+| E1 | ε=b/2, w=1 ⇒ p=½ at every jointly supported history; S_k = 0 | **PROVED_LEAN** (got-batch26 EQ1 iii) | `Paper3.EqualityBoundary.equality_w_one` | — |
+| E1+ | ε=b/2, any w ⇒ E Σ (p−½)² ≤ (1+b⁻⁴) ln(1/w) (new) | **PROVED_LEAN** (EQ1 ii) | same decl | a.s. form in PATHAS (d) |
+| TILT | ∀ε: E Σ_{NT} [b(½+|p−½|)−ε]_+² ≤ (b²+b⁻²) ln(1/w) | **PROVED_LEAN** (EQ1 i) | same decl | — |
+| E2 | ε=b/2, any 0<w<1: infinitely many non-ties on every path, S_{e_j+1}=j+1 | **PROVED_LEAN** (got-batch26 EQ2) | `Paper3.ForcedEndpoint.forced_endpoint`; numeric check `checks/check_e2_endpoint.py` | E+ (EPLUS, got-batch31) |
 | F | ∀ε: E Σ [b z_r − ε]_+² ≤ (b²+b⁻²) ln(1/w); ε=0: E Σ (r−½)² ≤ (1+b⁻⁴) ln(1/w) | **PROVED_LEAN** (got-batch26 FAIR, gate PASS) | — | a.s. corollary via `Kernel.traj` |
-| G1-bin | two players, MP: E Σ [b g − ε₁−ε₂]_+² ≤ 2(b²+b⁻²) ln(1/(w₁w₂)) | running `got-batch27` (MUTUAL2) | — | finite games |
-| G3 | lower family b² min(k,N), w=4⁻ᴺ, global exact optimality ∀δ | running (LOWER) | — | — |
-| KLMERGEN | finite Pinsker + merging for n columns | running `got-batch29` | — | feeds G1-fin, G2 |
-| G1-fin | finite constant-sum games | OPEN (Lean class = RewardableZeroCounterGame; general games need value defs refactor) | — | after KLMERGEN |
-| G2 | stopping-time constants b⁻¹ | OPEN | — | — |
-| E+ | Ω(k/log k) non-tie count | OPEN | — | — |
+| G1-bin | two players, MP: E Σ [b g − ε₁−ε₂]_+² ≤ 2(b²+b⁻²) ln(1/(w₁w₂)) | **PROVED_LEAN** (got-batch27 MUTUAL2) | `Paper3.MutualTwo.mutual_two` | finite games |
+| G3 | lower family b² min(k,N), w=4⁻ᴺ, global exact optimality ∀δ | **PROVED_LEAN** (got-batch27 LOWER) | `Paper3.MutualLower.mutual_lower` | — |
+| KLMERGEN | finite Pinsker + merging for n columns | **PROVED_LEAN** (got-batch29) | `GrainOfTruth.Games.MergeN.kl_merge_n` | feeds G1-fin, G2 |
+| G1-fin | finite constant-sum games | OPEN. Attempt 1 (got-batch30 MUTUALFIN) FAILED max_cycles — infra cause: stale global gate Library lock deleted `MergeN.lean` in the q3 clone, every build failed on the import. Not a refutation. | — | retry got-batch34 |
+| G2 | stopping-time constants b⁻¹ | OPEN, Lean attempt GTWO (got-batch32) | statement `problems_b31_33/GTWO` | — |
+| E+ | Ω(k/log k) non-tie count | OPEN, Lean attempt EPLUS (got-batch31) | — | — |
 | T | same-O sampler moving target | OPEN (paper work) | — | — |
-| S1 | semantic joint existence | OPEN — Lean BLOCKED on Brouwer/Kakutani (absent from pinned Mathlib) | — | paper proof |
+| S1 | semantic joint existence | **PAPER_PROOF** (S1_T_PAPER.md); Lean `KFG → ReflectiveBridge` attempt S1KFG (got-batch33); unconditional Lean BLOCKED (no KFG in pinned Mathlib) | — | — |
 | S2 | literal oracle bridge | OPEN | — | — |
 | R2 | per-headline independent audit | **DONE for baseline 11 headlines**: all statements MATCH; 15 prose over-claims | R2_STATEMENT_AUDIT.md | re-audit new headlines before release |
-| R3 | two-component NV for 3.2/3.3 | OPEN (construction found, see §2) | — | Lean batch |
-| R4 | Cor 3.4 in Lean | OPEN | — | Lean batch |
-| Cor 4.2 | a.s. eventual ties | PAPER_PROOF (paper-only); Lean path measure available (`Mathlib/Probability/Kernel/IonescuTulcea/Traj.lean`) | — | attempt |
+| R3 | two-component NV for 3.2/3.3 | **PROVED_LEAN** (got-batch28 NVA12, binding at non-root history, 0<w<1) | `ForcedMixingNV.two_component_nonvacuity` | A3 analogue NVA3 (got-batch31) |
+| R4 | Cor 3.4 in Lean | **PROVED_LEAN** (got-batch28 COR34) | `NoFiniteGrid.no_finite_grid` | — |
+| Cor 4.2 | a.s. eventual ties | PAPER_PROOF; Lean attempt PATHAS (got-batch31, `Kernel.trajMeasure`), also F a.s. and E1+ a.s. | — | — |
 | B | oracle mismatch branch | OPEN | B0_CONTRACT.md v0.1 | freeze templates |
 
 ## 2. Working notes
