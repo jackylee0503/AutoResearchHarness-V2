@@ -80,6 +80,7 @@ Q4: B0 확정 후 비고립성부터 시작.
 | A3 COUNT | Q3 | **CLOSED (Lean)** — `got-batch19` SOLVED 원샷(5.6분, 238줄), 진술 축자 일치, replay 일치, gate PASS, 3공리, `Library/got-batch19/A3COUNT/root.lean` 승격 | [A3_COUNT_SPEC.md](A3_COUNT_SPEC.md) | L5 추상 계수 보조정리; 다음: A3 조립(승격 모듈 네임스페이스 정리 선행) |
 | A3 TIE (조립) | Q3 | **CLOSED (Lean)** — `got-batch20` SOLVED 원샷(5.3분, 105줄), 축자 일치, replay 일치, gate PASS, 3공리, `Games/ActualPlayTie.lean` (`actual_play_tie`) VerifyPaper3 등록 | [A3_TIE_SPEC.md](A3_TIE_SPEC.md) | 4개 결과를 Games/ 네임스페이스 모듈로 패키징·VerifyPaper3 등록 완료(3공리) |
 | A3 ACTUALTIE | Q3 | **A3 본정리 Lean CLOSED** (KLMERGE+LOCAL+COUNT+TIE, 오라클 층은 가정) — 남음: (c) ε=0 공정성 귀결, 원고 반영, 오라클 다리 | [A3_ACTUALPLAY_SPEC.md](A3_ACTUALPLAY_SPEC.md) — (a)(b) 종이 완료, (c) 계수 감사 필요 | Lean: 이진 Pinsker 필요(Mathlib 부재) |
+| 선행연구 감사 | Q4 | **CLOSED v1** (2026-12-13) — A1·A2 NEW, A3 질적=KL93/LTF16 병합의 **따름정리**, A3 계수 경계=강화, A3SHARP NEW(초등적), OLCOND=조건부 따름정리 | [paper3/PRIOR_WORK_AUDIT.md](paper3/PRIOR_WORK_AUDIT.md) | Nachbar97·Jordan93 전문 대조, 정량 경계 선점(Sandroni98·KL93b) 재검색 |
 | Lean 오라클 층 | Q1 | 설계 대기 | LEDGER §7 — Mathlib에 Kakutani 없음 → 조건부 형식화 권장 | 비자명 인스턴스는 진짜 고정점을 요구 |
 
 ---
