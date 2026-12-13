@@ -1,0 +1,1 @@
+- Paper 3 Thms 3.2/3.3 (forced mixing, moving target); NVA12 (δ = 0 witness); AUDIT2_BATCH1 finding.

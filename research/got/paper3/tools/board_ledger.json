@@ -185,8 +185,15 @@
   "NVA3F",
   "B2 try",
   "Thm 4.1 NV with a FORCED non-tie (every optimal policy strict at root)",
+  "PROVED_LEAN",
+  "got-batch46 gate PASS (closes AUDIT3 caveat 6)"
+ ],
+ [
+  "NVA12D",
+  "B2 try",
+  "Thm 3.2/3.3 two-component NV with δ>0 (AUDIT2 finding)",
   "RUNNING",
-  "got-batch46 (q3)"
+  "got-batch48 (q3)"
  ],
  [
   "S2",
