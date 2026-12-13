@@ -101,8 +101,8 @@
   "T",
   "B2 req",
   "moving target at same-O sampler level",
-  "CONDITIONAL",
-  "Lean: TSAMP+TSAMPNV PASS (sampler-algebra premises) + paper proof"
+  "OPEN",
+  "Order-level OPEN. Proved: ε=0 conditional on sampler algebra (TSAMP+TSAMPNV); AUDIT3: possibly vacuous until S2, ε>0 missing"
  ],
  [
   "S1",
@@ -115,15 +115,15 @@
   "AUDIT2",
   "B2 req",
   "clean replay + independent audit of the new headlines",
-  "OPEN",
-  "Batch 1 done (no MAJOR); wave-1 audit AUDIT3 running; FGCOR closes F/G1 gaps (batch40)"
+  "DONE",
+  "AUDIT2 (Batch 1) + AUDIT3 (wave 1): no MAJOR; caveats in ledger"
  ],
  [
   "G2",
   "B2 try",
   "E ΣD² ≤ ln(1/w)/(2b); F with b⁻³",
   "PROVED_LEAN",
-  "Paper3.StoppingEnergy.stopping_energy"
+  "Paper3.StoppingEnergy.stopping_energy · MP only; G1 with b⁻¹ OPEN"
  ],
  [
   "E+",
@@ -151,19 +151,54 @@
   "after",
   "literal oracle bridge",
   "OPEN",
-  "S2A PROVED; S2B+S2C running (batch38); D–H open"
+  "S2A, S2B PROVED; S2C running; S2D ⊂ S2C(iii); S2E written; F–H open"
  ],
  [
   "B",
   "after",
   "oracle mismatch branch (B0 freeze → B1)",
   "OPEN",
-  "B0 frozen v1.0; B-a distinct oracles (sketch); B-b cross-dominance ⇒ gap→0; obstruction: local-modification lemma"
+  "B0 frozen v1.0; local-modification lemma (paper); obstruction B-c.1′: stability of pinned fixed point"
  ],
  [
   "HANDOFF",
   "final",
   "ledger, declarations, logs, assumptions diagram, §§1,4–9 corrections",
+  "OPEN",
+  "—"
+ ],
+ [
+  "S2A",
+  "S2",
+  "machine semantics + KFG ⇒ reflective oracle",
+  "PROVED_LEAN",
+  "Paper3.LiteralS2A.reflective_oracle_exists"
+ ],
+ [
+  "S2B",
+  "S2",
+  "step reflective oracle exists and is reflective (KFG)",
+  "PROVED_LEAN",
+  "got-batch38 gate PASS"
+ ],
+ [
+  "S2C",
+  "S2",
+  "crossing uniqueness, C3, bisection sampler machine",
+  "RUNNING",
+  "got-batch38"
+ ],
+ [
+  "S2E",
+  "S2",
+  "ζ posterior-predictive as one oracle machine (rejection sampler)",
+  "OPEN",
+  "problem written, queued after S2C"
+ ],
+ [
+  "S2F–H",
+  "S2",
+  "agent machine, Bellman optimality, literal bridge",
   "OPEN",
   "—"
  ]
