@@ -1,0 +1,61 @@
+⚠ [3439/4035] Replayed Library.GrainOfTruth.Games.LiteralS2A
+warning: Library/GrainOfTruth/Games/LiteralS2A.lean: imports `Mathlib.Computability.PartrecCode` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/LiteralS2A.lean: imports `Mathlib.Data.Rat.Encodable` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/LiteralS2A.lean: imports `Mathlib.Topology.Algebra.Module.LocallyConvex` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/LiteralS2A.lean: imports `Mathlib.Topology.Algebra.Module.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+⚠ [3440/4035] Ran Library.GrainOfTruth.Games.LiteralS2A:irArts
+warning: Library/GrainOfTruth/Games/LiteralS2A.lean: imports `Mathlib.Computability.PartrecCode` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/LiteralS2A.lean: imports `Mathlib.Data.Rat.Encodable` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/LiteralS2A.lean: imports `Mathlib.Topology.Algebra.Module.LocallyConvex` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/LiteralS2A.lean: imports `Mathlib.Topology.Algebra.Module.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+⚠ [6166/6207] Replayed Library.GrainOfTruth.Games.H4MeasurePrior
+warning: Library/GrainOfTruth/Games/H4MeasurePrior.lean:256:10: Variable name `hs` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hs
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+⚠ [6168/6207] Replayed Library.GrainOfTruth.Games.OffSupportDiscountCounterexample
+warning: Library/GrainOfTruth/Games/OffSupportDiscountCounterexample.lean:25:15: Variable name `hN` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hN
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: Library/GrainOfTruth/Games/OffSupportDiscountCounterexample.lean:25:28: Variable name `hL` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hL
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+⚠ [6198/6207] Built Library.GrainOfTruth.Games.LiteralS2H (10s)
+warning: Library/GrainOfTruth/Games/LiteralS2H.lean:490:37: Variable name `hδ0` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hδ0
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: Library/GrainOfTruth/Games/LiteralS2H.lean:490:51: Variable name `hδ1` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hδ1
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+✔ [6200/6207] Built Library.GrainOfTruth.Games.SamplerTargetEps (10s)
+✔ [6202/6207] Built Library.GrainOfTruth.Games.LiteralS2F (13s)
+⚠ [6204/6207] Built Library.GrainOfTruth.Games.SamplerLiteral (13s)
+warning: Library/GrainOfTruth/Games/SamplerLiteral.lean:1267:28: Variable name `hδ0` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hδ0
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: Library/GrainOfTruth/Games/SamplerLiteral.lean:1267:42: Variable name `hδ1` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hδ1
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+✔ [6206/6207] Built Library.GrainOfTruth.Games.LiteralBridgeFinal (1.3s)
+Build completed successfully (6207 jobs).
+done

@@ -109,7 +109,7 @@
   "B2 req",
   "moving target at same-O sampler level",
   "PROVED_LEAN",
-  "KFG-conditional (existence only): TEPS/TSAMP for every same-O sampler algebra + literal instance with optimality (Paper3.LiteralBridgeFinal.sampler_literal, rational δ)"
+  "KFG-conditional; end-to-end Paper3.LiteralEndToEnd.sampler_literal_teps (literal algebra + Optimal + TEPS ∀ε≥0); depth bound has existential w"
  ],
  [
   "TEPS",
@@ -206,8 +206,8 @@
   "S2",
   "after",
   "literal oracle bridge",
-  "PROVED_LEAN",
-  "KFG-conditional: Paper3.LiteralBridgeFinal.literal_bridge (LitBridge δ ∧ ReflectiveBridge δ, rational δ)"
+  "PARTIAL",
+  "Mixture-prior VARIANT proved modulo KFG (literal_bridge, literal_headlines; rational δ, non-effective O). As ordered (single-component ζ=λ̄_Q, estimability, App D) OPEN — S2ZETA running (batch54). Fable red-team MAJOR-1."
  ],
  [
   "B",

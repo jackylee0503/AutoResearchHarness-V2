@@ -17,7 +17,7 @@ FIRST_BATCH = 26
 DONE = ("PROVED_LEAN", "PASS", "DONE")
 COLORS = {"PROVED_LEAN": "#1f7a3a", "PASS": "#1f7a3a", "DONE": "#1f7a3a", "SOLVED": "#1f7a3a",
           "PAPER_PROOF": "#9a6a00", "CONDITIONAL": "#9a6a00", "RUNNING": "#1d5fbf", "QUEUED": "#7a4fb0",
-          "OPEN": "#666", "BLOCKED": "#a12", "REFUTED": "#a12", "FAILED": "#a12", "STOPPED": "#999"}
+          "OPEN": "#666", "PARTIAL": "#9a6a00", "BLOCKED": "#a12", "REFUTED": "#a12", "FAILED": "#a12", "STOPPED": "#999"}
 STAGES = [("B1", "Batch 1 (required)"), ("B2 req", "Batch 2 (required)"), ("B2 try", "Batch 2 (attempt)"),
           ("S2", "S2 literal bridge stages"), ("after", "After Batch 2"), ("final", "Final handoff")]
 

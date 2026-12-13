@@ -50,7 +50,7 @@ External content enters only as (i) hypotheses of the theorem statements, (ii) f
 | E+ | Ω(k/log k) non-tie count at ε=b/2, any 0<w<1; δ=0: count = k | **PROVED_LEAN** (got-batch31 EPLUS; manual verify-root PASS + in-run PASS after NV fix) | attempt pending merge | no converse claimed |
 | T | same-O sampler moving target | **T (order-level) OPEN.** Proved: PAPER_PROOF (ε=0) + PROVED_LEAN conditional on the sampler-algebra closure laws; AUDIT3: (a) no Lean witness that a `SamplerAlgebra` with `Optimal S δ` exists (possibly vacuous until S2), (b) ε=0 only (order: targets in [ε+κ,1−ε−κ]), (c) hit history not stated reward-consistent, (d) dominance assumed via `dom`/`colKernel`. Details: (TSAMP: moving target + set equality {p(h)}∩(0,1) = S_O; TSAMPNV: the interface is inhabited for every π) — got-batch32, verify-root PASS | attempts in lean_clones/pending | merge |
 | S1 | semantic joint existence | **PAPER_PROOF + PROVED_LEAN conditional on KFG only** (got-batch33 S1KFG, gate PASS by manual verify-root after NV-file fix): `KFG → ∀ δ ∈ [0,1), ReflectiveBridge δ`; proof applies KFG to the cube with the box correspondence, fixed point ⇒ greedy ⇒ globally optimal. Unconditional Lean BLOCKED only on KFG absent from Mathlib. | attempt `lean_clones/pending/attempts/S1KFG.lean` | merge |
-| S2 | literal oracle bridge | OPEN — S2A PROVED_LEAN (KFG-conditional), S2B PROVED_LEAN (got-batch38, KFG-conditional: step RO exists and is reflective), S2C running, S2D absorbed into S2C(iii), S2E problem written (problems_wave3/S2E) | — | S2C → S2E → S2F–H |
+| S2 | literal oracle bridge | PARTIAL — mixture-prior variant PROVED_LEAN modulo KFG (literal_bridge, literal_headlines); as ordered (single-component ζ = λ̄_Q, estimability, App D) OPEN; S2ZETA running (batch54). Red-team MAJOR-1. | KFG | S2ZETA → estimability → App D |
 | R2 | per-headline independent audit | **DONE for baseline 11 headlines**: all statements MATCH; 15 prose over-claims | R2_STATEMENT_AUDIT.md | re-audit new headlines before release |
 | NVA3 | Thm 4.1 NV: ∀δ, two components, 0<w<1 binding, positive count | **PROVED_LEAN** (got-batch31 NVA3, manual verify PASS) | pending merge | — |
 | R3 | two-component NV for 3.2/3.3 | **PROVED_LEAN** (got-batch28 NVA12, binding at non-root history, 0<w<1) | `ForcedMixingNV.two_component_nonvacuity` | A3 analogue NVA3 (got-batch31) |
@@ -119,7 +119,7 @@ Report: AUDIT3_WAVE1.md. No MAJOR findings. Carry-forward caveats:
 - Packaged 16 results (FGCOR, G1GEN, G1GENB, G1BINV, S2B, S2C, S2E, S2F, S2H, TEPS, TLIT, NVA3F, NVA12D, G3P, BA, BL) as `Paper3.*` modules,
   plus `Paper3.LiteralBridgeFinal` composing S2F with S2H and TLIT (statement copies are definitionally equal; `exact`).
 - VerifyPaper3: 56 `#print axioms`, all `[propext, Classical.choice, Quot.sound]`, no sorryAx. Gate Library relocked; clones synced.
-- S2 CLOSED modulo KFG: `literal_bridge : KFG → ∀ δ:ℚ ∈ [0,1), LitBridge δ ∧ ReflectiveBridge δ`.
+- S2 mixture-prior VARIANT closed modulo KFG (as ordered: OPEN, see row S2): `literal_bridge : KFG → ∀ δ:ℚ ∈ [0,1), LitBridge δ ∧ ReflectiveBridge δ`.
 - T CLOSED modulo KFG: TEPS/TSAMP hold for every sampler algebra, and `sampler_literal` exhibits the literal one with optimality.
 - Infra: Codex→Claude fallback pools (pools.got-cc-codex.json, backup .bak-20261213); batches 51–53 resumed under it
   without preflight (harness repo had research-doc-only commits since init; recorded harness_sha in later calls differs).

@@ -1,0 +1,71 @@
+⚠ [6164/6377] Replayed Library.GrainOfTruth.Games.H4MeasurePrior
+warning: Library/GrainOfTruth/Games/H4MeasurePrior.lean:256:10: Variable name `hs` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hs
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+⚠ [6166/6377] Replayed Library.GrainOfTruth.Games.OffSupportDiscountCounterexample
+warning: Library/GrainOfTruth/Games/OffSupportDiscountCounterexample.lean:25:15: Variable name `hN` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hN
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: Library/GrainOfTruth/Games/OffSupportDiscountCounterexample.lean:25:28: Variable name `hL` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hL
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+⚠ [6358/6377] Built Library.GrainOfTruth.Games.LiteralS2B (8.1s)
+warning: Library/GrainOfTruth/Games/LiteralS2B.lean: imports `Mathlib.Computability.PartrecCode` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/LiteralS2B.lean: imports `Mathlib.Data.Rat.Encodable` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/LiteralS2B.lean: imports `Mathlib.Topology.Algebra.Module.LocallyConvex` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/LiteralS2B.lean: imports `Mathlib.Topology.Algebra.Module.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+⚠ [6359/6377] Ran Library.GrainOfTruth.Games.LiteralS2B:irArts
+warning: Library/GrainOfTruth/Games/LiteralS2B.lean: imports `Mathlib.Computability.PartrecCode` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/LiteralS2B.lean: imports `Mathlib.Data.Rat.Encodable` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/LiteralS2B.lean: imports `Mathlib.Topology.Algebra.Module.LocallyConvex` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/LiteralS2B.lean: imports `Mathlib.Topology.Algebra.Module.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+⚠ [6360/6377] Built Library.GrainOfTruth.Games.OracleNonUnique (8.1s)
+warning: Library/GrainOfTruth/Games/OracleNonUnique.lean: imports `Mathlib.Computability.PartrecCode` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/OracleNonUnique.lean: imports `Mathlib.Data.Rat.Encodable` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/OracleNonUnique.lean: imports `Mathlib.Topology.Algebra.Module.LocallyConvex` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/OracleNonUnique.lean: imports `Mathlib.Topology.Algebra.Module.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+⚠ [6361/6377] Ran Library.GrainOfTruth.Games.OracleNonUnique:irArts
+warning: Library/GrainOfTruth/Games/OracleNonUnique.lean: imports `Mathlib.Computability.PartrecCode` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/OracleNonUnique.lean: imports `Mathlib.Data.Rat.Encodable` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/OracleNonUnique.lean: imports `Mathlib.Topology.Algebra.Module.LocallyConvex` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/OracleNonUnique.lean: imports `Mathlib.Topology.Algebra.Module.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+⚠ [6362/6377] Built Library.GrainOfTruth.Games.OracleLocalMod (8.2s)
+warning: Library/GrainOfTruth/Games/OracleLocalMod.lean: imports `Mathlib.Computability.PartrecCode` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/OracleLocalMod.lean: imports `Mathlib.Data.Rat.Encodable` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/OracleLocalMod.lean: imports `Mathlib.Topology.Algebra.Module.LocallyConvex` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/OracleLocalMod.lean: imports `Mathlib.Topology.Algebra.Module.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+⚠ [6363/6377] Ran Library.GrainOfTruth.Games.OracleLocalMod:irArts
+warning: Library/GrainOfTruth/Games/OracleLocalMod.lean: imports `Mathlib.Computability.PartrecCode` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/OracleLocalMod.lean: imports `Mathlib.Data.Rat.Encodable` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/OracleLocalMod.lean: imports `Mathlib.Topology.Algebra.Module.LocallyConvex` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/OracleLocalMod.lean: imports `Mathlib.Topology.Algebra.Module.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+✔ [6364/6377] Built Library.GrainOfTruth.Games.ForcedMixingNVDiscount (8.7s)
+✔ [6366/6377] Built Library.GrainOfTruth.Games.SamplerTarget (8.8s)
+✔ [6368/6377] Built Library.GrainOfTruth.Games.TieForcedNV (8.0s)
+✔ [6370/6377] Built Library.GrainOfTruth.Games.EqualityBoundary (9.8s)
+⚠ [6372/6377] Built Library.GrainOfTruth.Games.LiteralS2C (11s)
+warning: Library/GrainOfTruth/Games/LiteralS2C.lean: imports `Mathlib.Computability.PartrecCode` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/LiteralS2C.lean: imports `Mathlib.Data.Rat.Encodable` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/LiteralS2C.lean: imports `Mathlib.Topology.Algebra.Module.LocallyConvex` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/LiteralS2C.lean: imports `Mathlib.Topology.Algebra.Module.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+⚠ [6373/6377] Ran Library.GrainOfTruth.Games.LiteralS2C:irArts
+warning: Library/GrainOfTruth/Games/LiteralS2C.lean: imports `Mathlib.Computability.PartrecCode` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/LiteralS2C.lean: imports `Mathlib.Data.Rat.Encodable` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/LiteralS2C.lean: imports `Mathlib.Topology.Algebra.Module.LocallyConvex` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/LiteralS2C.lean: imports `Mathlib.Topology.Algebra.Module.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+⚠ [6374/6377] Built Library.GrainOfTruth.Games.PathMeasure (1.9s)
+warning: Library/GrainOfTruth/Games/PathMeasure.lean: imports `Mathlib.Probability.Kernel.IonescuTulcea.Traj` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+⚠ [6375/6377] Ran Library.GrainOfTruth.Games.PathMeasure:irArts
+warning: Library/GrainOfTruth/Games/PathMeasure.lean: imports `Mathlib.Probability.Kernel.IonescuTulcea.Traj` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+✔ [6376/6377] Built Library.GrainOfTruth.Games.FgCorollaries (1.7s)
+Build completed successfully (6377 jobs).
+done

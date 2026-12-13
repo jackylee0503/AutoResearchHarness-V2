@@ -102,3 +102,7 @@ Status: B0 FROZEN (v1.0); B-a PAPER_PROOF (sketch, review needed); B-b corollary
   small-index rationals (a genericity choice inside the fixed-point argument), then use the quantitative bound above
   plus a selection theorem (e.g. Browder's continuation of fixed points for a one-parameter family) on the finite
   set of small-index coordinates. No construction yet; cross-dominance (B-c.2) is untested until then.
+- **Correction (Fable red-team MAJOR-3, 2026-12-13): the genericity route above is RULED OUT.** The S2F agent template
+  queries `(D, x, ½)`, and forced mixing produces exact ½ crossings in every subtree, so ½-ties at small-index coordinates
+  are structural, not avoidable by choice of `O`. Any `O_n → O` must preserve them exactly. Remaining route: perturb only
+  coordinates outside the agent's query closure, with a `2^{-n}` influence bound and a selection theorem that keeps all ½-ties.

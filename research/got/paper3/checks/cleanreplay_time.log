@@ -1,0 +1,1 @@
+( lake build  > ../../build.log 2>&1; lake env lean VerifyPaper3.lean >  2>&1)  0.90s user 1.29s system 2% cpu 1:33.71 total

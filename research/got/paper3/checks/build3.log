@@ -1,0 +1,223 @@
+⚠ [6163/6401] Replayed Library.GrainOfTruth.Games.OffSupportDiscountCounterexample
+warning: Library/GrainOfTruth/Games/OffSupportDiscountCounterexample.lean:25:15: Variable name `hN` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hN
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: Library/GrainOfTruth/Games/OffSupportDiscountCounterexample.lean:25:28: Variable name `hL` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hL
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+⚠ [6165/6401] Replayed Library.GrainOfTruth.Games.H4MeasurePrior
+warning: Library/GrainOfTruth/Games/H4MeasurePrior.lean:256:10: Variable name `hs` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hs
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+⚠ [6351/6401] Replayed Library.GrainOfTruth.Games.LiteralS2A
+warning: Library/GrainOfTruth/Games/LiteralS2A.lean: imports `Mathlib.Computability.PartrecCode` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/LiteralS2A.lean: imports `Mathlib.Data.Rat.Encodable` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/LiteralS2A.lean: imports `Mathlib.Topology.Algebra.Module.LocallyConvex` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/LiteralS2A.lean: imports `Mathlib.Topology.Algebra.Module.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+⚠ [6352/6401] Ran Library.GrainOfTruth.Games.LiteralS2A:irArts
+warning: Library/GrainOfTruth/Games/LiteralS2A.lean: imports `Mathlib.Computability.PartrecCode` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/LiteralS2A.lean: imports `Mathlib.Data.Rat.Encodable` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/LiteralS2A.lean: imports `Mathlib.Topology.Algebra.Module.LocallyConvex` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/LiteralS2A.lean: imports `Mathlib.Topology.Algebra.Module.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+✔ [6353/6401] Built Library.GrainOfTruth.Games.TieNonVacuity (21s)
+✔ [6354/6407] Built Library.GrainOfTruth.Games.NoFiniteGrid (21s)
+✔ [6356/6407] Built Library.GrainOfTruth.Games.ForcedMixingNV (21s)
+⚠ [6365/6407] Replayed Library.GrainOfTruth.Games.LiteralS2B
+warning: Library/GrainOfTruth/Games/LiteralS2B.lean: imports `Mathlib.Computability.PartrecCode` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/LiteralS2B.lean: imports `Mathlib.Data.Rat.Encodable` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/LiteralS2B.lean: imports `Mathlib.Topology.Algebra.Module.LocallyConvex` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/LiteralS2B.lean: imports `Mathlib.Topology.Algebra.Module.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+⚠ [6366/6407] Ran Library.GrainOfTruth.Games.LiteralS2B:irArts
+warning: Library/GrainOfTruth/Games/LiteralS2B.lean: imports `Mathlib.Computability.PartrecCode` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/LiteralS2B.lean: imports `Mathlib.Data.Rat.Encodable` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/LiteralS2B.lean: imports `Mathlib.Topology.Algebra.Module.LocallyConvex` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/LiteralS2B.lean: imports `Mathlib.Topology.Algebra.Module.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+⚠ [6367/6407] Replayed Library.GrainOfTruth.Games.LiteralS2C
+warning: Library/GrainOfTruth/Games/LiteralS2C.lean: imports `Mathlib.Computability.PartrecCode` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/LiteralS2C.lean: imports `Mathlib.Data.Rat.Encodable` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/LiteralS2C.lean: imports `Mathlib.Topology.Algebra.Module.LocallyConvex` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/LiteralS2C.lean: imports `Mathlib.Topology.Algebra.Module.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+⚠ [6368/6407] Ran Library.GrainOfTruth.Games.LiteralS2C:irArts
+warning: Library/GrainOfTruth/Games/LiteralS2C.lean: imports `Mathlib.Computability.PartrecCode` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/LiteralS2C.lean: imports `Mathlib.Data.Rat.Encodable` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/LiteralS2C.lean: imports `Mathlib.Topology.Algebra.Module.LocallyConvex` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/LiteralS2C.lean: imports `Mathlib.Topology.Algebra.Module.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+✔ [6377/6421] Built Library.GrainOfTruth.Games.SemanticBridge (22s)
+⚠ [6381/6421] Replayed Library.GrainOfTruth.Games.LiteralS2H
+warning: Library/GrainOfTruth/Games/LiteralS2H.lean:490:37: Variable name `hδ0` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hδ0
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: Library/GrainOfTruth/Games/LiteralS2H.lean:490:51: Variable name `hδ1` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hδ1
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+⚠ [6385/6421] Replayed Library.GrainOfTruth.Games.SamplerLiteral
+warning: Library/GrainOfTruth/Games/SamplerLiteral.lean:1267:28: Variable name `hδ0` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hδ0
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: Library/GrainOfTruth/Games/SamplerLiteral.lean:1267:42: Variable name `hδ1` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hδ1
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+✔ [6392/6425] Built Library.GrainOfTruth.Games.EnergyBound (23s)
+✔ [6394/6425] Built Library.GrainOfTruth.Games.MutualLower (23s)
+⚠ [6400/6425] Replayed Library.GrainOfTruth.Games.PathMeasure
+warning: Library/GrainOfTruth/Games/PathMeasure.lean: imports `Mathlib.Probability.Kernel.IonescuTulcea.Traj` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+⚠ [6401/6425] Ran Library.GrainOfTruth.Games.PathMeasure:irArts
+warning: Library/GrainOfTruth/Games/PathMeasure.lean: imports `Mathlib.Probability.Kernel.IonescuTulcea.Traj` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+⚠ [6404/6425] Replayed Library.GrainOfTruth.Games.OracleNonUnique
+warning: Library/GrainOfTruth/Games/OracleNonUnique.lean: imports `Mathlib.Computability.PartrecCode` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/OracleNonUnique.lean: imports `Mathlib.Data.Rat.Encodable` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/OracleNonUnique.lean: imports `Mathlib.Topology.Algebra.Module.LocallyConvex` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/OracleNonUnique.lean: imports `Mathlib.Topology.Algebra.Module.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+⚠ [6405/6425] Ran Library.GrainOfTruth.Games.OracleNonUnique:irArts
+warning: Library/GrainOfTruth/Games/OracleNonUnique.lean: imports `Mathlib.Computability.PartrecCode` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/OracleNonUnique.lean: imports `Mathlib.Data.Rat.Encodable` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/OracleNonUnique.lean: imports `Mathlib.Topology.Algebra.Module.LocallyConvex` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/OracleNonUnique.lean: imports `Mathlib.Topology.Algebra.Module.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+⚠ [6406/6425] Replayed Library.GrainOfTruth.Games.OracleLocalMod
+warning: Library/GrainOfTruth/Games/OracleLocalMod.lean: imports `Mathlib.Computability.PartrecCode` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/OracleLocalMod.lean: imports `Mathlib.Data.Rat.Encodable` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/OracleLocalMod.lean: imports `Mathlib.Topology.Algebra.Module.LocallyConvex` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/OracleLocalMod.lean: imports `Mathlib.Topology.Algebra.Module.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+⚠ [6407/6425] Ran Library.GrainOfTruth.Games.OracleLocalMod:irArts
+warning: Library/GrainOfTruth/Games/OracleLocalMod.lean: imports `Mathlib.Computability.PartrecCode` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/OracleLocalMod.lean: imports `Mathlib.Data.Rat.Encodable` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/OracleLocalMod.lean: imports `Mathlib.Topology.Algebra.Module.LocallyConvex` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/OracleLocalMod.lean: imports `Mathlib.Topology.Algebra.Module.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+✔ [6410/6425] Built Library.GrainOfTruth.Games.SamplerInterface (23s)
+⚠ [6412/6425] Built Library.GrainOfTruth.Games.MutualGeneralBinv (24s)
+warning: Library/GrainOfTruth/Games/MutualGeneralBinv.lean:16:2: The namespace `Paper3` is duplicated in the declaration `Paper3.MutualGeneralBinv.Paper3.General.PGame.payoff_nonneg`.
+
+Note: This linter can be disabled with `set_option linter.dupNamespace false`
+warning: Library/GrainOfTruth/Games/MutualGeneralBinv.lean:14:10: The namespace `Paper3` is duplicated in the declaration `Paper3.MutualGeneralBinv.Paper3.General.PGame.mk`.
+
+Note: This linter can be disabled with `set_option linter.dupNamespace false`
+warning: Library/GrainOfTruth/Games/MutualGeneralBinv.lean:14:10: The namespace `Paper3` is duplicated in the declaration `Paper3.MutualGeneralBinv.Paper3.General.PGame`.
+
+Note: This linter can be disabled with `set_option linter.dupNamespace false`
+warning: Library/GrainOfTruth/Games/MutualGeneralBinv.lean:17:2: The namespace `Paper3` is duplicated in the declaration `Paper3.MutualGeneralBinv.Paper3.General.PGame.payoff_le_one`.
+
+Note: This linter can be disabled with `set_option linter.dupNamespace false`
+warning: Library/GrainOfTruth/Games/MutualGeneralBinv.lean:15:2: The namespace `Paper3` is duplicated in the declaration `Paper3.MutualGeneralBinv.Paper3.General.PGame.payoff`.
+
+Note: This linter can be disabled with `set_option linter.dupNamespace false`
+warning: Library/GrainOfTruth/Games/MutualGeneralBinv.lean:22:4: The namespace `Paper3` is duplicated in the declaration `Paper3.MutualGeneralBinv.Paper3.General.PGame.percept`.
+
+Note: This linter can be disabled with `set_option linter.dupNamespace false`
+warning: Library/GrainOfTruth/Games/MutualGeneralBinv.lean:24:18: The namespace `Paper3` is duplicated in the declaration `Paper3.MutualGeneralBinv.Paper3.General.PGame.historyMass`.
+
+Note: This linter can be disabled with `set_option linter.dupNamespace false`
+warning: Library/GrainOfTruth/Games/MutualGeneralBinv.lean:30:18: The namespace `Paper3` is duplicated in the declaration `Paper3.MutualGeneralBinv.Paper3.General.PGame.evidence`.
+
+Note: This linter can be disabled with `set_option linter.dupNamespace false`
+warning: Library/GrainOfTruth/Games/MutualGeneralBinv.lean:34:18: The namespace `Paper3` is duplicated in the declaration `Paper3.MutualGeneralBinv.Paper3.General.PGame.nextMass`.
+
+Note: This linter can be disabled with `set_option linter.dupNamespace false`
+warning: Library/GrainOfTruth/Games/MutualGeneralBinv.lean:38:18: The namespace `Paper3` is duplicated in the declaration `Paper3.MutualGeneralBinv.Paper3.General.PGame.predictReal`.
+
+Note: This linter can be disabled with `set_option linter.dupNamespace false`
+warning: Library/GrainOfTruth/Games/MutualGeneralBinv.lean:42:18: The namespace `Paper3` is duplicated in the declaration `Paper3.MutualGeneralBinv.Paper3.General.PGame.finiteValue`.
+
+Note: This linter can be disabled with `set_option linter.dupNamespace false`
+warning: Library/GrainOfTruth/Games/MutualGeneralBinv.lean:51:18: The namespace `Paper3` is duplicated in the declaration `Paper3.MutualGeneralBinv.Paper3.General.PGame.normalizedValue`.
+
+Note: This linter can be disabled with `set_option linter.dupNamespace false`
+warning: Library/GrainOfTruth/Games/MutualGeneralBinv.lean:55:18: The namespace `Paper3` is duplicated in the declaration `Paper3.MutualGeneralBinv.Paper3.General.PGame.pathSum`.
+
+Note: This linter can be disabled with `set_option linter.dupNamespace false`
+warning: Library/GrainOfTruth/Games/MutualGeneralBinv.lean:61:4: The namespace `Paper3` is duplicated in the declaration `Paper3.MutualGeneralBinv.Paper3.General.PGame.Dominates`.
+
+Note: This linter can be disabled with `set_option linter.dupNamespace false`
+warning: Library/GrainOfTruth/Games/MutualGeneralBinv.lean:65:4: The namespace `Paper3` is duplicated in the declaration `Paper3.MutualGeneralBinv.Paper3.General.PGame.EpsOptimalOnPath`.
+
+Note: This linter can be disabled with `set_option linter.dupNamespace false`
+warning: Library/GrainOfTruth/Games/MutualGeneralBinv.lean:72:18: The namespace `Paper3` is duplicated in the declaration `Paper3.MutualGeneralBinv.Paper3.General.PGame.saddleGap`.
+
+Note: This linter can be disabled with `set_option linter.dupNamespace false`
+✔ [6414/6425] Built Library.GrainOfTruth.Games.ForcedEndpoint (26s)
+✔ [6416/6425] Built Library.GrainOfTruth.Games.EndpointRate (26s)
+⚠ [6418/6425] Built Library.GrainOfTruth.Games.LiteralS2E (5.9s)
+warning: Library/GrainOfTruth/Games/LiteralS2E.lean: imports `Mathlib.Analysis.SpecificLimits.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/LiteralS2E.lean: imports `Mathlib.Computability.PartrecCode` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/LiteralS2E.lean: imports `Mathlib.Data.Rat.Encodable` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/LiteralS2E.lean: imports `Mathlib.Topology.Algebra.Module.LocallyConvex` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/LiteralS2E.lean: imports `Mathlib.Topology.Algebra.Module.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+⚠ [6419/6425] Ran Library.GrainOfTruth.Games.LiteralS2E:irArts
+warning: Library/GrainOfTruth/Games/LiteralS2E.lean: imports `Mathlib.Analysis.SpecificLimits.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/LiteralS2E.lean: imports `Mathlib.Computability.PartrecCode` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/LiteralS2E.lean: imports `Mathlib.Data.Rat.Encodable` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/LiteralS2E.lean: imports `Mathlib.Topology.Algebra.Module.LocallyConvex` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Library/GrainOfTruth/Games/LiteralS2E.lean: imports `Mathlib.Topology.Algebra.Module.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+✔ [6420/6425] Built Library.GrainOfTruth.Games.MutualLowerPinned (5.5s)
+⚠ [6422/6425] Built Library.GrainOfTruth.Games.MutualGeneral (7.2s)
+warning: Library/GrainOfTruth/Games/MutualGeneral.lean:16:2: The namespace `Paper3` is duplicated in the declaration `Paper3.MutualGeneral.Paper3.General.PGame.payoff_nonneg`.
+
+Note: This linter can be disabled with `set_option linter.dupNamespace false`
+warning: Library/GrainOfTruth/Games/MutualGeneral.lean:14:10: The namespace `Paper3` is duplicated in the declaration `Paper3.MutualGeneral.Paper3.General.PGame`.
+
+Note: This linter can be disabled with `set_option linter.dupNamespace false`
+warning: Library/GrainOfTruth/Games/MutualGeneral.lean:17:2: The namespace `Paper3` is duplicated in the declaration `Paper3.MutualGeneral.Paper3.General.PGame.payoff_le_one`.
+
+Note: This linter can be disabled with `set_option linter.dupNamespace false`
+warning: Library/GrainOfTruth/Games/MutualGeneral.lean:14:10: The namespace `Paper3` is duplicated in the declaration `Paper3.MutualGeneral.Paper3.General.PGame.mk`.
+
+Note: This linter can be disabled with `set_option linter.dupNamespace false`
+warning: Library/GrainOfTruth/Games/MutualGeneral.lean:15:2: The namespace `Paper3` is duplicated in the declaration `Paper3.MutualGeneral.Paper3.General.PGame.payoff`.
+
+Note: This linter can be disabled with `set_option linter.dupNamespace false`
+warning: Library/GrainOfTruth/Games/MutualGeneral.lean:22:4: The namespace `Paper3` is duplicated in the declaration `Paper3.MutualGeneral.Paper3.General.PGame.percept`.
+
+Note: This linter can be disabled with `set_option linter.dupNamespace false`
+warning: Library/GrainOfTruth/Games/MutualGeneral.lean:24:18: The namespace `Paper3` is duplicated in the declaration `Paper3.MutualGeneral.Paper3.General.PGame.historyMass`.
+
+Note: This linter can be disabled with `set_option linter.dupNamespace false`
+warning: Library/GrainOfTruth/Games/MutualGeneral.lean:30:18: The namespace `Paper3` is duplicated in the declaration `Paper3.MutualGeneral.Paper3.General.PGame.evidence`.
+
+Note: This linter can be disabled with `set_option linter.dupNamespace false`
+warning: Library/GrainOfTruth/Games/MutualGeneral.lean:34:18: The namespace `Paper3` is duplicated in the declaration `Paper3.MutualGeneral.Paper3.General.PGame.nextMass`.
+
+Note: This linter can be disabled with `set_option linter.dupNamespace false`
+warning: Library/GrainOfTruth/Games/MutualGeneral.lean:38:18: The namespace `Paper3` is duplicated in the declaration `Paper3.MutualGeneral.Paper3.General.PGame.predictReal`.
+
+Note: This linter can be disabled with `set_option linter.dupNamespace false`
+warning: Library/GrainOfTruth/Games/MutualGeneral.lean:42:18: The namespace `Paper3` is duplicated in the declaration `Paper3.MutualGeneral.Paper3.General.PGame.finiteValue`.
+
+Note: This linter can be disabled with `set_option linter.dupNamespace false`
+warning: Library/GrainOfTruth/Games/MutualGeneral.lean:51:18: The namespace `Paper3` is duplicated in the declaration `Paper3.MutualGeneral.Paper3.General.PGame.normalizedValue`.
+
+Note: This linter can be disabled with `set_option linter.dupNamespace false`
+warning: Library/GrainOfTruth/Games/MutualGeneral.lean:55:18: The namespace `Paper3` is duplicated in the declaration `Paper3.MutualGeneral.Paper3.General.PGame.pathSum`.
+
+Note: This linter can be disabled with `set_option linter.dupNamespace false`
+warning: Library/GrainOfTruth/Games/MutualGeneral.lean:61:4: The namespace `Paper3` is duplicated in the declaration `Paper3.MutualGeneral.Paper3.General.PGame.Dominates`.
+
+Note: This linter can be disabled with `set_option linter.dupNamespace false`
+warning: Library/GrainOfTruth/Games/MutualGeneral.lean:65:4: The namespace `Paper3` is duplicated in the declaration `Paper3.MutualGeneral.Paper3.General.PGame.EpsOptimalOnPath`.
+
+Note: This linter can be disabled with `set_option linter.dupNamespace false`
+warning: Library/GrainOfTruth/Games/MutualGeneral.lean:72:18: The namespace `Paper3` is duplicated in the declaration `Paper3.MutualGeneral.Paper3.General.PGame.saddleGap`.
+
+Note: This linter can be disabled with `set_option linter.dupNamespace false`
+✔ [6423/6425] Built Library.GrainOfTruth.Games.MutualTwoBinv (7.0s)
+Build completed successfully (6425 jobs).
+BUILD_EXIT 0

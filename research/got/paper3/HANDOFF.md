@@ -21,15 +21,16 @@ with a theorem, paranoid replay) · CONDITIONAL (Lean proof from an explicit pre
 | G2 (stopping-time energy, b⁻¹) | PROVED_LEAN | `Paper3.StoppingEnergy.stopping_energy` | — |
 | G3 (lower family b²·min(k,N), w=4⁻ᴺ) | PROVED_LEAN | `Paper3.MutualLower.mutual_lower`; pinned + pointwise: `Paper3.MutualLowerPinned.mutual_lower_pinned` | — |
 | Path-measure corollaries (Cor 4.2, F a.s., E1+ a.s., G1 a.s.) | PROVED_LEAN | `Paper3.PathMeasure.path_measure_corollaries`; FGCOR | Ionescu–Tulcea `trajMeasure` |
-| T (moving target at same-O sampler level) | PROVED_LEAN modulo KFG | TSAMP (ε=0, set equality), `Paper3.SamplerTargetEps.sampler_moving_target_eps` (ε≥0, [ε+κ,1−ε−κ], reward-consistent hit) for EVERY sampler algebra; literal algebra with optimality exists: `Paper3.LiteralBridgeFinal.sampler_literal` | KFG (existence of the literal instance; rational δ) |
+| T (moving target at same-O sampler level) | PROVED_LEAN modulo KFG | TSAMP (ε=0), TEPS (ε≥0, [ε+κ,1−ε−κ], reward-consistent hit) for EVERY sampler algebra; END-TO-END on the literal algebra: `Paper3.LiteralEndToEnd.sampler_literal_teps` (KFG → literal algebra with Optimal ∧ full TEPS conclusion ∀ε≥0) | KFG; rational δ; depth bound in TEPS has existential w (contentless as a rate) |
 | S1 semantic joint existence | CONDITIONAL on KFG only | S1KFG: `KFG → ∀ δ∈[0,1), ReflectiveBridge δ` | KFG (true theorem, absent from Mathlib) |
-| S2 literal bridge | PROVED_LEAN modulo KFG | `Paper3.LiteralBridgeFinal.literal_bridge` (from LiteralS2A/B/C/E, `LiteralS2F.optimal_agent` = WHLT Thm 18 literal, `LiteralS2H`) | KFG only; rational δ |
+| S2 literal bridge — MIXTURE-PRIOR VARIANT | PROVED_LEAN modulo KFG | `Paper3.LiteralBridgeFinal.literal_bridge` (LiteralS2A/B/C/E, `LiteralS2F.optimal_agent`, `LiteralS2H`); headlines end-to-end: `Paper3.LiteralEndToEnd.literal_headlines` | KFG; rational δ; prior = mixture ζ over all codes (weights 2^-(encode+1)); O non-effective |
+| S2 AS ORDERED (single-component ζ = λ̄_Q, estimability, App D) | OPEN (partial) | variant above; S2ZETA (single-component ζ) running as batch54; estimability and App D not attempted | — |
 | R1 clean replay | PASS | clean-clone build of VerifyPaper3 | — |
 | R2/AUDIT2/AUDIT3 independent audits | DONE | R2_STATEMENT_AUDIT.md, AUDIT2_BATCH1.md, AUDIT3_WAVE1.md | — |
 | NV: NVA12 (Thm 3.2/3.3 two-component, binding), NVA12D (δ>0), NVA3 (Thm 4.1), NVA3F (forced non-tie) | PROVED_LEAN | ForcedMixingNV, NVA12D, NVA3, NVA3F | — |
 | B-a (two distinct step ROs) | PROVED_LEAN, KFG-cond. | BA | limit-computability NOT covered |
 | B-L (local modification lemma) | PROVED_LEAN, KFG-cond. | BL | — |
-| B1 (persistent mismatch regret) | OPEN | B_BRANCH.md §B-c.1″ | blocked on non-isolation B0-L5 |
+| B1 (persistent mismatch regret) | OPEN | B_BRANCH.md §B-c.1″ | blocked on non-isolation B0-L5; generic-O route RULED OUT (§6) |
 
 ## 2. Assumptions diagram
 
@@ -51,6 +52,8 @@ Abstract priors (no oracle): Thms 3.2/3.3/4.1/5.1, E1/E2/E+, F, G1/G2/G3, path c
 ```
 
 ## 3. Counterexamples / witnesses
+- B1 route obstruction (red-team MAJOR-3): every S2F-template agent queries (D,x,½); by forced mixing exact ½ crossings
+  occur in every subtree, so no oracle O with "no small-index rational crossings" serves the literal agent.
 - E2: for every δ and 0<w<1, an abstract prior/opponent/policy with ε=b/2 and non-ties at infinitely many depths
   (so Thm 4.1's bound genuinely needs ε < b/2 OR w=1 at the boundary).
 - Thm 5.1 (baseline): ε > b/2 ⇒ unbounded non-ties even at w=1.
@@ -89,8 +92,8 @@ Abstract priors (no oracle): Thms 3.2/3.3/4.1/5.1, E1/E2/E+, F, G1/G2/G3, path c
 - Release gates: clean-clone build and independent statement audits are DONE (R1, R2, AUDIT2, AUDIT3).
 
 ## 5. Declarations and build logs
-- Main Lean commit: experiment-workspace `e3b4a56` (Lean 4.36.0, Mathlib fc4f59e5). Entry point `lean_proj/VerifyPaper3.lean`:
-  56 `#print axioms`, every one `[propext, Classical.choice, Quot.sound]`, no `sorryAx` (log: verify56.log, reproduced
+- Main Lean commit: experiment-workspace `4151aa5` (58 decls; log `checks/verify58.log`); clean replay below was at `e3b4a56` (Lean 4.36.0, Mathlib fc4f59e5). Entry point `lean_proj/VerifyPaper3.lean`:
+  56 `#print axioms`, every one `[propext, Classical.choice, Quot.sound]`, no `sorryAx` (log: `checks/verify56.log`, reproduced
   in the clean-clone replay below).
 - New modules (namespace `Paper3.*`): FgCorollaries.fg_corollaries, MutualGeneral.mutual_general,
   MutualGeneralBinv.mutual_general_binv, MutualTwoBinv.mutual_two_binv, LiteralS2B.step_reflective_exists,
@@ -101,7 +104,9 @@ Abstract priors (no oracle): Thms 3.2/3.3/4.1/5.1, E1/E2/E+, F, G1/G2/G3, path c
   sampler_literal, s2f_for_s2h, s2f_for_tlit}; earlier waves: see CONTINUATION_LEDGER (36 decls at 7a8943c).
 - Clean-clone replay: PASS — fresh `git clone` of experiment-workspace at `e3b4a56` (Mathlib packages reused via `cp -c`),
   `lake build` of every VerifyPaper3 import (6425 jobs, all Library modules rebuilt), `lake env lean VerifyPaper3.lean`:
-  56 declarations, all `[propext, Classical.choice, Quot.sound]`, no sorry (2026-12-13, 1m34s).
+  56 declarations, all `[propext, Classical.choice, Quot.sound]`, no sorry (2026-12-13, 1m34s). Logs: `checks/cleanreplay_{build,verify,time}.log`.
+- `4151aa5` adds `LiteralEndToEndT.sampler_literal_teps` and `LiteralEndToEndHeadlines.literal_headlines`
+  (red-team compositions; the T and headline statements now hold on ONE literal instance).
 - Every result passed the harness gate (comparator against the locked statement, no sorry/new axioms, standard
   axioms, non-vacuity file with a `theorem`, paranoid re-check, deterministic replay `matches_final_state: true`).
 
@@ -109,8 +114,20 @@ Abstract priors (no oracle): Thms 3.2/3.3/4.1/5.1, E1/E2/E+, F, G1/G2/G3, path c
 B1 (persistent regret under oracle mismatch) is blocked on non-isolation (B0-L5): constructing step ROs `O_n → O`
 (metric of B0 §2) with `O_n ≠ O`. B-a/B-L give distinct oracles but modify small-index coordinates (machines that sample
 all codes statically query every pinned machine), and crossing points at small-index rationals are exact ties a nearby
-oracle must preserve. Candidate route: generic choice of `O` (no small-index rational crossings) + quantitative
-`2^{-n}` influence bound + a continuation/selection theorem for the pinned fixed point. See `B_BRANCH.md` §B-c.1″.
+oracle must preserve. The previously proposed route — a generic `O` with no small-index rational crossings — is RULED OUT
+(Fable red-team MAJOR-3): the S2F agent queries (D,x,½), and forced mixing produces exact ½ crossings in every subtree,
+so the ties at ½ are structural. Any perturbation `O_n → O` must preserve these exact ties. Remaining candidate:
+perturb only coordinates of machines outside the agent's query closure, with a quantitative `2^{-n}` influence bound
+and a selection theorem for the pinned fixed point that keeps every ½-tie. See `B_BRANCH.md` §B-c.1″.
+
+## 6b. Red-team (Fable, high) — known caveats kept in the paper
+Full report: `REDTEAM_FABLE_HIGH.md`. No false, vacuous or nonstandard-axiom theorem. Caveats:
+- NVA12D still degenerate (fair predictive, every policy optimal).
+- TEPS/TSAMP depth bound: w existential ⇒ no rate content.
+- LitBridge does not assert that threshold machines halt (literal_headlines does assert A halts).
+- G1 finite games: rational payoffs; a.s. results only for MP; no exceedance counts for `PGame`.
+- B-a "the mixtures differ" claim is a non sequitur; only "two distinct step ROs" is claimed.
+- Order items not addressed: E1/E2/Thm 4.1/Thm 5.1 truth table, G1-lemma reuse note, prior-work audit extension.
 
 ## 7. Submission readiness vs progress
 [to fill at close]
