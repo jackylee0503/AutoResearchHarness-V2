@@ -76,7 +76,7 @@ Q4: B0 확정 후 비고립성부터 시작.
 ### 0.5 진행 원장 (자동 진행, 2026-12-12)
 | 노드 | 큐 | 상태 | 산출물 | 다음 반증 시도 |
 |---|---|---|---|---|
-| 0 원장 | Q1 | v0.1 초안 | [paper3/LEDGER_0.md](paper3/LEDGER_0.md) (WHLT v1 sha256 고정, D1–D20) | 레드팀 확인 |
+| 0 원장 | Q1 | **v0.3** (레드팀 1차 → v0.2, 교대 2차 REVISE 8건 → v0.3: 정리별 가정 원장 §9, ReflectiveBridge 정본 추적 §10, C2 증명, 단일 성분 ζ 요구) | [paper3/LEDGER_0.md](paper3/LEDGER_0.md) | 3차 확인(선택); Lean docstring 정정은 다음 패키징 때 |
 | B0 계약 | Q4 | v0.1 동결 후보 | [paper3/B0_CONTRACT.md](paper3/B0_CONTRACT.md) — L1–L3 완료, **L4(Thm21→후회0)·L5(비고립성) OPEN** | L5: 비정지 T*의 교차점 교란이 저인덱스 좌표를 보존하는지 |
 | A1 DETCAP | Q2 | **CLOSED (Lean)** — `got-batch16` SOLVED 원샷(6.8분, Lean 1회), replay 일치, gate PASS(paranoid·NonVacuity·3공리), `Library/got-batch16/DETCAP/root.lean` 승격 | [A1_DETCAP_SPEC.md](A1_DETCAP_SPEC.md) v0.3 | 남은 일: s=[] 회귀 따름정리(1b 재유도), `Games/` 모듈화와 VerifyPaper3 등록, 독립 진술 감사 |
 | A1 FORCE | Q2 | **CLOSED (Lean)** — `got-batch21` SOLVED 원샷(2.6분, 85줄, 제미나이 없는 풀), 축자 일치, replay 일치, gate PASS, 3공리, `Games/ForcedMixing.lean` (`forced_mixing`) VerifyPaper3 등록. 선택 과제: 지배가 경계에서 걸리는 2성분 NonVacuity | [A1_FORCE_SPEC.md](A1_FORCE_SPEC.md) | DETCAP 귀류로 정확 동률 p(h)=t 강제 |

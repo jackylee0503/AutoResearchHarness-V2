@@ -194,9 +194,11 @@ Let $P$ be a prior, $\delta\in[0,1)$, $\varepsilon\ge 0$.
 Theorems~\ref{thm:A1}, \ref{thm:A2} and \ref{thm:sharp} use global optimality.
 Theorem~\ref{thm:A3} uses only on-path optimality. Global optimality is needed for
 forced mixing because the history at which the contradiction is found may lie off
-$\pi$'s own path. The Bayes strategy of \cite{WHLT25} is globally optimal at every
-positive-evidence history \cite[Thm.~18]{WHLT25}; under a completed universal prior every
-finite history has positive evidence.
+$\pi$'s own path. The Bayes strategy of \cite[Thm.~18]{WHLT25} is constructed history
+by history from the optimal action values, and by the Bellman equation (cf.\ the remark
+after \cite[Def.~17]{WHLT25}) it is optimal at every positive-evidence history; this
+all-history reading is our derivation, not a stated theorem of \cite{WHLT25}. Under the
+completed universal prior every finite history has positive evidence.
 
 \subsection{Threshold opponents}
 \begin{definition}\label{def:threshold}
@@ -274,6 +276,9 @@ $h\sqsupseteq s$ with $|h|<|s|+N$ and $\pi(1\mid h)=t(h)$ exactly.
 \end{theorem}
 Theorem~\ref{thm:A1} is the special case $t(\cdot)\equiv t$ of Theorem~\ref{thm:A2}, up to
 the choice of constants. We make no claim of simultaneous hits on a single path.
+Theorem~\ref{thm:A2} is proved for an abstract prior and an arbitrary target function.
+We have not compiled a same-oracle samplable target or its threshold program inside the
+oracle layer of Section~\ref{sec:oracle}. Its reflective reading is therefore open.
 
 \begin{corollary}[No finite grid]\label{cor:grid}
 Under the hypotheses of Theorem~\ref{thm:A1} for every rational $t\in(\varepsilon,1-\varepsilon)$,
@@ -374,7 +379,9 @@ tilted depth per period gives a gap of at most
 $(1-\delta)(\tfrac12+\eta)/(1-\delta^M)\le\varepsilon$ at every history. Meanwhile every
 tilted depth is a non-tie, so $S_k\ge\lfloor(k-1)/M\rfloor+1$. Together with
 Theorem~\ref{thm:A3}, the tolerance $(1-\delta)/2$ is the exact
-boundary for forced ties. The case $\varepsilon=(1-\delta)/2$ is open.
+boundary for forced ties, for abstract strategies and priors. The witnesses $(\pi,\nu)$
+are explicit external objects. Sharpness among same-oracle strategies is not shown, and
+the case $\varepsilon=(1-\delta)/2$ is open.
 
 % ==============================================================================
 \section{The oracle layer (conditional)}\label{sec:oracle}
@@ -409,11 +416,27 @@ interface consistency} and nothing more.
 
 Say that $\pi$ is \emph{globally optimal under $S$} if it is globally $0$-optimal under
 $S.\zeta$. The \emph{reflective bridge} at $\delta$ is the proposition that some $\pi$ and
-some threshold semantics $S$ for $\pi$ exist with $\pi$ globally optimal under $S$. It
-packages the existence of a reflective oracle \cite[Thm.~11, 43]{WHLT25}, global
-optimality of its same-oracle Bayes strategy \cite[Thm.~18]{WHLT25}, dominance of the
-threshold programs \cite[Thm.~20]{WHLT25}, and the completion and compilation steps of
-our contract.
+some threshold semantics $S$ for $\pi$ exist with $\pi$ globally optimal under $S$. We
+cite it from \cite{WHLT25} through the following chain:
+\begin{enumerate}[label=(\roman*)]
+\item a reflective oracle exists for a finite alphabet \cite[App.~C]{WHLT25};
+\item the completed distributions it induces are estimable and can be sampled almost
+  surely \cite[Thm.~8, 9]{WHLT25}; at an exact tie the binary search still converges,
+  because the tied value lies in both closed half-intervals;
+\item the dominant prediction measure is $\zeta=\bar\lambda^O_Q$, with
+  $\zeta\ge w_\pi\,\pi$ for every reflective-oracle-computable strategy
+  \cite[Thm.~20]{WHLT25}; the programs $C_t^s$ are such strategies;
+\item the subjective environment is estimable \cite[Thm.~15]{WHLT25}, so its Bayes
+  strategy is computable with the oracle \cite[Thm.~18]{WHLT25}, and it is globally
+  optimal by the Bellman argument of Section~\ref{sec:reach}.
+\end{enumerate}
+One point is easy to get wrong. In Lean, values are computed from the \emph{mixture}
+predictive of $S.\zeta$, whereas the conditionals of WHLT's $\zeta$ need not preserve the
+ratios of the mixture it dominates \cite[footnote~9]{WHLT25}. The bridge must therefore
+use the single-component prior whose only kernel is $\zeta$ itself, read in the column
+player's coordinates, with weight $1$. The instance behind
+Proposition~\ref{prop:olinst} is a multi-component mixture and is \emph{not} WHLT's
+$\zeta$; it witnesses only that the interface is consistent.
 
 \begin{theorem}[Conditional headlines; \lean{OracleConditional.oracle_conditional}]\label{thm:olcond}
 Let $0<\delta<1$, let $S$ be a threshold semantics for $\pi$, and suppose $\pi$ is
