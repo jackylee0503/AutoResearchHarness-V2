@@ -277,7 +277,7 @@
   "S2",
   "literal optimal agent machine (WHLT Thm 18) under ζ^O over all Codes",
   "RUNNING",
-  "got-batch44 (q2); S2H after"
+  "got-batch51 (q2) — relaunched: batch44 lost 17 cycles to a missing LiteralS2A .olean in the clone (infra, not math); paper checks repeatedly confirmed the statement is true"
  ],
  [
   "S2H",
