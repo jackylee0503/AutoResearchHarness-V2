@@ -95,7 +95,7 @@
   "B2 req",
   "finite constant-sum games",
   "PROVED_LEAN",
-  "RZC class PROVED (batch34); general class G1GEN running (batch37)"
+  "RZC class PROVED; general class G1GEN running (batch39)"
  ],
  [
   "T",
@@ -116,14 +116,14 @@
   "B2 req",
   "clean replay + independent audit of the new headlines",
   "OPEN",
-  "Batch 1 part done: AUDIT2_BATCH1.md, no MAJOR; gaps F count, G1 a.s./counts → FGCOR; wave-1 headlines pending"
+  "Batch 1 done (no MAJOR); wave-1 audit AUDIT3 running; FGCOR closes F/G1 gaps (batch40)"
  ],
  [
   "G2",
   "B2 try",
   "E ΣD² ≤ ln(1/w)/(2b); F with b⁻³",
-  "OPEN",
-  "GTWO"
+  "PROVED_LEAN",
+  "Paper3.StoppingEnergy.stopping_energy"
  ],
  [
   "E+",
@@ -136,8 +136,8 @@
   "PATH",
   "B2 try",
   "Cor 4.2 a.s., F a.s., E1+ a.s. (Ionescu-Tulcea)",
-  "OPEN",
-  "PATHAS"
+  "PROVED_LEAN",
+  "Paper3.PathMeasure (Cor 4.2, F, E1+ a.s.); G1 a.s. → FGCOR (batch40)"
  ],
  [
   "NVA3",
@@ -151,7 +151,7 @@
   "after",
   "literal oracle bridge",
   "OPEN",
-  "S2A PROVED (KFG); S2B step oracles + S2C completion/C3/sampler running (batch36); D–H open"
+  "S2A PROVED; S2B+S2C running (batch38); D–H open"
  ],
  [
   "B",
