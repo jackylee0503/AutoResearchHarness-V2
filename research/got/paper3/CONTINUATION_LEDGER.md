@@ -111,3 +111,6 @@ Report: AUDIT3_WAVE1.md. No MAJOR findings. Carry-forward caveats:
 - S2B SOLVED (got-batch38). S2C running.
 - Launched: G1BINV (batch41, q2: G1 with 2(b²+b⁻¹)), TEPS (batch42, q4: T with ε>0 + reward-consistent hit). Written: S2E (queued after S2C).
 - Merge of FGCOR/G1GEN/S2B into main lean_proj deferred until no run is live (global Library relock).
+- S2C SOLVED (got-batch38). G1BINV SOLVED (got-batch41): G1-bin with 2(b²+b⁻¹) ⇒ "b⁻¹ in G1" PROVED for MP. TEPS SOLVED (got-batch42): T with ε ≥ 0, targets in [ε+κ,1−ε−κ], reward-consistent hit (conditional on sampler algebra). 
+- Launched: S2F (batch44, q2: literal optimal agent, WHLT Thm 18), G1GENB (batch45, q4: finite-game b⁻¹).
+- Pending merge into main lean_proj (needs all runs idle): FGCOR, G1GEN, S2B, S2C, G1BINV, TEPS (attempts in lean_clones/pending/attempts).

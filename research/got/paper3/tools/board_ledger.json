@@ -102,7 +102,7 @@
   "B2 req",
   "moving target at same-O sampler level",
   "OPEN",
-  "Order-level OPEN. ε=0 conditional PROVED (TSAMP); ε>0 + reward-consistent hit TEPS running (batch42); vacuity closes only with S2"
+  "Order-level OPEN only via vacuity: ε=0 (TSAMP) + ε>0 & reward-consistent hit (TEPS, got-batch42 PASS) proved conditional on sampler algebra; inhabitation with Optimal needs S2"
  ],
  [
   "S1",
@@ -123,7 +123,7 @@
   "B2 try",
   "E ΣD² ≤ ln(1/w)/(2b); F with b⁻³",
   "PROVED_LEAN",
-  "Paper3.StoppingEnergy (MP); G1 with b⁻¹ = G1BINV running (batch41)"
+  "StoppingEnergy (MP) + G1 b⁻¹ for MP (G1BINV, got-batch41 PASS); finite-game b⁻¹ G1GENB running (batch45)"
  ],
  [
   "E+",
@@ -151,7 +151,7 @@
   "after",
   "literal oracle bridge",
   "OPEN",
-  "S2A, S2B PROVED; S2C running; S2D ⊂ S2C(iii); S2E written; F–H open"
+  "S2A–C PROVED; S2D ⊂ S2C; S2E, S2F running; S2H to write"
  ],
  [
   "B",
@@ -185,21 +185,21 @@
   "S2C",
   "S2",
   "crossing uniqueness, C3, bisection sampler machine",
-  "RUNNING",
-  "got-batch38"
+  "PROVED_LEAN",
+  "got-batch38 gate PASS (sampler is a genuine Code)"
  ],
  [
   "S2E",
   "S2",
   "ζ posterior-predictive as one oracle machine (rejection sampler)",
-  "OPEN",
-  "problem written, queued after S2C"
+  "RUNNING",
+  "got-batch43 (q3)"
  ],
  [
-  "S2F–H",
+  "S2F",
   "S2",
-  "agent machine, Bellman optimality, literal bridge",
-  "OPEN",
-  "—"
+  "literal optimal agent machine (WHLT Thm 18) under ζ^O over all Codes",
+  "RUNNING",
+  "got-batch44 (q2); S2H after"
  ]
 ]
