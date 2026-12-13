@@ -31,3 +31,10 @@ Dependencies: S2A → S2B → S2C → {S2D, S2E} → S2F → S2G → S2H. S1KFG 
 Honest status line for the paper until S2H is done: "the oracle-specific reading of the headlines is CONDITIONAL on the
 literal bridge LB(δ), whose machine-level components S2A–S2G are cited from WHLT v1 (pinned) and partially formalized
 (list the stages that are PROVED_LEAN)."
+
+## Status update (2026-12-13)
+- S2A PROVED_LEAN (KFG-cond.), S2B PROVED_LEAN (got-batch38), S2C PROVED_LEAN (got-batch38: uniqueness, C3, bisection sampler as a genuine `Code`).
+- S2D: absorbed into S2C(iii) (binary alphabet: sampling λ̄ = the bisection sampler). Estimability of Γ_t is not needed for S2F's route.
+- S2E: sequence-prediction version (posterior predictive of ζ as one machine) — running got-batch43. S2F uses the action-conditional variant (rejection on column bits only); S2E is a stepping stone.
+- S2F+S2G merged into one statement `problems_wave3/S2F` (∀ rational δ, ∀ step RO O, ∃ agent code A, halting, globally optimal under literal ζ^O over all Codes). No KFG needed (KFG only for existence of O, S2B).
+- S2H = S2B ∘ S2F + instantiation of the headlines with the literal ζ^O and a literal opponent machine (statement to write after S2F).
