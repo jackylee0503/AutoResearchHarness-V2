@@ -59,4 +59,26 @@ quantitative.
 3. Regret vs saddle gap: the order's continuation-regret claim must control off-path deviations separately (stopping at the
    first large saddle gap within a fixed lookahead, finite likelihood-ratio transfer). Not started.
 
-Status: B0 FROZEN (v1.0); B-a PAPER_PROOF (sketch, review needed); B-b corollary (Lean-backed core); B1 OPEN, obstruction B-c.1/2.
+
+## B-c.1 update (2026-12-13): local modification lemma, and where it stops
+
+**Lemma B-L (local modification, PAPER_PROOF sketch).** Let `O` be a step RO and `T*` a free machine (no queries, never
+halts). Let `D` be the *static dependency closure* of `T*`: the least set of machines containing `T*` and every machine
+whose code has a query node (on any input, on any branch) about a machine in `D`. For every `c ∈ [0,1]` there is a step RO
+`O'` with `q^{O'}_{T*,x} = c` for all `x` and `O'(q) = O(q)` for every query `q` about a machine outside `D`.
+Proof. A machine outside `D` queries only machines outside `D` (else it would be in `D`), so its output law depends only on
+`O` restricted to non-`D` queries; keep those coordinates equal to `O` — they remain consistent. Run the S2B fixed-point
+argument on the `D`-coordinates only (crossing points and answers about `D` machines), with the non-`D` coordinates frozen
+and `T*`'s crossing pinned to `c`; values stay nonempty/convex and the graph closed, so KFG gives the `D` part. ∎
+
+**Why this does not yet give `O_n → O`.** Any machine that samples over ALL codes (the universal-prior machine `Q` of
+`ζ^O`, hence every template `A_i`) statically references every `T*_n`, so it lies in every `D_n`. The modification is
+therefore free to move low-index coordinates (queries about `Q`, `A_i`), and nothing forces the new fixed point on
+`D_n` to be near `O`: fixed-point sets of correspondences are upper- but not lower-hemicontinuous in parameters.
+**Refined obstruction (B-c.1′):** find, for the pinned problem, a fixed point near `O` on the `D_n`-coordinates —
+e.g. via a quantitative stability argument exploiting that `T*_n` enters `Q`'s output only with weight ≤ 2^{-n}
+(so the crossing points of `Q`-queries move by ≤ O(2^{-n}) IF the rest is held fixed), plus a selection that keeps
+answers at rationals away from crossing points unchanged. The difficulty is the feedback loop
+`Q → A_i → (queries about A_i) → Q`. No construction yet.
+
+Status: B0 FROZEN (v1.0); B-a PAPER_PROOF (sketch, review needed); B-b corollary (Lean-backed core); B1 OPEN, obstruction B-c.1′ (stability of the pinned fixed point) and B-c.2.
