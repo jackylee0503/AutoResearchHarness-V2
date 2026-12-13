@@ -99,7 +99,9 @@ Abstract priors (no oracle): Thms 3.2/3.3/4.1/5.1, E1/E2/E+, F, G1/G2/G3, path c
   ForcedMixingNVDiscount.two_component_nonvacuity_discount, MutualLowerPinned.mutual_lower_pinned,
   OracleNonUnique.two_distinct_oracles, OracleLocalMod.local_modification, LiteralBridgeFinal.{literal_bridge,
   sampler_literal, s2f_for_s2h, s2f_for_tlit}; earlier waves: see CONTINUATION_LEDGER (36 decls at 7a8943c).
-- Clean-clone replay: [result pending — fresh `git clone` at e3b4a56, build of every VerifyPaper3 import, axiom check].
+- Clean-clone replay: PASS — fresh `git clone` of experiment-workspace at `e3b4a56` (Mathlib packages reused via `cp -c`),
+  `lake build` of every VerifyPaper3 import (6425 jobs, all Library modules rebuilt), `lake env lean VerifyPaper3.lean`:
+  56 declarations, all `[propext, Classical.choice, Quot.sound]`, no sorry (2026-12-13, 1m34s).
 - Every result passed the harness gate (comparator against the locked statement, no sorry/new axioms, standard
   axioms, non-vacuity file with a `theorem`, paranoid re-check, deterministic replay `matches_final_state: true`).
 
