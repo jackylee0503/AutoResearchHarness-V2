@@ -48,7 +48,7 @@ External content enters only as (i) hypotheses of the theorem statements, (ii) f
 | G1-fin | finite constant-sum games (security certificates at the same v, mutual dominance) | **PROVED_LEAN for the library class `RewardableZeroCounterGame`** (rational payoffs + zero-counter column per row + rewardability gap; fields unused by the proof) — got-batch34 MUTUALFIN. General finite constant-sum games: **OPEN** (needs value defs on a payoff-only game structure → G1GEN) | `Paper3.MutualFinite.mutual_finite` (pending merge) | G1GEN; a.s./counts → FGCOR |
 | G2 | stopping-time constants b⁻¹ | OPEN, Lean attempt GTWO (got-batch32) | statement `problems_b31_33/GTWO` | — |
 | E+ | Ω(k/log k) non-tie count at ε=b/2, any 0<w<1; δ=0: count = k | **PROVED_LEAN** (got-batch31 EPLUS; manual verify-root PASS + in-run PASS after NV fix) | attempt pending merge | no converse claimed |
-| T | same-O sampler moving target | **PAPER_PROOF** (S1_T_PAPER.md); Lean CONDITIONAL on sampler-algebra closure laws: TSAMP + interface inhabitation TSAMPNV (got-batch32) | — | — |
+| T | same-O sampler moving target | **PAPER_PROOF + PROVED_LEAN conditional on the sampler-algebra closure laws** (TSAMP: moving target + set equality {p(h)}∩(0,1) = S_O; TSAMPNV: the interface is inhabited for every π) — got-batch32, verify-root PASS | attempts in lean_clones/pending | merge |
 | S1 | semantic joint existence | **PAPER_PROOF + PROVED_LEAN conditional on KFG only** (got-batch33 S1KFG, gate PASS by manual verify-root after NV-file fix): `KFG → ∀ δ ∈ [0,1), ReflectiveBridge δ`; proof applies KFG to the cube with the box correspondence, fixed point ⇒ greedy ⇒ globally optimal. Unconditional Lean BLOCKED only on KFG absent from Mathlib. | attempt `lean_clones/pending/attempts/S1KFG.lean` | merge |
 | S2 | literal oracle bridge | OPEN | — | — |
 | R2 | per-headline independent audit | **DONE for baseline 11 headlines**: all statements MATCH; 15 prose over-claims | R2_STATEMENT_AUDIT.md | re-audit new headlines before release |
@@ -85,7 +85,8 @@ Report: AUDIT2_BATCH1.md. No MAJOR statement defects in the 9 new headlines. Gap
 
 ## S2 progress
 - S2A (got-batch35): machine semantics on `Nat.Partrec.Code` + `KFG → ∃ reflective oracle` — **PROVED_LEAN conditional on KFG** (manual verify-root PASS).
-- S2B (step oracles, D3 form): statement ready, queued for wave 2.
+- S2B (step oracles, D3 form) and S2C (completion uniqueness, C3, bisection sampler as a Partrec program): running got-batch36.
+- G1GEN (G1 for general finite constant-sum games, payoff-only structure): running got-batch37.
 
 ## Infra note (2026-12-13)
 Six correct proofs were gated FAIL repeatedly because the NonVacuity files I wrote contained only `example` blocks; the gate's

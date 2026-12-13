@@ -95,14 +95,14 @@
   "B2 req",
   "finite constant-sum games",
   "PROVED_LEAN",
-  "RZC class only (batch34); general constant-sum class OPEN → G1GEN"
+  "RZC class PROVED (batch34); general class G1GEN running (batch37)"
  ],
  [
   "T",
   "B2 req",
   "moving target at same-O sampler level",
-  "PAPER_PROOF",
-  "TSAMP in-run PASS; TSAMPNV manual verify pending"
+  "CONDITIONAL",
+  "Lean: TSAMP+TSAMPNV PASS (sampler-algebra premises) + paper proof"
  ],
  [
   "S1",
@@ -151,7 +151,7 @@
   "after",
   "literal oracle bridge",
   "OPEN",
-  "S2A PROVED (KFG ⇒ reflective oracle, Partrec machines); S2B queued; stages C–H open"
+  "S2A PROVED (KFG); S2B step oracles + S2C completion/C3/sampler running (batch36); D–H open"
  ],
  [
   "B",
