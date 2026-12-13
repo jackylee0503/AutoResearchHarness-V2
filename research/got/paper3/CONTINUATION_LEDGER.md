@@ -45,7 +45,7 @@ External content enters only as (i) hypotheses of the theorem statements, (ii) f
 | G1-bin | two players, MP: E Σ [b g − ε₁−ε₂]_+² ≤ 2(b²+b⁻²) ln(1/(w₁w₂)) | **PROVED_LEAN** (got-batch27 MUTUAL2) | `Paper3.MutualTwo.mutual_two` | finite games |
 | G3 | lower family b² min(k,N), w=4⁻ᴺ, global exact optimality ∀δ | **PROVED_LEAN** (got-batch27 LOWER) | `Paper3.MutualLower.mutual_lower` | — |
 | KLMERGEN | finite Pinsker + merging for n columns | **PROVED_LEAN** (got-batch29) | `GrainOfTruth.Games.MergeN.kl_merge_n` | feeds G1-fin, G2 |
-| G1-fin | finite constant-sum games | OPEN. Attempt 1 (got-batch30 MUTUALFIN) FAILED max_cycles — infra cause: stale global gate Library lock deleted `MergeN.lean` in the q3 clone, every build failed on the import. Not a refutation. | — | retry got-batch34 |
+| G1-fin | finite constant-sum games (security certificates at the same v, mutual dominance) | **PROVED_LEAN** (got-batch34 MUTUALFIN, retry after infra failure of got-batch30) | `Paper3.MutualFinite.mutual_finite` (packaged in scratch clone, axioms standard; merge into main after live runs end) | a.s./exceedance counts → FGCOR |
 | G2 | stopping-time constants b⁻¹ | OPEN, Lean attempt GTWO (got-batch32) | statement `problems_b31_33/GTWO` | — |
 | E+ | Ω(k/log k) non-tie count | OPEN, Lean attempt EPLUS (got-batch31) | — | — |
 | T | same-O sampler moving target | **PAPER_PROOF** (S1_T_PAPER.md); Lean CONDITIONAL on sampler-algebra closure laws: TSAMP + interface inhabitation TSAMPNV (got-batch32) | — | — |

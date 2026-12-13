@@ -27,7 +27,7 @@ LEDGER = [
     ("R2", "B1", "independent statement audit, 11 baseline headlines", "DONE", "R2_STATEMENT_AUDIT.md: all MATCH, 15 prose over-claims"),
     ("R3", "B1", "two-component binding NV for Thm 3.2/3.3", "PROVED_LEAN", "ForcedMixingNV.two_component_nonvacuity"),
     ("R4", "B1", "Corollary 3.4 in Lean", "PROVED_LEAN", "NoFiniteGrid.no_finite_grid"),
-    ("G1-fin", "B2 req", "finite constant-sum games", "OPEN", "attempt 1 (batch30): infra failure, stale global Library lock deleted MergeN.lean; retry batch34 running"),
+    ("G1-fin", "B2 req", "finite constant-sum games", "PROVED_LEAN", "Paper3.MutualFinite.mutual_finite (batch34); merge into main pending"),
     ("T", "B2 req", "moving target at same-O sampler level", "PAPER_PROOF", "S1_T_PAPER.md; Lean CONDITIONAL: TSAMP + TSAMPNV"),
     ("S1", "B2 req", "semantic joint existence (ReflectiveBridge)", "PAPER_PROOF", "S1_T_PAPER.md; Lean KFG ⇒ bridge: S1KFG"),
     ("AUDIT2", "B2 req", "clean replay + independent audit of the new headlines", "OPEN", "Batch 1 part done: AUDIT2_BATCH1.md, no MAJOR; gaps F count, G1 a.s./counts → FGCOR; wave-1 headlines pending"),
@@ -35,7 +35,7 @@ LEDGER = [
     ("E+", "B2 try", "Ω(k/log k) non-ties at ε=b/2", "OPEN", "EPLUS"),
     ("PATH", "B2 try", "Cor 4.2 a.s., F a.s., E1+ a.s. (Ionescu-Tulcea)", "OPEN", "PATHAS"),
     ("NVA3", "B2 try", "Thm 4.1 NV with w<1, positive count, binding", "OPEN", "NVA3"),
-    ("S2", "after", "literal oracle bridge", "OPEN", "S2_PLAN.md stages A–H; S2A statement ready (KFG ⇒ reflective oracle, Partrec machines)"),
+    ("S2", "after", "literal oracle bridge", "OPEN", "S2_PLAN.md stages A–H; S2A running (batch35)"),
     ("B", "after", "oracle mismatch branch (B0 freeze → B1)", "OPEN", "B0 frozen v1.0; B-a distinct oracles (sketch); B-b cross-dominance ⇒ gap→0; obstruction: local-modification lemma"),
     ("HANDOFF", "final", "ledger, declarations, logs, assumptions diagram, §§1,4–9 corrections", "OPEN", "—"),
 ]
