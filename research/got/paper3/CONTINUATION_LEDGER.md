@@ -48,7 +48,7 @@ External content enters only as (i) hypotheses of the theorem statements, (ii) f
 | G1-fin | finite constant-sum games | OPEN. Attempt 1 (got-batch30 MUTUALFIN) FAILED max_cycles — infra cause: stale global gate Library lock deleted `MergeN.lean` in the q3 clone, every build failed on the import. Not a refutation. | — | retry got-batch34 |
 | G2 | stopping-time constants b⁻¹ | OPEN, Lean attempt GTWO (got-batch32) | statement `problems_b31_33/GTWO` | — |
 | E+ | Ω(k/log k) non-tie count | OPEN, Lean attempt EPLUS (got-batch31) | — | — |
-| T | same-O sampler moving target | OPEN (paper work) | — | — |
+| T | same-O sampler moving target | **PAPER_PROOF** (S1_T_PAPER.md); Lean CONDITIONAL on sampler-algebra closure laws: TSAMP + interface inhabitation TSAMPNV (got-batch32) | — | — |
 | S1 | semantic joint existence | **PAPER_PROOF** (S1_T_PAPER.md); Lean `KFG → ReflectiveBridge` attempt S1KFG (got-batch33); unconditional Lean BLOCKED (no KFG in pinned Mathlib) | — | — |
 | S2 | literal oracle bridge | OPEN | — | — |
 | R2 | per-headline independent audit | **DONE for baseline 11 headlines**: all statements MATCH; 15 prose over-claims | R2_STATEMENT_AUDIT.md | re-audit new headlines before release |
