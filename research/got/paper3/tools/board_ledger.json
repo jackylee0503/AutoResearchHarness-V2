@@ -213,8 +213,15 @@
   "B-a",
   "after",
   "two distinct step ROs (pinned non-halting machine), machine-level distinct column laws (KFG)",
+  "PROVED_LEAN",
+  "got-batch47 gate PASS (KFG-conditional; limit-computability not in scope)"
+ ],
+ [
+  "B-L",
+  "after",
+  "local modification lemma: pinned step RO agreeing with O off a query-closed set (KFG)",
   "RUNNING",
-  "got-batch47 (q4); limit-computability not in scope"
+  "got-batch49 (q4)"
  ],
  [
   "HANDOFF",

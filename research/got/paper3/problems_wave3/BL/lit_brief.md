@@ -1,0 +1,1 @@
+- Fallenstein–Taylor–Christiano 2015; Leike–Taylor–Fallenstein 2016 App. C. B_BRANCH.md §B-c.1 (paper sketch of this lemma).
