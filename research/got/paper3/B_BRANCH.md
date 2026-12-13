@@ -82,3 +82,23 @@ answers at rationals away from crossing points unchanged. The difficulty is the 
 `Q → A_i → (queries about A_i) → Q`. No construction yet.
 
 Status: B0 FROZEN (v1.0); B-a PAPER_PROOF (sketch, review needed); B-b corollary (Lean-backed core); B1 OPEN, obstruction B-c.1′ (stability of the pinned fixed point) and B-c.2.
+
+## B-c.1″ (2026-12-13): why static closure is too coarse, and the precise remaining obstruction
+- B-a is now PROVED_LEAN (got-batch47, KFG-conditional, machine level). B-L (static local modification) is in the
+  harness (got-batch49). Neither gives non-isolation (B0-L5): the static closure `D_n` of a pinned `T*_n` contains every
+  machine that samples codes and queries them (the universal-prior machine `Q`, the templates `A_i`, the value
+  comparators `D_A` of S2F), because those machines have a query node about `T*_n` on SOME branch. Their coordinates
+  have small indices, so B-L lets them move arbitrarily.
+- Quantitative refinement (paper level, unproved): `Q` reaches a query about `T*_n` only on branches of probability
+  `≤ 2^{-(n+1)}`, so with all other answers held fixed, `λ_Q` moves by `≤ 2^{-(n+1)}`. The induced crossing points move
+  by `O(2^{-n})` ONLY IF the fixed point can be selected continuously in the pinned value (lower hemicontinuity of the
+  fixed-point set — not available from KFG).
+- Even with continuous selection, a metric-small move is blocked at RATIONAL crossing points: if `c = λ̄_Q(1|x)` equals a
+  rational `p` with small index (symmetric instances give `c = 1/2`), then `O(Q, x, p)` is a free tie coordinate that a
+  nearby oracle must keep EXACTLY (a crossing moved by any `η > 0` forces the answer at `p` to `0` or `1`). So non-isolation
+  needs fixed points whose small-index crossing points are either irrational or preserved exactly.
+- Next obstruction for B1 (handoff): **construct `O_n → O` (metric of B0 §2) with `O_n ≠ O` among step ROs**, i.e.
+  prove B0-L5. Candidate route: start from an `O` whose crossing points at all small-index coordinates are NOT at
+  small-index rationals (a genericity choice inside the fixed-point argument), then use the quantitative bound above
+  plus a selection theorem (e.g. Browder's continuation of fixed points for a one-parameter family) on the finite
+  set of small-index coordinates. No construction yet; cross-dominance (B-c.2) is untested until then.
