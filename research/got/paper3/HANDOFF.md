@@ -133,4 +133,16 @@ Full report: `REDTEAM_FABLE_HIGH.md`. No false, vacuous or nonstandard-axiom the
 - Order items not addressed: E1/E2/Thm 4.1/Thm 5.1 truth table, G1-lemma reuse note, prior-work audit extension.
 
 ## 7. Submission readiness vs progress
-[to fill at close]
+**Progress (what the continuation order asked for).** Closed in Lean: E1, E2, E+, F, G1 (MP and finite constant-sum,
+with caveats), G2, G3, T (sampler level and end-to-end on the literal instance, KFG), S1 (KFG), S2 mixture-prior
+variant (KFG) and S2 single-component ζ, R1 (two clean-clone replays, last at `a459ac4`), R2 audits. B-a, B-L proved.
+OPEN: S2 as ordered beyond the single-component part (estimability, App D); B1 (next obstruction §6); order items
+listed in §6b. 59 Lean declarations, standard axioms only.
+
+**Submission readiness (paper).** Draft `paper3_v0_2.tex` (Fable medium) → red-team `REDTEAM_OPUS_V02.md`
+(Opus): 0 BLOCKER, 4 MAJOR, 13 MINOR, 11 NIT; verdict "ready after minor fixes" as a preprint, not yet for a journal.
+Applied: all 4 MAJOR (title, abstract (v), Thm 6.15 restricted to the hit clause, KFG citations) and the two false
+sentences (δ=0 now stated as holding, `checks/OlcondZero.lean`; Thm 5.2 non-vacuity uses the fair-coin kernel).
+Remaining before a preprint release: the other MINOR/NIT items of REDTEAM_OPUS_V02.md, and a statement audit of the
+three late declarations beyond the red-team's comparison. Before a journal: restructure contributions, extend the
+prior-work audit to the v0.2 results.

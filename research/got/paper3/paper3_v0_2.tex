@@ -59,7 +59,7 @@
 \title[What Does Reflective Bayesian Play Force?]{%
   What Does Reflective Bayesian Play Force?\\
   Exact Mixing, Exact Ties, the Equality Boundary, and Mutual Learning,
-  with a Lean-Verified Oracle Bridge}
+  with a KFG-Conditional Lean Formalization of an Oracle Bridge}
 
 \author{Junwoo Lee}
 \address{Friedrich-Alexander-Universit\"at Erlangen-N\"urnberg (FAU), Erlangen, Germany}
@@ -105,8 +105,10 @@ $\varepsilon$-optimal under a prior dominating threshold opponents.
 \item \emph{Oracle layer.} Taking the Kakutani--Fan--Glicksberg fixed-point theorem (KFG)
   as an \emph{explicit premise}, we prove in Lean that on a concrete machine model there
   are a step reflective oracle and an almost surely halting agent code that is globally
-  optimal under the mixture of the completions of all machine codes, and that (i) and
-  (ii) hold at $\varepsilon=0$ for that agent against threshold machine codes.
+  optimal under the mixture of the completions of all machine codes, and that, for
+  rational $0<\delta<1$, the exact-hit part of (i) at every rational level (without an
+  explicit depth) and the count bound of (ii) hold at $\varepsilon=0$ for that agent
+  against threshold machine codes.
 \end{enumerate}
 Item (v) is proved for the \emph{mixture prior}, with rational $\delta$ and a non-effective
 oracle. In the same model we also prove that a single machine completes to a dominant
@@ -576,7 +578,10 @@ every history $h$ that is reachable under $\pi$ and has positive $\nu$-mass, and
 for every $k$.
 \end{theorem}
 There is no Lean non-vacuity instance for Theorem~\ref{thm:E1}. On paper the hypotheses
-hold for the point prior on any measure kernel $\nu$ with $\pi\equiv\tfrac12$.
+hold for the point prior on the fair-coin kernel ($\nu(1\mid h)=\tfrac12$ at every history)
+with $\pi\equiv\tfrac12$: every policy then has the same value. (They fail for a general
+$\nu$: against $\nu\equiv$ column $0$ with $\delta=\tfrac12$, the uniform policy is $\tfrac12$
+below the best response, which exceeds $b/2$.)
 
 \begin{proposition}[Tilt energy; \stL]\label{prop:tilt}
 \leanline{\lean{Paper3.EqualityBoundary.equality_w_one}\,(i),(ii)}
@@ -724,8 +729,9 @@ globally $0$-optimal under $S.\zeta$. Then:
 \end{theorem}
 Theorem~\ref{thm:olcond} is a corollary of Theorems~\ref{thm:A1} and~\ref{thm:A3} at
 $\varepsilon=0$, transported through the interface. Part (a) drops the explicit depth of
-Theorem~\ref{thm:A1}. The hypothesis $0<\delta$ is needed; there is no headline at
-$\delta=0$.
+Theorem~\ref{thm:A1}. The Lean statement assumes $0<\delta$; its proof uses only
+$0\le\delta$, so the theorem also holds at $\delta=0$ (checked by a Lean restatement with
+$0\le\delta$, \lean{checks/OlcondZero.lean}, standard axioms only; not part of the 59 declarations).
 
 \begin{definition}[Semantic bridge]\label{def:sb}
 $\SB(\delta)$ is the proposition that there exist a strategy $\pi$ and a threshold
@@ -747,6 +753,10 @@ and $F$ a set-valued map on $E$ such that $F(x)$ is nonempty, convex and contain
 for every $x\in K$, and the graph $\{(x,y):x\in K,\ y\in F(x)\}$ is closed in $E\times E$.
 Then some $x\in K$ satisfies $x\in F(x)$.
 \end{definition}
+This is the Kakutani--Fan--Glicksberg theorem
+\cite{Kak41,Fan52,Gli52}; see \cite[Ch.~17]{AB06} for a textbook form. A closed graph in
+$E\times E$ with values in the compact set $K$ gives closed values and upper
+hemicontinuity, which is the textbook hypothesis.
 In Lean, \lean{KFG} is a definition of type \lean{Prop} (quantifying over spaces in
 universe~$0$), used only as a hypothesis. It is a true classical theorem; the pinned
 Mathlib contains no Kakutani or Fan--Glicksberg fixed-point theorem. The sources contain
@@ -987,10 +997,13 @@ not the mixture of completions when a branch loses mass.
 Assume $\KFG$ and let $\delta$ be rational, $0\le\delta<1$. There are a step reflective
 oracle $O$, an agent code $A$, and a same-oracle sampler algebra $S$ for $\pi_A$ such that
 $\pi_A$ is globally $0$-optimal under $S.\zeta$, the prior $S.\zeta$ has the same evidence
-as $\zeta^O$ at every history, and the conclusion of Theorem~\ref{thm:Tsamp} holds for
-$\pi_A$, for every $\varepsilon\ge0$, every almost surely halting machine $T$ of $S$ with
+as $\zeta^O$ at every history, and the exact-hit conclusion of Theorem~\ref{thm:Tsamp}
+holds for $\pi_A$, for every $\varepsilon\ge0$, every almost surely halting machine $T$ of $S$ with
 target bounds as there, every admissible $\kappa$, $L$, and every reward-consistent $s$.
 \end{theorem}
+The $\varepsilon=0$ set equality of Theorem~\ref{thm:Tsamp} for $\pi_A$ follows by transporting
+the witness between the two textual copies of the sampler interface; this transport is
+on paper only \stP.
 So the hypotheses of Theorem~\ref{thm:Tsamp} are jointly satisfiable, and its conclusion
 holds for an agent that is optimal under the literal mixture prior. The instance is the
 one of Theorem~\ref{thm:S2F} (\stK\ \lean{Paper3.LiteralBridgeFinal.sampler_literal}).
@@ -1540,6 +1553,25 @@ not headlines here.
 
 % ==============================================================================
 \begin{thebibliography}{99}
+
+\bibitem{AB06}
+  C.~D. Aliprantis and K.~C. Border,
+  \emph{Infinite Dimensional Analysis: A Hitchhiker's Guide}, 3rd ed., Springer, 2006.
+
+\bibitem{Fan52}
+  K.~Fan,
+  \emph{Fixed-point and minimax theorems in locally convex topological linear spaces},
+  Proc.\ Natl.\ Acad.\ Sci.\ USA \textbf{38} (1952), 121--126.
+
+\bibitem{Gli52}
+  I.~L. Glicksberg,
+  \emph{A further generalization of the Kakutani fixed point theorem, with application to
+  Nash equilibrium points}, Proc.\ Amer.\ Math.\ Soc.\ \textbf{3} (1952), 170--174.
+
+\bibitem{Kak41}
+  S.~Kakutani,
+  \emph{A generalization of Brouwer's fixed point theorem},
+  Duke Math.\ J.\ \textbf{8} (1941), 457--459.
 
 \bibitem{BD62}
   D.~Blackwell and L.~Dubins,
