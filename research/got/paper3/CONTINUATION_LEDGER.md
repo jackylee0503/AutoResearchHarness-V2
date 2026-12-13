@@ -70,3 +70,14 @@ posterior weights). Global optimality is NOT an obstruction here because the pre
 ### Open caveat from R2
 A3 (Thm 4.1) NonVacuity is trivial (w=1, zero count). A w<1 instance with a genuinely positive count below the
 boundary is still owed (EQ2 is AT the boundary).
+
+## AUDIT2 (independent, outside proof chain) — Batch 1 headlines, 2026-12-13
+Report: AUDIT2_BATCH1.md. No MAJOR statement defects in the 9 new headlines. Gaps vs the order (parents stay OPEN until closed):
+- F: no Lean a.s. statement (→ PATHAS, got-batch31); old non-tie count recovery (z = 1/2 on non-ties) not stated (→ FGCOR, queued).
+- G1: MP only (→ MUTUALFIN retry got-batch34); ε_i = 0 a.s. g → 0 and expected gap-exceedance counts not stated (→ FGCOR, queued);
+  column game `G₂` assumed, never instantiated (one-line instance, → FGCOR).
+- G3: best dominance constants shown only as upper bounds at some history, not pinned to the last scripted prefix (minor).
+- R3/NVA12: instance uses δ = 0 where every policy is optimal, so π hits t by construction, not by force — report as
+  "non-vacuity of hypotheses with binding dominance", NOT as "global optimality forces mixing in a non-trivial instance".
+  A δ > 0 instance where optimality is non-trivial is OPEN (possible obstruction: global optimality under a 2-component prior
+  with binding dominance tends to make the predictive fair; record if confirmed).
