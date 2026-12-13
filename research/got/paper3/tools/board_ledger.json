@@ -95,14 +95,14 @@
   "B2 req",
   "finite constant-sum games",
   "PROVED_LEAN",
-  "RZC class PROVED; general class G1GEN running (batch39)"
+  "RZC class (MUTUALFIN) + general finite constant-sum G1GEN (got-batch39 gate PASS); merge pending"
  ],
  [
   "T",
   "B2 req",
   "moving target at same-O sampler level",
   "OPEN",
-  "Order-level OPEN. Proved: ε=0 conditional on sampler algebra (TSAMP+TSAMPNV); AUDIT3: possibly vacuous until S2, ε>0 missing"
+  "Order-level OPEN. ε=0 conditional PROVED (TSAMP); ε>0 + reward-consistent hit TEPS running (batch42); vacuity closes only with S2"
  ],
  [
   "S1",
@@ -123,7 +123,7 @@
   "B2 try",
   "E ΣD² ≤ ln(1/w)/(2b); F with b⁻³",
   "PROVED_LEAN",
-  "Paper3.StoppingEnergy.stopping_energy · MP only; G1 with b⁻¹ OPEN"
+  "Paper3.StoppingEnergy (MP); G1 with b⁻¹ = G1BINV running (batch41)"
  ],
  [
   "E+",
@@ -137,7 +137,7 @@
   "B2 try",
   "Cor 4.2 a.s., F a.s., E1+ a.s. (Ionescu-Tulcea)",
   "PROVED_LEAN",
-  "Paper3.PathMeasure (Cor 4.2, F, E1+ a.s.); G1 a.s. → FGCOR (batch40)"
+  "Paper3.PathMeasure; G1 a.s. + exceedance + G₂ instance FGCOR (got-batch40 gate PASS)"
  ],
  [
   "NVA3",

@@ -45,7 +45,7 @@ External content enters only as (i) hypotheses of the theorem statements, (ii) f
 | G1-bin | two players, MP: E Σ [b g − ε₁−ε₂]_+² ≤ 2(b²+b⁻²) ln(1/(w₁w₂)) | **PROVED_LEAN** (got-batch27 MUTUAL2) | `Paper3.MutualTwo.mutual_two` | finite games |
 | G3 | lower family b² min(k,N), w=4⁻ᴺ, global exact optimality ∀δ | **PROVED_LEAN** (got-batch27 LOWER) | `Paper3.MutualLower.mutual_lower` | — |
 | KLMERGEN | finite Pinsker + merging for n columns | **PROVED_LEAN** (got-batch29) | `GrainOfTruth.Games.MergeN.kl_merge_n` | feeds G1-fin, G2 |
-| G1-fin | finite constant-sum games (security certificates at the same v, mutual dominance) | **PROVED_LEAN for the library class `RewardableZeroCounterGame`** (rational payoffs + zero-counter column per row + rewardability gap; fields unused by the proof) — got-batch34 MUTUALFIN. General finite constant-sum games: **OPEN** (needs value defs on a payoff-only game structure → G1GEN) | `Paper3.MutualFinite.mutual_finite` (pending merge) | G1GEN; a.s./counts → FGCOR |
+| G1-fin | finite constant-sum games (security certificates at the same v, mutual dominance) | **PROVED_LEAN for the library class `RewardableZeroCounterGame`** (rational payoffs + zero-counter column per row + rewardability gap; fields unused by the proof) — got-batch34 MUTUALFIN. General finite constant-sum games: **PROVED_LEAN** (got-batch39 G1GEN, gate PASS; payoff-only `Paper3.General.PGame`) | `Paper3.MutualFinite.mutual_finite` (pending merge) | G1GEN; a.s./counts → FGCOR |
 | G2 | E Σ D² ≤ ln(1/w)/(2b); F with (b²+b⁻¹), ε=0 (1+b⁻³) | **PROVED_LEAN** (got-batch32 GTWO) | `Paper3.StoppingEnergy.stopping_energy` | G1 with b⁻¹ constant not yet |
 | E+ | Ω(k/log k) non-tie count at ε=b/2, any 0<w<1; δ=0: count = k | **PROVED_LEAN** (got-batch31 EPLUS; manual verify-root PASS + in-run PASS after NV fix) | attempt pending merge | no converse claimed |
 | T | same-O sampler moving target | **T (order-level) OPEN.** Proved: PAPER_PROOF (ε=0) + PROVED_LEAN conditional on the sampler-algebra closure laws; AUDIT3: (a) no Lean witness that a `SamplerAlgebra` with `Optimal S δ` exists (possibly vacuous until S2), (b) ε=0 only (order: targets in [ε+κ,1−ε−κ]), (c) hit history not stated reward-consistent, (d) dominance assumed via `dom`/`colKernel`. Details: (TSAMP: moving target + set equality {p(h)}∩(0,1) = S_O; TSAMPNV: the interface is inhabited for every π) — got-batch32, verify-root PASS | attempts in lean_clones/pending | merge |
@@ -104,3 +104,10 @@ Report: AUDIT3_WAVE1.md. No MAJOR findings. Carry-forward caveats:
 4. G2 is single-player MP only; "b⁻¹ in G1" not stated → G2 parent stays PROVED only for MP; G1-b⁻¹ OPEN.
 5. Naming: `ReflectiveBridge` is semantic — rename to `SemanticBridge` in paper; `SamplerAlgebra`/`KFG` duplicated unlinked copies (consolidate at packaging).
 6. Tie NV example degenerate (all policies optimal) — needs a non-degenerate instance (open minor item).
+
+## Wave 2/3 (2026-12-13)
+- FGCOR SOLVED (got-batch40): F non-tie |ν−½|=½, MP exceedance + a.s. g→0, finite-game exceedance, ∃ G₂ instance. Closes AUDIT2 gaps on F/G1 a.s./counts and G₂ instantiation.
+- G1GEN SOLVED (got-batch39): G1 for payoff-only finite constant-sum games.
+- S2B SOLVED (got-batch38). S2C running.
+- Launched: G1BINV (batch41, q2: G1 with 2(b²+b⁻¹)), TEPS (batch42, q4: T with ε>0 + reward-consistent hit). Written: S2E (queued after S2C).
+- Merge of FGCOR/G1GEN/S2B into main lean_proj deferred until no run is live (global Library relock).
