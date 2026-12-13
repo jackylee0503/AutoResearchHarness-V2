@@ -108,6 +108,8 @@ Abstract priors (no oracle): Thms 3.2/3.3/4.1/5.1, E1/E2/E+, F, G1/G2/G3, path c
   56 declarations, all `[propext, Classical.choice, Quot.sound]`, no sorry (2026-12-13, 1m34s). Logs: `checks/cleanreplay_{build,verify,time}.log`.
 - `4151aa5` adds `LiteralEndToEndT.sampler_literal_teps` and `LiteralEndToEndHeadlines.literal_headlines`
   (red-team compositions; the T and headline statements now hold on ONE literal instance).
+- Clean-clone replay #2: PASS at `a459ac4` (59 decls, 6431 jobs, 96 s, all standard axioms, no sorry). Logs:
+  `checks/cleanreplay_a459ac4_{build,verify,time}.log`.
 - Every result passed the harness gate (comparator against the locked statement, no sorry/new axioms, standard
   axioms, non-vacuity file with a `theorem`, paranoid re-check, deterministic replay `matches_final_state: true`).
 
