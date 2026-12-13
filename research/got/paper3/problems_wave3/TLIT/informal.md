@@ -17,3 +17,5 @@ Build `S : SamplerAlgebra (policyOf O A)`:
   `dom M _ := ⟨wt M, …, le_tsum⟩` — every machine is a prior component.
 - `Optimal S δ` is S2F's conclusion; evidence equality is `rfl`.
 Reference proofs: `Work/_ref/` (S2A, S2C, S2F when available, TSAMPNV for the shape of an inhabitation proof).
+
+**Premise.** The statement now takes `S2FStatement` (the literal optimal-agent theorem, proved separately in the S2F run) as a HYPOTHESIS: use it to obtain the agent `A` for the given `O`, `cr` and rational `δ`; do not reprove it. Final assembly composes the two proofs.

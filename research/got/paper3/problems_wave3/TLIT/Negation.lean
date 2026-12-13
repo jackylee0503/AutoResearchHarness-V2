@@ -146,6 +146,25 @@ end LiteralBridgeMP
 open LiteralBridgeMP
 
 
+/-- `S2F` (Paper 3 continuation, S2 steps 6–7: policy compilation + Bellman optimality, literal
+machine level, matching pennies). Fix a rational discount `0 ≤ δ < 1`. For EVERY step reflective
+oracle `O` and its completion `cr` (crossing points, unique by S2C), there is an agent machine `A`
+(a genuine `Nat.Partrec.Code` oracle program) that halts almost surely on every encoded history and
+whose policy `π_A(1|h) = λ^O_A(1 | enc h)` is globally exactly Bayes-optimal under the literal
+completed universal prior `ζ^O = Σ_T 2^{-(encode T+1)} λ̄^O_T` over ALL environment machines, at every
+history of positive `ζ^O`-evidence. (WHLT Thm 18 in this setting.) -/
+def S2FStatement : Prop :=
+  ∀ δ : ℚ, 0 ≤ δ → δ < 1 →
+    ∀ O : Query → ℝ, IsStepReflective O →
+      ∀ cr : Code → List Bool → ℝ, (∀ T y, Cross O T y (cr T y)) →
+        ∃ A : Code,
+          (∀ h : Hist, outProb O A (enc h) true + outProb O A (enc h) false = 1) ∧
+          ∀ (h : Hist) (ρ : Policy (Fin 2) (Fin 2)),
+            0 < matchingPenniesGame.evidence (zeta cr) h →
+            matchingPenniesGame.normalizedValue (zeta cr) ρ (δ : ℝ) h ≤
+              matchingPenniesGame.normalizedValue (zeta cr) (policyOf O A) (δ : ℝ) h
+
+
 /-- `TLIT` (Paper 3 continuation, non-vacuity of T at the same-O sampler level). Assuming only KFG, for
 every rational `0 ≤ δ < 1` there is a row policy `π` and a same-`O` sampler algebra `S` for `π` under which
 `π` is globally exactly optimal (`Optimal S δ`) — so the TSAMP/TEPS hypotheses are jointly satisfiable —
@@ -153,7 +172,7 @@ and the instance is the LITERAL one: `π = π_A` for an agent machine `A` of a s
 with completion `cr`, and `S.ζ` has the same evidence as the literal universal prior `ζ^O` on every
 history. -/
 def TLitStatement : Prop :=
-  KFG → ∀ δ : ℚ, 0 ≤ δ → δ < 1 →
+  S2FStatement → KFG → ∀ δ : ℚ, 0 ≤ δ → δ < 1 →
     ∃ (O : Query → ℝ) (cr : Code → List Bool → ℝ) (A : Code),
       IsStepReflective O ∧ (∀ T y, Cross O T y (cr T y)) ∧
       ∃ S : SamplerAlgebra (policyOf O A), Optimal S (δ : ℝ) ∧

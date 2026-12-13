@@ -18,3 +18,5 @@ reflective, and step ⇒ reflective), S2C (crossing points unique, C3, bisection
    `ζ_measure` (bern sums to 1), `thr s t := machKernel cr (M s t)`, `wt s t := wt (M s t)` (positive),
    `dom`: `wt T * historyMass (kernel T) h ≤ Σ_T' wt T' * historyMass … = evidence` (`ENNReal.le_tsum`; check the
    library definition of `evidence`). `GloballyOptimal` from step 2.
+
+**Premise.** The statement now takes `S2FStatement` (the literal optimal-agent theorem, proved separately in the S2F run) as a HYPOTHESIS: use it to obtain the agent `A` for the given `O`, `cr` and rational `δ`; do not reprove it. Final assembly composes the two proofs.

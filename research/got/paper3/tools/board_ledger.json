@@ -59,8 +59,8 @@
   "G3P",
   "B1",
   "G3 pinned witnesses (length N) + pointwise gap profile (AUDIT2 minor)",
-  "RUNNING",
-  "got-batch50 (q3)"
+  "PROVED_LEAN",
+  "got-batch50 gate PASS (AUDIT2 minor findings closed)"
  ],
  [
   "KLMERGEN",
@@ -121,9 +121,9 @@
  [
   "TLIT",
   "B2 req",
-  "T non-vacuity: sampler algebra inhabited WITH optimality, literal instance (KFG)",
-  "QUEUED",
-  "problem written; needs S2F"
+  "S2F ⇒ (KFG ⇒ sampler algebra inhabited WITH optimality, literal instance)",
+  "RUNNING",
+  "got-batch52 (q3); composes with S2F"
  ],
  [
   "S1",
@@ -282,8 +282,8 @@
  [
   "S2H",
   "S2",
-  "literal bridge LB(δ) ⇒ ReflectiveBridge δ (KFG only)",
-  "QUEUED",
-  "problem written; needs S2F"
+  "S2F ⇒ (KFG ⇒ LitBridge δ ∧ ReflectiveBridge δ)",
+  "RUNNING",
+  "got-batch53 (q4); composes with S2F"
  ]
 ]

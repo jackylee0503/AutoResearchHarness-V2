@@ -92,11 +92,30 @@ def LitBridge (δ : ℚ) : Prop :=
       matchingPenniesGame.normalizedValue (zeta cr) ρ (δ : ℝ) h ≤
         matchingPenniesGame.normalizedValue (zeta cr) (policyOf O A) (δ : ℝ) h
 
+/-- `S2F` (Paper 3 continuation, S2 steps 6–7: policy compilation + Bellman optimality, literal
+machine level, matching pennies). Fix a rational discount `0 ≤ δ < 1`. For EVERY step reflective
+oracle `O` and its completion `cr` (crossing points, unique by S2C), there is an agent machine `A`
+(a genuine `Nat.Partrec.Code` oracle program) that halts almost surely on every encoded history and
+whose policy `π_A(1|h) = λ^O_A(1 | enc h)` is globally exactly Bayes-optimal under the literal
+completed universal prior `ζ^O = Σ_T 2^{-(encode T+1)} λ̄^O_T` over ALL environment machines, at every
+history of positive `ζ^O`-evidence. (WHLT Thm 18 in this setting.) -/
+def S2FStatement : Prop :=
+  ∀ δ : ℚ, 0 ≤ δ → δ < 1 →
+    ∀ O : Query → ℝ, IsStepReflective O →
+      ∀ cr : Code → List Bool → ℝ, (∀ T y, Cross O T y (cr T y)) →
+        ∃ A : Code,
+          (∀ h : Hist, outProb O A (enc h) true + outProb O A (enc h) false = 1) ∧
+          ∀ (h : Hist) (ρ : Policy (Fin 2) (Fin 2)),
+            0 < matchingPenniesGame.evidence (zeta cr) h →
+            matchingPenniesGame.normalizedValue (zeta cr) ρ (δ : ℝ) h ≤
+              matchingPenniesGame.normalizedValue (zeta cr) (policyOf O A) (δ : ℝ) h
+
+
 /-- `S2H` (Paper 3 continuation, S2 final step: the literal bridge). Assuming only KFG, for every
 rational `0 ≤ δ < 1` the literal bridge holds, and it implies the semantic `ReflectiveBridge δ` used by
 the conditional headlines (the threshold semantics being built from the machine kernels). -/
 def S2HStatement : Prop :=
-  KFG → ∀ δ : ℚ, 0 ≤ δ → δ < 1 → LitBridge δ ∧ ReflectiveBridge (δ : ℝ)
+  S2FStatement → KFG → ∀ δ : ℚ, 0 ≤ δ → δ < 1 → LitBridge δ ∧ ReflectiveBridge (δ : ℝ)
 
 namespace S2HNV
 theorem nv_enc_nil : enc [] = [] := rfl
