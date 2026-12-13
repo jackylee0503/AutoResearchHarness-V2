@@ -227,8 +227,8 @@
   "B-L",
   "after",
   "local modification lemma: pinned step RO agreeing with O off a query-closed set (KFG)",
-  "RUNNING",
-  "got-batch49 (q4)"
+  "PROVED_LEAN",
+  "got-batch49 gate PASS (KFG-conditional); does NOT give non-isolation — see B-c.1″"
  ],
  [
   "HANDOFF",
