@@ -56,6 +56,13 @@
   "Paper3.MutualLower.mutual_lower"
  ],
  [
+  "G3P",
+  "B1",
+  "G3 pinned witnesses (length N) + pointwise gap profile (AUDIT2 minor)",
+  "RUNNING",
+  "got-batch50 (q3)"
+ ],
+ [
   "KLMERGEN",
   "B1",
   "finite Pinsker + merging, n columns",
@@ -192,8 +199,8 @@
   "NVA12D",
   "B2 try",
   "Thm 3.2/3.3 two-component NV with δ>0 (AUDIT2 finding)",
-  "RUNNING",
-  "got-batch48 (q3)"
+  "PROVED_LEAN",
+  "got-batch48 gate PASS"
  ],
  [
   "S2",

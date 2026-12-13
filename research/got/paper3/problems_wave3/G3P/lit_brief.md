@@ -1,0 +1,1 @@
+- Paper 3 G3 (lower family); AUDIT2_BATCH1 minor findings (a),(b).
