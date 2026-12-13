@@ -1,4 +1,13 @@
-# Paper 3 연구 계획 & 완료 정지조건 — "Meta-GoT Impossibility: Putting Reflective Oracles on Trial"
+# Paper 3 연구 계획 — "What Does Reflective Bayesian Play Force?" (forced mixing)
+
+> **현행 테제 (2026-12-13 머리말 개정).** 종료조건은 [PAPER3_DIRECTIVE.md](PAPER3_DIRECTIVE.md)이다(2026-12-12 채택). 헤드라인은 forced mixing이다.
+> - A1/A2: 정확 혼합 강제
+> - A3: 실제 플레이 정확 동률 + 횟수 경계
+> - A3SHARP: 경계 예
+> - 오라클 층: 조건부
+>
+> 원고는 [paper3/forced_mixing_preprint.tex](paper3/forced_mixing_preprint.tex)(draft v0.1)이고, 선행연구 판정은 [paper3/PRIOR_WORK_AUDIT.md](paper3/PRIOR_WORK_AUDIT.md)에 있다. 디렉티브에 따라 **knife-edge 헤드라인은 쓰지 않는다.**
+> 아래 §1 이하의 "Meta-GoT / knife-edge" 테제는 **동결 베이스라인**(옛 원고 `paper3/paper3_preprint.tex`, 배치 8–14 Lean 헤드라인 7개)의 기록으로만 남긴다.
 
 작성: 2026-12-11 / **대규모 격상 개정: 2026-12-12** (공허성 감사 후 기둥 3 전면 교체 + 기둥 1·2 일반화/치명타 추가).
 선행 문헌 검토: [literature/18](literature/18_Paper3_반사오라클_선행연구_2026-12-11.md).
@@ -85,7 +94,7 @@ Q4: B0 확정 후 비고립성부터 시작.
 
 ---
 
-## 1. 핵심 테제 & 논문 포지셔닝 (Paper 3 Framing)
+## 1. [베이스라인 기록] 옛 핵심 테제 & 논문 포지셔닝 (knife-edge판 — 현행 아님)
 
 > **존재성 ≠ 학습/설명 (Existence ≠ Learnability / Robustness).**
 > 반사 오라클(RO) 해법은 Grain of Truth가 성립하는 고정점이 *존재함*을 보일 뿐, 그 점은 **결함(측도 미완성)·근사($\eta > 0$)·오라클 불일치($O_1 \ne O_2$)·비가산 할인율** 아래서 전혀 안정적이지 않은 **칼날 위(knife-edge)** 점이다. 따라서 "에이전트들이 서로를 학습한다"는 Grain of Truth 원래 문제의식에 대한 해답으로는 구조적으로 취약하며, 문제를 한 층 위의 **Meta-GoT(비계산적 공유 오라클 및 완성 규칙 사전 합의)** 문제로 밀어 올릴 뿐이다.

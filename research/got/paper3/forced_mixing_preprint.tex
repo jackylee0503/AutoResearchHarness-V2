@@ -1,0 +1,654 @@
+% Compile with Tectonic or XeLaTeX
+\documentclass[11pt,a4paper,reqno]{amsart}
+
+\usepackage[margin=1.1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,tabularx,array,enumitem}
+\usepackage[no-math]{fontspec}
+\IfFontExistsTF{DejaVu Sans Mono}{\setmonofont[Scale=0.82]{DejaVu Sans Mono}}{%
+  \setmonofont[Scale=0.82]{Menlo}}
+\usepackage{xurl}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\setlist{topsep=4pt,itemsep=2pt,parsep=0pt}
+\urlstyle{tt}
+\setlength{\emergencystretch}{1.5em}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\lean}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\Hist}{\mathcal{H}}
+\newcommand{\NV}{\overline{V}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\TV}{\mathrm{TV}}
+\newcommand{\KL}{\mathrm{KL}}
+\DeclareMathOperator{\Ev}{Ev}
+\DeclareMathOperator{\hm}{mass}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\title[What Does Reflective Bayesian Play Force?]{%
+  What Does Reflective Bayesian Play Force?\\
+  Exact Mixing, Exact Ties, and a Sharp Tolerance in Repeated Matching Pennies}
+
+\author{Junwoo Lee}
+\address{Friedrich-Alexander-Universit\"at Erlangen-N\"urnberg (FAU), Erlangen, Germany}
+\email{junwoo.lee@fau.de}
+
+\date{December 2026 (draft v0.1; release gates pending, see \S\ref{sec:status})}
+
+\subjclass[2020]{Primary 91A20, 91A26; Secondary 68T05, 03D80}
+\keywords{Grain of truth, reflective oracles, Bayesian learning in games, forced mixing,
+exact indifference, matching pennies, Lean 4}
+
+\begin{document}
+
+\begin{abstract}
+Reflective-oracle constructions give a Bayesian player a prior that contains the
+Bayes-optimal strategies of other players of equal power (a ``grain of truth''), and so,
+by Kalai--Lehrer merging, convergence to $\varepsilon$-Nash play. We ask the converse
+question: what does such play \emph{force}? In repeated binary matching pennies with
+normalized discount $\delta\in[0,1)$ we prove three things about a row strategy $\pi$
+that is $\varepsilon$-optimal under a prior dominating threshold opponents.
+\begin{enumerate}[label=(\roman*)]
+\item \emph{Forced exact mixing.} If $\pi$ is globally $\varepsilon$-optimal, then in every
+  subtree above a valid prefix and for every level $\varepsilon<t<1-\varepsilon$ there is a
+  history $h$ with $\pi(1\mid h)=t$ \emph{exactly}, within an explicit depth. The same holds
+  for any history-dependent target $t(h)\in[\varepsilon+\kappa,1-\varepsilon-\kappa]$.
+  Consequently, for $\varepsilon<1/2$ no finite output grid can be used by such a strategy.
+\item \emph{Forced exact ties in actual play.} Against the threshold-$\tfrac12$ opponent,
+  if $\varepsilon<(1-\delta)/2$, the expected number of rounds of actual play with
+  $\pi(1\mid h)\neq\tfrac12$ is at most
+  $\log(1/w)\,\bigl((1-\delta)^2+(1-\delta)^{-2}\bigr)/\bigl((1-\delta)/2-\varepsilon\bigr)^2$,
+  uniformly in the horizon.
+\item \emph{Sharpness.} For every $\varepsilon>(1-\delta)/2$ there are a correct prior and a
+  globally $\varepsilon$-optimal strategy with unboundedly many non-tie rounds.
+\end{enumerate}
+The qualitative content of (ii), eventual exact ties almost surely, is a corollary of
+known merging results and is labelled as such. The contributions are the exact-value
+statements in (i), the explicit count bound in (ii), and the matching boundary (iii).
+All results are formalized in Lean~4 with Mathlib and use only the three standard
+axioms. The link to an actual reflective oracle is a cited external theorem, so the
+end-to-end oracle statement is a \emph{conditional} formalization.
+\end{abstract}
+
+\maketitle
+
+% ==============================================================================
+\section{Introduction}\label{sec:intro}
+% ==============================================================================
+
+A Bayes-optimal player randomizes only when indifferent. This simple fact is at the
+heart of the classical impossibility results for rational learning in repeated games.
+Foster and Young~\cite{FY01} perturb payoffs so that exact indifference has probability
+zero; then no player ever mixes, and with probability one someone never learns to
+predict. Jordan~\cite{Jor93} used the same tension to show that Bayesian learners cannot
+settle into a mixed equilibrium. Nachbar~\cite{Nac97,Nac05} turned the tension into a
+theorem about belief classes: learnability, caution and symmetry, purity and consistency
+cannot hold together.
+
+Reflective oracles~\cite{FTC15,LTF16,WHLT25} escape these results. Wyeth, Hutter, Leike
+and Taylor~\cite{WHLT25} note that their class violates Nachbar's purity condition, and
+that ``the oracle has enough influence on the exact values in the Bayesian mixture that
+the values of two actions in matching pennies can be made exactly equal''
+\cite[\S8]{WHLT25}. That is a statement of \emph{possibility}. This paper asks for the
+corresponding \emph{necessity}: if a reflective Bayesian player is (nearly) optimal and
+its prior contains the natural threshold opponents, which exact probabilities and which
+exact indifferences can it not avoid?
+
+\subsection*{Results}
+We work in repeated binary matching pennies (row reward $\mathbf 1[a=b]$) with
+normalized geometric discount $\delta\in[0,1)$.
+
+\begin{itemize}
+\item \textbf{Forced exact mixing (Theorem~\ref{thm:A1}).} Let $\pi$ be globally
+  $\varepsilon$-optimal and let the prior give weight $w$ to the threshold-$t$ opponent
+  $C_t$ hard-coded on a valid prefix $s$. Then some $h\sqsupseteq s$ with
+  $|h|<|s|+N(w,t,\varepsilon,\delta)$ has $\pi(1\mid h)=t$ exactly. Theorem~\ref{thm:A2}
+  replaces $t$ by a moving target $t(h)$. Corollary~\ref{cor:grid}: for
+  $\varepsilon<\tfrac12$ the output set of $\pi$ in every subtree is not contained in any
+  finite grid.
+\item \textbf{Forced exact ties (Theorem~\ref{thm:A3}).} Against $C_{1/2}$ with
+  $\varepsilon<(1-\delta)/2$, the expected number of non-tie rounds in actual play is
+  bounded by an explicit constant times $\log(1/w)$. Eventual exact ties almost surely
+  (Corollary~\ref{cor:as}) follow.
+\item \textbf{Boundary example (Theorem~\ref{thm:sharp}).} The tolerance $(1-\delta)/2$ is
+  sharp from above, even under a correct prior ($w=1$) and global optimality.
+\item \textbf{Oracle layer (Section~\ref{sec:oracle}).} A semantic interface for threshold
+  queries is consistent (it has an instance for every strategy). Conditional on the
+  cited reflective bridge (existence of a reflective oracle whose Bayes strategy is
+  globally optimal and whose universal prior dominates the threshold programs), both
+  headlines hold for that strategy with $\varepsilon=0$.
+\end{itemize}
+
+\subsection*{What is and is not new}
+We audited the closest prior work theorem by theorem (Section~\ref{sec:related}). The
+qualitative half of Theorem~\ref{thm:A3} is a corollary of grain-of-truth merging
+\cite{KL93,LTF16,WHLT25} combined with an elementary loss gap. We therefore present it as
+a corollary and claim only the explicit occupation-count bound and its sharpness.
+Theorem~\ref{thm:A1} makes precise an informal argument in \cite[\S8]{WHLT25}. As far as
+we know, its exact-value, every-subtree and explicit-depth form is new. It is not a
+consequence of merging, which is asymptotic, on-path and approximate.
+Theorem~\ref{thm:A1} is a statement about the optimal strategy itself, not about a
+belief class, so it neither implies nor is implied by the failure of Nachbar's purity
+condition.
+
+\subsection*{Verification}
+Every theorem in Sections~\ref{sec:forced}--\ref{sec:oracle} is a Lean~4 declaration
+checked against Mathlib with axioms \lean{propext}, \lean{Classical.choice},
+\lean{Quot.sound} only, together with a non-vacuity instance for its hypotheses
+(Section~\ref{sec:lean}). A structure field in Lean is a hypothesis; the reflective
+bridge is stated as an explicit premise and is not proved in Lean, because Mathlib
+currently lacks the Kakutani-type fixed-point theorem needed for reflective oracles.
+
+% ==============================================================================
+\section{Model}\label{sec:model}
+% ==============================================================================
+
+\subsection{Game, histories, priors}
+The stage game is matching pennies: the row player chooses $a\in\{0,1\}$, the column
+player chooses $b\in\{0,1\}$ simultaneously, and the row reward is $\mathbf 1[a=b]$.
+A history $h\in\Hist$ is a finite list of triples $(a,b,r)$. It is \emph{reward
+consistent} if each $r$ equals $\mathbf 1[a=b]$. A row \emph{strategy} (policy) $\pi$
+maps histories to distributions on $\{0,1\}$; we write $p(h):=\pi(1\mid h)$.
+
+A column \emph{kernel} $\nu$ assigns to every history a sub-probability vector
+$\nu(\cdot\mid h)$ on $\{0,1\}$; it is a \emph{measure kernel} if the vector always sums
+to $1$. The mass of a history under $\nu$, $\hm_\nu(h)$, is the product of the column
+probabilities along $h$, set to $0$ at a reward-inconsistent step. A \emph{prior} $P$ is
+a countable family of kernels $\nu_i$ with weights $w_i\ge 0$, $\sum_i w_i\le 1$; its
+\emph{evidence} is $\Ev_P(h):=\sum_i w_i\,\hm_{\nu_i}(h)$. For $\delta\in[0,1)$,
+$\NV_P(\pi,\delta,h)\in[0,1]$ is the normalized discounted value of $\pi$ from $h$ when
+columns are predicted by $P$ conditioned on $h$.
+
+\subsection{Optimality and reachability}\label{sec:reach}
+The directive behind this work asks that the reachability notion behind each theorem be
+stated explicitly. We use three.
+\begin{definition}\label{def:opt}
+Let $P$ be a prior, $\delta\in[0,1)$, $\varepsilon\ge 0$.
+\begin{enumerate}[label=(\alph*)]
+\item $\pi$ is \emph{globally $\varepsilon$-optimal} if
+  $\NV_P(\rho,\delta,h)\le\NV_P(\pi,\delta,h)+\varepsilon$ for every policy $\rho$ and every
+  history with \emph{positive prior evidence} $\Ev_P(h)>0$, on or off $\pi$'s path.
+\item $\pi$ is \emph{on-path $\varepsilon$-optimal} if the same holds for every $h$ with
+  $\Ev_P(h)>0$ that lies in $\pi$'s \emph{own support}: every row action recorded in $h$
+  has positive probability under $\pi$.
+\item A prefix $s$ is \emph{valid} for a pure column program $c$ if
+  $\hm_{c^s}(s)=1$, where $c^s$ replays the columns of $s$ on prefixes of $s$ and follows
+  $c$ afterwards (\lean{hardcodeOpp}); equivalently, $s$ is reward consistent.
+\end{enumerate}
+\end{definition}
+Theorems~\ref{thm:A1}, \ref{thm:A2} and \ref{thm:sharp} use global optimality.
+Theorem~\ref{thm:A3} uses only on-path optimality. Global optimality is needed for
+forced mixing because the history at which the contradiction is found may lie off
+$\pi$'s own path. The Bayes strategy of \cite{WHLT25} is globally optimal at every
+positive-evidence history \cite[Thm.~18]{WHLT25}; under a completed universal prior every
+finite history has positive evidence.
+
+\subsection{Threshold opponents}
+\begin{definition}\label{def:threshold}
+For $t\in[0,1]$, the \emph{threshold-$t$ opponent} $C_t$ of $\pi$ plays column $1$ if
+$p(h)<t$, column $0$ if $p(h)>t$, and is unconstrained at a tie $p(h)=t$. For a target
+function $t:\Hist\to[0,1]$, $C_{t(\cdot)}$ uses $t(h)$ at $h$.
+\end{definition}
+Against $C_t$, away from ties, the row player matches with probability $p(h)<t$ when
+$p(h)<t$, and with probability $1-p(h)<1-t$ when $p(h)>t$. Its stage payoff is therefore
+at most $\max(t,1-t)$, while a deterministic row that predicts the column earns $1$.
+$C_t$ is the column program that queries the oracle once about $\pi$'s next action at
+threshold $t$. In the reflective setting it is a member of the class over which the
+universal prior mixes~\cite{FTC15,WHLT25}.
+
+% ==============================================================================
+\section{Forced exact mixing}\label{sec:forced}
+% ==============================================================================
+
+\subsection{A deterministic-cap lemma}
+The engine is a regional version of a standard fact: a Bayesian who faces a
+deterministic opponent with positive prior weight learns it within a bounded number of
+mistakes \cite{Hut05}. If the opponent then keeps holding the player below what a
+deterministic best response would earn, the player is not optimal.
+
+For $m=2$ actions, a floor $1$, a cap $c<1$, tolerance $0\le\varepsilon<1-c$ and a
+horizon block $L\ge 1$ with $\delta^L\le(1-c-\varepsilon)/4$, set
+\[
+  N(w,c,\varepsilon,L):=\Bigl(\Bigl\lfloor\frac{\log(1/w)}{(1-c-\varepsilon)/(8\cdot 2^L)}\Bigr\rfloor+1\Bigr)L
+  \qquad(\lean{detcapDepth}).
+\]
+
+\begin{lemma}[Deterministic-cap collapse; \lean{DetCapCollapse.det_cap_collapse}]\label{lem:detcap}
+Let $s$ be valid for a pure column program $c$. Suppose that on every history
+$u\sqsupseteq s$ of depth $<|s|+N$ consistent with $c^s$, $\pi$'s expected stage payoff
+against $c^s(u)$ is at most $c$, and that $\Ev_P(u)\ge w>0$ for every such $u$ of depth
+$\le|s|+N$. Then some positive-evidence $h\sqsupseteq s$ in that region admits a deviation
+$\rho$ with $\NV_P(\rho,\delta,h)>\NV_P(\pi,\delta,h)+\varepsilon$.
+\end{lemma}
+This is the regional form of the deterministic-environment mistake bound. We label it a
+standard lemma, not a contribution.
+
+\subsection{Main theorems}
+\begin{theorem}[Forced exact mixing; \lean{ForcedMixing.forced_mixing}]\label{thm:A1}
+Let $P$ be a prior of measure kernels and let $\pi$ be globally $\varepsilon$-optimal under
+$P$ with $0\le\varepsilon<t<1-\varepsilon$, $0\le\delta<1$, $L\ge1$ and
+$\delta^L\le(\min(t,1-t)-\varepsilon)/4$. Let $s$ be valid for $C_t$ and $w>0$. Assume
+\emph{tie-free dominance}: $\Ev_P(u)\ge w$ for every $u\sqsupseteq s$ of depth
+$\le|s|+N$, $N=N(w,\max(t,1-t),\varepsilon,L)$, that is consistent with $C_t^s$ and along
+which $\pi$ has not yet tied ($p(v)\ne t$ for every strict prefix $v\sqsupseteq s$ of $u$).
+Then there is $h\sqsupseteq s$ with $|h|<|s|+N$ and
+\[
+  \pi(1\mid h)=t\quad\text{exactly.}
+\]
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+Suppose $p(h)\ne t$ on the whole region. Then $C_t^s$ is deterministic there, and the
+dominance hypothesis holds on all of its consistent histories. Its stage payoff cap is
+$c=\max(t,1-t)$, and the gap is $1-c-\varepsilon=\min(t,1-t)-\varepsilon>0$.
+Lemma~\ref{lem:detcap} yields a positive-evidence history where $\pi$ is not
+$\varepsilon$-optimal, contradicting global optimality.
+\end{proof}
+
+The tie-free restriction of the dominance hypothesis matters. At a tie the oracle may
+randomize, so the deterministic program $C_t^s$ is no longer the right object; the
+theorem asks for dominance only where it is needed. In the reflective setting this
+hypothesis is implied by universal-prior dominance of the program $C_t^s$
+(Section~\ref{sec:oracle}).
+
+\begin{theorem}[Moving target; \lean{MovingTarget.moving_target}]\label{thm:A2}
+Under the hypotheses of Theorem~\ref{thm:A1} with $t$ replaced by a function
+$t:\Hist\to[\varepsilon+\kappa,1-\varepsilon-\kappa]$ for some $\kappa>0$,
+$\delta^L\le\kappa/4$, and $N=N(w,1-\varepsilon-\kappa,\varepsilon,L)$, there is
+$h\sqsupseteq s$ with $|h|<|s|+N$ and $\pi(1\mid h)=t(h)$ exactly.
+\end{theorem}
+Theorem~\ref{thm:A1} is the special case $t(\cdot)\equiv t$ of Theorem~\ref{thm:A2}, up to
+the choice of constants. We make no claim of simultaneous hits on a single path.
+
+\begin{corollary}[No finite grid]\label{cor:grid}
+Under the hypotheses of Theorem~\ref{thm:A1} for every rational $t\in(\varepsilon,1-\varepsilon)$,
+the set $\{p(h):h\sqsupseteq s\}$ contains every rational in $(\varepsilon,1-\varepsilon)$. In
+particular, if $\varepsilon<\tfrac12$ it is not contained in any finite set, even one that
+contains $\tfrac12$. For $\varepsilon=0$ it contains every interior rational, in every
+subtree.
+\end{corollary}
+This is a corollary of Theorem~\ref{thm:A1}; it concerns the probabilities $\pi$ outputs,
+not the number of random bits used per draw.
+
+% ==============================================================================
+\section{Forced exact ties in actual play}\label{sec:ties}
+% ==============================================================================
+
+Now let the true column player be $C_{1/2}$, a measure kernel $\nu$ with
+\[
+  p(h)>\tfrac12\Rightarrow\nu(0\mid h)=1,\qquad p(h)<\tfrac12\Rightarrow\nu(1\mid h)=1
+  \qquad(\lean{ThresholdHalf}).
+\]
+$P$ \emph{dominates} $\nu$ with constant $w>0$ if $w\,\hm_\nu(h)\le\Ev_P(h)$ for all $h$.
+Write $\mathrm{NT}(h):=\mathbf 1[p(h)\ne\tfrac12]$ and let $S_k$ be the expected number of
+non-tie rounds among the first $k$ rounds of actual play $\pi\times\nu$ from the root
+(\lean{pathSum}).
+
+\begin{theorem}[Forced exact ties; \lean{ActualPlayTie.actual_play_tie}]\label{thm:A3}
+Let $P$ be a prior of measure kernels that dominates $\nu=C_{1/2}$ with constant $w$, let
+$0\le\delta<1$ and $\varepsilon<(1-\delta)/2$, and let $\pi$ be on-path
+$\varepsilon$-optimal under $P$. Then for every horizon $k$,
+\[
+  S_k\;\le\;\log(1/w)\,\frac{(1-\delta)^2+(1-\delta)^{-2}}{\bigl((1-\delta)/2-\varepsilon\bigr)^2}.
+\]
+\end{theorem}
+
+\begin{proof}[Proof outline]
+Let $d(h)$ be the total variation distance between the true column forecast
+$\nu(\cdot\mid h)$ and the prior forecast. Let $D(h)$ be the absolute difference between
+$\pi$'s continuation value under $P$ and under the truth. Write
+$g:=(1-\delta)/2-\varepsilon$.
+\begin{enumerate}[label=(L\arabic*)]
+\item Against $C_{1/2}$ the true stage payoff is at most $\tfrac12$ at every history, so
+  the true continuation value is at most $\tfrac12$.
+\item At a non-tie the column is deterministic. Matching it now and playing uniformly
+  afterwards is worth at least $(1-\delta)(1-d)+\delta/2$ under $P$. On-path
+  $\varepsilon$-optimality then gives $g\,\mathrm{NT}(h)\le(1-\delta)\,d(h)+D(h)$.
+\item By dominance and the chain rule, the expected sum of
+  $\KL(\nu(\cdot\mid h)\,\|\,P(\cdot\mid h))$ along play is at most $\log(1/w)$. By binary
+  Pinsker, $\E\sum d^2\le\log(1/w)/2$.
+\item A simulation recursion gives $D(h)\le d(h)+\delta\,\E[D(\text{child})]$. Hence
+  $\E\sum D^2\le\log(1/w)/(2(1-\delta)^2)$.
+\end{enumerate}
+Square (L2), sum, and insert (L3)--(L4). The Lean proof establishes (L1)--(L4) as
+separate modules (\lean{ActualPlayLocal}, \lean{ActualPlayMerge}, \lean{ActualPlayCount})
+and assembles them in \lean{ActualPlayTie}. It proves its own binary Pinsker inequality.
+\end{proof}
+
+\begin{corollary}[Eventual exact ties]\label{cor:as}
+Under the hypotheses of Theorem~\ref{thm:A3}, almost surely under $\pi\times C_{1/2}$
+there is $n_0$ such that $\pi(1\mid H_n)=\tfrac12$ exactly for all $n\ge n_0$.
+\end{corollary}
+\begin{proof}
+By monotone convergence $\E\sum_n\mathrm{NT}(H_n)<\infty$, so the indicator sum is finite
+almost surely. This step is on paper only; the Lean statement is the uniform bound of
+Theorem~\ref{thm:A3}.
+\end{proof}
+
+\begin{remark}[Corollary status of the qualitative statement]\label{rem:corollary}
+Corollary~\ref{cor:as} also follows from known results. Grain-of-truth merging
+\cite{KL93}, in the form used by \cite[\S4.3]{LTF16} and \cite[\S7]{WHLT25}, makes $\pi$
+eventually a true $\varepsilon'$-best response almost surely. Against $C_{1/2}$ every
+non-tie costs at least $(1-\delta)/2$ in normalized value by (L1)--(L2). So for
+$\varepsilon<(1-\delta)/2$ non-ties eventually stop. We therefore claim as new only the
+explicit occupation-count bound of Theorem~\ref{thm:A3}, which bounds the expected
+\emph{number} of non-ties rather than a last-error time, and its sharpness. The technique
+(dominance $\Rightarrow$ KL bound $\Rightarrow$ Pinsker) is standard
+\cite{BD62,Hut05}.
+\end{remark}
+
+% ==============================================================================
+\section{A boundary example}\label{sec:sharp}
+% ==============================================================================
+
+\begin{theorem}[Sharp tolerance; \lean{ActualPlaySharp.actual_play_sharp}]\label{thm:sharp}
+For every $0\le\delta<1$ and every $\varepsilon>(1-\delta)/2$ there are a row strategy $\pi$
+and a measure kernel $\nu=C_{1/2}$ for $\pi$ such that the point prior on $\nu$ dominates
+$\nu$ with $w=1$ (the bound of Theorem~\ref{thm:A3} would be $0$), $\pi$ is
+\emph{globally} $\varepsilon$-optimal under that prior, and yet $\sup_k S_k=\infty$.
+\end{theorem}
+
+The construction is elementary. Choose $\eta\in(0,\tfrac12]$ and a period $M\ge1$ with
+$(1-\delta)(\tfrac12+\eta)/(1-\delta^M)\le\varepsilon$; this is possible because
+$\varepsilon>(1-\delta)/2$. At depths divisible by $M$, $\pi$ plays $1$ with probability
+$\tfrac12+\eta$ and $\nu$ plays column $0$; at all other depths both play a fair coin. Then
+$\nu$ is a threshold-$\tfrac12$ kernel for $\pi$. Under the point prior, every policy's
+stage payoff is at most $1$ at tilted depths and $\tfrac12$ otherwise, and $\pi$ falls
+short only at tilted depths, by $\tfrac12+\eta$. Summing the discounted shortfall over one
+tilted depth per period gives a gap of at most
+$(1-\delta)(\tfrac12+\eta)/(1-\delta^M)\le\varepsilon$ at every history. Meanwhile every
+tilted depth is a non-tie, so $S_k\ge\lfloor(k-1)/M\rfloor+1$. Together with
+Theorem~\ref{thm:A3}, the tolerance $(1-\delta)/2$ is the exact
+boundary for forced ties. The case $\varepsilon=(1-\delta)/2$ is open.
+
+% ==============================================================================
+\section{The oracle layer (conditional)}\label{sec:oracle}
+% ==============================================================================
+
+Theorems~\ref{thm:A1}--\ref{thm:A3} are stated for an abstract prior with dominance
+hypotheses. To connect them to reflective oracles we isolate the semantics of
+threshold queries.
+
+\begin{definition}[\lean{OracleLayer.ThresholdSemantics}]
+A \emph{threshold semantics} for $\pi$ consists of
+\begin{itemize}
+\item a prior $\zeta$ of measure kernels;
+\item measure kernels $\mathrm{thr}(s,t)$ for each history $s$ and each rational $t$,
+  which replay $s$ on its prefixes and, beyond $s$, play column $1$ if $p(u)<t$ and
+  column $0$ if $p(u)>t$;
+\item weights $\mathrm{wt}(s,t)>0$ with
+  $\mathrm{wt}(s,t)\,\hm_{\mathrm{thr}(s,t)}(h)\le\Ev_\zeta(h)$ for all $h$.
+\end{itemize}
+\end{definition}
+The fields transcribe the threshold step of a reflective oracle (answer $1$ above, $0$
+below, either at equality; \cite[\S2]{FTC15}, \cite[Def.~7]{WHLT25}), the completion
+of the threshold programs $C_t^s$, and universal-prior dominance \cite[Thm.~20]{WHLT25}.
+They do \emph{not} include optimality of $\pi$.
+
+\begin{proposition}[Semantic interface consistency]\label{prop:olinst}
+For every strategy $\pi$ a threshold semantics exists.
+\end{proposition}
+(Lean: \lean{OracleLayer.semantic_interface_consistent}.) The instance breaks ties by a fair coin and mixes over all $(s,t)$ with summable positive
+weights. This shows only that the interface is not vacuous. We call it \emph{semantic
+interface consistency} and nothing more.
+
+Say that $\pi$ is \emph{globally optimal under $S$} if it is globally $0$-optimal under
+$S.\zeta$. The \emph{reflective bridge} at $\delta$ is the proposition that some $\pi$ and
+some threshold semantics $S$ for $\pi$ exist with $\pi$ globally optimal under $S$. It
+packages the existence of a reflective oracle \cite[Thm.~11, 43]{WHLT25}, global
+optimality of its same-oracle Bayes strategy \cite[Thm.~18]{WHLT25}, dominance of the
+threshold programs \cite[Thm.~20]{WHLT25}, and the completion and compilation steps of
+our contract.
+
+\begin{theorem}[Conditional headlines; \lean{OracleConditional.oracle_conditional}]\label{thm:olcond}
+Let $0<\delta<1$, let $S$ be a threshold semantics for $\pi$, and suppose $\pi$ is
+globally optimal under $S$. Then:
+\begin{enumerate}[label=(\alph*)]
+\item for every $s$ valid for $\mathrm{thr}(s,t)$ and every rational $t\in(0,1)$ there is
+  $h\sqsupseteq s$ with $\pi(1\mid h)=t$;
+\item for every horizon $k$, against $\mathrm{thr}([\,],\tfrac12)$,
+  $S_k\le\log(1/w)\,\bigl((1-\delta)^2+(1-\delta)^{-2}\bigr)/\bigl((1-\delta)/2\bigr)^2$
+  with $w=\mathrm{wt}([\,],\tfrac12)$.
+\end{enumerate}
+Consequently (\lean{conditional_headlines}), the reflective bridge at $\delta$ implies
+that some globally optimal strategy satisfies (a) and (b).
+\end{theorem}
+Theorem~\ref{thm:olcond} is a corollary of Theorems~\ref{thm:A1} and~\ref{thm:A3} at
+$\varepsilon=0$, transported through the interface. Its end-to-end reading for an actual
+reflective oracle is \textbf{conditional on the reflective bridge}, which we cite and do
+not formalize. Its non-vacuity instance is likewise conditional.
+
+% ==============================================================================
+\section{Related work: a theorem-by-theorem audit}\label{sec:related}
+% ==============================================================================
+
+Table~\ref{tab:audit} records, for each result, the closest prior statement we found
+and our verdict. The full audit, with derivation attempts and verbatim quotations, is
+kept with the formalization.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}lYl@{}}
+\toprule
+Result & Closest prior statement & Verdict\\
+\midrule
+Thm.~\ref{thm:A1} & Informal argument in \cite[\S8]{WHLT25}: if agents do not randomize they
+  either fail to learn or fail to exploit a deterministic opponent; possibility of exact
+  equal values \cite[\S8]{WHLT25} & new\\
+Cor.~\ref{cor:grid} & --- & corollary of Thm.~\ref{thm:A1}\\
+Thm.~\ref{thm:A2} & none found & new (generalizes Thm.~\ref{thm:A1})\\
+Cor.~\ref{cor:as} & Merging \cite{KL93}; \cite[\S4.3, Lemma~21]{LTF16}; \cite[\S7]{WHLT25} & corollary\\
+Thm.~\ref{thm:A3} & Mistake and KL bounds under dominance \cite{Hut05}; Pinsker & quantitative strengthening\\
+Thm.~\ref{thm:sharp} & Dogmatic-prior failure \cite[Ex.~27]{LTF16} (different cause) & new, elementary\\
+Thm.~\ref{thm:olcond} & \cite[Thm.~3.1, 4.1]{FTC15}; \cite[Thm.~11, 18, 20]{WHLT25} & conditional corollary\\
+Lemma~\ref{lem:detcap} & Deterministic-environment mistake bounds \cite{Hut05} & standard\\
+\bottomrule
+\end{tabularx}
+\caption{Closest prior statements and verdicts.}\label{tab:audit}
+\end{table}
+
+\emph{Indifference as obstacle versus as necessity.} Foster and Young~\cite{FY01} and
+Jordan~\cite{Jor93} use ``a rational player mixes only when exactly indifferent'' as an
+obstacle: under payoff perturbations exact indifference has probability zero. Our results
+are the other side of the same coin. With an unperturbed countable reflective prior,
+exact indifference is not merely possible \cite[\S8]{WHLT25} but forced. There is no
+contradiction; the hypotheses differ (no perturbation, countable prior containing the
+threshold programs).
+
+\emph{Nachbar.} Purity \cite{Nac97,Nac05} is a property of a belief class: every
+stochastic policy in the class has a deterministic policy in the class that it plays with
+probability bounded away from zero. \cite[\S8]{WHLT25} show that the reflective class
+violates purity through a diagonal policy. Theorem~\ref{thm:A1} is about the outputs of
+the optimal policy itself and is orthogonal to purity; we do not claim that it
+circumvents or refutes Nachbar's theorem.
+
+\emph{Equilibrium by construction.} Fallenstein, Taylor and Christiano~\cite{FTC15} show
+that agents calling a reflective oracle at threshold $\tfrac12$ play a Nash equilibrium
+of a one-shot game, so in matching pennies they mix exactly $\tfrac12$. That is an
+equilibrium obtained by construction in a one-shot game. Theorem~\ref{thm:A3} is about a
+learning Bayesian in a repeated game being driven to $\tfrac12$, and does not follow
+from it.
+
+\emph{Approximate optimality.} Noguchi~\cite{Nog15} escapes \cite{FY01} by smooth
+approximate optimality, which never needs exact ties. Norman~\cite{Nor22} argues that
+rational learning is possible in many games. Our tolerance $\varepsilon<(1-\delta)/2$ is
+exactly the regime in which approximate optimality still forces exact ties
+(Theorem~\ref{thm:sharp}).
+
+\emph{Later work.} \cite{WHLT25} exists in a single version (checked December 2026).
+Among its citations, \cite{Kus26} treats prediction only, and \cite{MNWH25} treats
+embedded multi-agent prediction under a shared reflective structure; neither contains
+statements on exact ranges or forced ties.
+
+% ==============================================================================
+\section{Lean verification}\label{sec:lean}
+% ==============================================================================
+
+All declarations live under \lean{Library.GrainOfTruth.Games} and are collected in a
+single verification file (\lean{VerifyPaper3.lean}) that prints their axioms.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}lYr@{}}
+\toprule
+Result & Lean declaration & Lines\\
+\midrule
+Lemma~\ref{lem:detcap} & \lean{DetCapCollapse.det_cap_collapse} & 262\\
+Thm.~\ref{thm:A1} & \lean{ForcedMixing.forced_mixing} & 92\\
+Thm.~\ref{thm:A2} & \lean{MovingTarget.moving_target} & 82\\
+(L3) & \lean{ActualPlayMerge.kl_merge} & 327\\
+(L1), (L2), (L4) & \lean{ActualPlayLocal.actual_play_local} & 309\\
+(L4) summation & \lean{ActualPlayCount.actual_play_count} & 245\\
+Thm.~\ref{thm:A3} & \lean{ActualPlayTie.actual_play_tie} & 112\\
+Thm.~\ref{thm:sharp} & \lean{ActualPlaySharp.actual_play_sharp} & 317\\
+Prop.~\ref{prop:olinst} & \lean{OracleLayer.semantic_interface_consistent} & 121\\
+Thm.~\ref{thm:olcond} & \lean{OracleConditional.oracle_conditional}, \lean{conditional_headlines} & 192\\
+\bottomrule
+\end{tabularx}
+\caption{Declarations (line counts of the packaged modules).}\label{tab:lean}
+\end{table}
+
+Each declaration was produced by an automated proof harness from a fixed target
+statement and accepted only by a gate that checks the following:
+\begin{itemize}
+\item the target statement and definitions occur verbatim in the proof;
+\item there is no \lean{sorry}, \lean{admit} or new axiom;
+\item the axiom report contains only \lean{propext}, \lean{Classical.choice} and
+  \lean{Quot.sound};
+\item a separate non-vacuity file instantiates every hypothesis with a concrete
+  object;
+\item a deterministic replay reproduces the final state.
+\end{itemize}
+Before each run an independent reviewer checked the statement for vacuity, hidden
+conclusions in structure fields, and silently strengthened premises.
+
+\emph{What the formalization does not cover.} The reflective bridge
+(Section~\ref{sec:oracle}) is a cited premise. Corollaries~\ref{cor:grid} and~\ref{cor:as}
+are proved on paper from the Lean statements. The non-vacuity instances of
+Theorems~\ref{thm:A1} and~\ref{thm:A2} do not yet exhibit a prior in which dominance
+binds at $w<1$ on both components.
+
+% ==============================================================================
+\section{Open problems and status}\label{sec:status}
+% ==============================================================================
+
+\begin{itemize}
+\item The boundary case $\varepsilon=(1-\delta)/2$.
+\item At $\varepsilon=0$: whether the oracle's own randomization at ties converges to fair
+  coins along actual play (a count bound for $(r(H_n)-\tfrac12)^2$ on tie rounds).
+\item A quantitative generalization to other zero-sum stage games with mutual dominance,
+  with constants and a lower-bound family.
+\item An unconditional Lean formalization of the reflective bridge (Kakutani/Ky Fan
+  fixed point in Mathlib).
+\end{itemize}
+
+\emph{Release status of this draft.} The following release gates are done: pinned
+source (\cite{WHLT25} v1, hash recorded), Lean declarations, non-vacuity instances, axiom
+reports, and the prior-work audit. Two gates are still pending: a clean-clone build of
+the verification file and an independent statement audit per headline by a reviewer who
+did not take part in the proofs. This draft supersedes, as a statement of Paper~3's
+thesis, an earlier draft on knife-edge fixed points. That draft's Lean results are kept
+as a frozen baseline and are not headlines here.
+
+% ==============================================================================
+\begin{thebibliography}{99}
+
+\bibitem{BD62}
+  D.~Blackwell and L.~Dubins,
+  \emph{Merging of opinions with increasing information},
+  Ann.\ Math.\ Statist.\ \textbf{33} (1962), no.~3, 882--886.
+
+\bibitem{FTC15}
+  B.~Fallenstein, J.~Taylor, and P.~Christiano,
+  \emph{Reflective oracles: A foundation for game theory in artificial intelligence},
+  in LORI 2015, LNCS 9394, Springer, 2015, pp.~411--415
+  (extended preprint: \emph{Reflective oracles: A foundation for classical game theory},
+  arXiv:1508.04145).
+
+\bibitem{FY01}
+  D.~P. Foster and H.~P. Young,
+  \emph{On the impossibility of predicting the behavior of rational agents},
+  Proc.\ Natl.\ Acad.\ Sci.\ USA \textbf{98} (2001), no.~22, 12848--12853.
+
+\bibitem{Hut05}
+  M.~Hutter,
+  \emph{Universal Artificial Intelligence: Sequential Decisions Based on Algorithmic
+  Probability}, Springer, 2005; see also
+  \emph{Convergence and loss bounds for Bayesian sequence prediction},
+  IEEE Trans.\ Inform.\ Theory \textbf{49} (2003), 2061--2067 (arXiv:cs/0301014).
+
+\bibitem{Jor93}
+  J.~S. Jordan,
+  \emph{Three problems in learning mixed-strategy Nash equilibria},
+  Games Econom.\ Behav.\ \textbf{5} (1993), no.~3, 368--386.
+
+\bibitem{KL93}
+  E.~Kalai and E.~Lehrer,
+  \emph{Rational learning leads to Nash equilibrium},
+  Econometrica \textbf{61} (1993), no.~5, 1019--1045.
+
+\bibitem{Kus26}
+  D.~Kusum,
+  \emph{Solomonoff induction with reflective oracles},
+  arXiv:2611.14454, 2026.
+
+\bibitem{LTF16}
+  J.~Leike, J.~Taylor, and B.~Fallenstein,
+  \emph{A formal solution to the grain of truth problem},
+  in UAI 2016, AUAI Press, 2016; arXiv:1609.05058.
+
+\bibitem{Mathlib}
+  The mathlib Community,
+  \emph{The Lean mathematical library},
+  in Proceedings of CPP 2020, ACM, 2020, pp.~367--381.
+
+\bibitem{MNWH25}
+  A.~Meulemans, R.~Nasser, M.~Wo{\l}czyk, M.~Hutter, et~al.,
+  \emph{Embedded universal predictive intelligence},
+  arXiv:2511.22226, 2025.
+
+\bibitem{Nac97}
+  J.~H. Nachbar,
+  \emph{Prediction, optimization, and learning in repeated games},
+  Econometrica \textbf{65} (1997), no.~2, 275--309.
+
+\bibitem{Nac05}
+  J.~H. Nachbar,
+  \emph{Beliefs in repeated games},
+  Econometrica \textbf{73} (2005), no.~2, 459--480.
+
+\bibitem{Nog15}
+  Y.~Noguchi,
+  \emph{Bayesian learning, smooth approximate optimal behavior, and convergence to
+  $\varepsilon$-Nash equilibrium},
+  Econometrica \textbf{83} (2015), no.~1, 353--373.
+
+\bibitem{Nor22}
+  T.~W.~L. Norman,
+  \emph{The possibility of Bayesian learning in repeated games},
+  Games Econom.\ Behav., 2022.
+
+\bibitem{WHLT25}
+  C.~Wyeth, M.~Hutter, J.~Leike, and J.~Taylor,
+  \emph{Limit-computable grains of truth for arbitrary computable extensive-form
+  (un)known games},
+  arXiv:2508.16245v1, 2025.
+
+\end{thebibliography}
+
+\end{document}
