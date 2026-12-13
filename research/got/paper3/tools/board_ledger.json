@@ -108,8 +108,8 @@
   "T",
   "B2 req",
   "moving target at same-O sampler level",
-  "OPEN",
-  "Order-level OPEN only via vacuity: ε=0 (TSAMP) + ε>0 & reward-consistent hit (TEPS, got-batch42 PASS) proved conditional on sampler algebra; inhabitation with Optimal needs S2"
+  "PROVED_LEAN",
+  "KFG-conditional (existence only): TEPS/TSAMP for every same-O sampler algebra + literal instance with optimality (Paper3.LiteralBridgeFinal.sampler_literal, rational δ)"
  ],
  [
   "TEPS",
@@ -122,15 +122,15 @@
   "TLIT",
   "B2 req",
   "S2F ⇒ (KFG ⇒ sampler algebra inhabited WITH optimality, literal instance)",
-  "RUNNING",
-  "got-batch52 (q3); composes with S2F"
+  "PROVED_LEAN",
+  "got-batch52 + composition Paper3.LiteralBridgeFinal.sampler_literal"
  ],
  [
   "S1",
   "B2 req",
   "semantic joint existence (ReflectiveBridge)",
-  "CONDITIONAL",
-  "Lean: KFG ⇒ ReflectiveBridge PROVED (S1KFG, verify-root PASS) + paper proof"
+  "PROVED_LEAN",
+  "KFG-conditional (KFG = true theorem absent from Mathlib): S1KFG"
  ],
  [
   "AUDIT2",
@@ -206,8 +206,8 @@
   "S2",
   "after",
   "literal oracle bridge",
-  "OPEN",
-  "S2A–E PROVED; S2F running; S2H queued"
+  "PROVED_LEAN",
+  "KFG-conditional: Paper3.LiteralBridgeFinal.literal_bridge (LitBridge δ ∧ ReflectiveBridge δ, rational δ)"
  ],
  [
   "B",
@@ -276,14 +276,14 @@
   "S2F",
   "S2",
   "literal optimal agent machine (WHLT Thm 18) under ζ^O over all Codes",
-  "RUNNING",
-  "got-batch51 (q2) — relaunched: batch44 lost 17 cycles to a missing LiteralS2A .olean in the clone (infra, not math); paper checks repeatedly confirmed the statement is true"
+  "PROVED_LEAN",
+  "got-batch51 · Paper3.LiteralS2F.optimal_agent (WHLT Thm 18, literal)"
  ],
  [
   "S2H",
   "S2",
   "S2F ⇒ (KFG ⇒ LitBridge δ ∧ ReflectiveBridge δ)",
-  "RUNNING",
-  "got-batch53 (q4); composes with S2F"
+  "PROVED_LEAN",
+  "got-batch53 + composition Paper3.LiteralBridgeFinal.literal_bridge"
  ]
 ]

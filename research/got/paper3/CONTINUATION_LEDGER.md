@@ -114,3 +114,12 @@ Report: AUDIT3_WAVE1.md. No MAJOR findings. Carry-forward caveats:
 - S2C SOLVED (got-batch38). G1BINV SOLVED (got-batch41): G1-bin with 2(b²+b⁻¹) ⇒ "b⁻¹ in G1" PROVED for MP. TEPS SOLVED (got-batch42): T with ε ≥ 0, targets in [ε+κ,1−ε−κ], reward-consistent hit (conditional on sampler algebra). 
 - Launched: S2F (batch44, q2: literal optimal agent, WHLT Thm 18), G1GENB (batch45, q4: finite-game b⁻¹).
 - Pending merge into main lean_proj (needs all runs idle): FGCOR, G1GEN, S2B, S2C, G1BINV, TEPS (attempts in lean_clones/pending/attempts).
+
+## Merge 2 (2026-12-13, experiment-workspace e3b4a56)
+- Packaged 16 results (FGCOR, G1GEN, G1GENB, G1BINV, S2B, S2C, S2E, S2F, S2H, TEPS, TLIT, NVA3F, NVA12D, G3P, BA, BL) as `Paper3.*` modules,
+  plus `Paper3.LiteralBridgeFinal` composing S2F with S2H and TLIT (statement copies are definitionally equal; `exact`).
+- VerifyPaper3: 56 `#print axioms`, all `[propext, Classical.choice, Quot.sound]`, no sorryAx. Gate Library relocked; clones synced.
+- S2 CLOSED modulo KFG: `literal_bridge : KFG → ∀ δ:ℚ ∈ [0,1), LitBridge δ ∧ ReflectiveBridge δ`.
+- T CLOSED modulo KFG: TEPS/TSAMP hold for every sampler algebra, and `sampler_literal` exhibits the literal one with optimality.
+- Infra: Codex→Claude fallback pools (pools.got-cc-codex.json, backup .bak-20261213); batches 51–53 resumed under it
+  without preflight (harness repo had research-doc-only commits since init; recorded harness_sha in later calls differs).
