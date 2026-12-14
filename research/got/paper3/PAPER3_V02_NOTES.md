@@ -3,7 +3,7 @@
 Updated 2026-12-14 (after REDTEAM_OPUS_V02.md and the declarations of 57953b6/d427735). §1 is the history of the first v0.2
 draft; §1b lists what changed since; §2 and §3 describe the current state.
 
-Files: `paper3_v0_2.tex`, `paper3_v0_2.pdf` (27 pages, builds with `/opt/homebrew/bin/tectonic paper3_v0_2.tex`,
+Files: `paper3_v0_2.tex`, `paper3_v0_2.pdf` (28 pages, builds with `/opt/homebrew/bin/tectonic paper3_v0_2.tex`,
 no errors, no overfull boxes, no undefined references). Baseline `forced_mixing_preprint.tex` is untouched.
 Lean state described: experiment-workspace `d427735`, 57 `#print axioms` in `VerifyPaper3.lean`
 (`checks/cleanreplay_d427735_verify.log`); the 7 knife-edge declarations are in `VerifyKnifeEdge.lean` (`checks/verify_knifeedge.log`).
@@ -67,6 +67,22 @@ Theorem numbers shift by one in §5 after Thm 5.5 (new Prop 5.6); §6 and §7 nu
 | §10 | O10: GT08 not read in full, Jor93 full text unread, FL92/KL94 abstract or secondary |
 | Bibliography | 35 entries. Added Gos11, FL92, Har73, FK93, Kal21, Pin64, CK11, dMU21 (no LNCS volume), LH14, LH15, Lei16, GT08; Car19, KL94, San98, Nor22, Hut03 completed from the audit. Not added: Sor99, RH08 (optional; content second-hand or abstract only) |
 
+## 1d. Final revision (REDTEAM_OPUS_FINAL.md), 2026-12-14
+
+Release copy: `paper3_arxiv.tex` / `.pdf` = `paper3_v0_2.tex` with every `%` comment line stripped (28 pages).
+
+| Item | Change |
+|---|---|
+| MAJOR-1 | "Code and data availability" paragraph at the end of §1 (Lean repo `reflective-bayesian-play-lean`, tag `paper3-v0.2`, commit d25fee2 = lean_proj d427735; logs and reports in `AutoResearchHarness-V2`, branch `phase2-walking-skeleton`, `research/got/paper3/`); `checks/...` paths declared relative to that directory; "kept with the sources/formalization" replaced by file names |
+| MAJOR-2 | Unnumbered section "Use of AI and the author's role" right after the abstract; repeated briefly in Appendix A; "reviewers"/"audit" wording changed to AI-model reviewers in §1, §8, §9.3, App. A |
+| MINOR-1 | §10.3 fact (F4): threshold codes obey their laws under every step reflective oracle. Confirmed in `LiteralS2H.lean` (`s2h_threshold_machines` is ∀O, ∀cr, ∀A; the code is `program A t bits`, independent of O; one query then complement) |
+| MINOR-2 | `MNWH25` → `MNW25`: "Meulemans, Nasser, Wołczyk, et al.", full title (from the red-team's check of the arXiv page) |
+| MINOR-3 | "same-oracle" qualified in the Contributions item, Thm 6.15(i), Fig. 1, and the sentence after Thm 3.3 |
+| MINOR-4 | five declarations added at 57953b6, d427735 final; four replays listed; "6439 jobs in the build graph"; knife-edge log is `cleanreplay_d427735_verify_knifeedge.log` |
+| MINOR-5 | `fontspec` removed; `fontenc` T1 + `inputenc` utf8 + `lmodern`. No non-ASCII characters in either file. pdfLaTeX itself was not available on this machine, so only Tectonic was run |
+| V02 MINOR-10 | "Results" list deleted; its pointers folded into the four Contributions items |
+| NIT-1..10 | Lemmas 3–5; Table 2 rows for Prop 6.2, Thms 6.14, 6.15 and Lemma 3.1 first; reading-depth list (San98 WP version, FK93, Har73); Thm 7.3 states the energy identity, pointwise gap is a [P] one-liner (added to C9); Prop 5.6 in the global-optimality list; "step reflective oracles O_n"; `y_{s,t}(u)`; "obtained from KFG and Thm 6.10"; date "v1"; §9.3 says the restored `forced_endpoint_mono` was re-compared in the third review |
+
 ## 2. Claims, status, Lean names
 
 Lean names were read in the sources (`lean_proj/VerifyPaper3.lean` and the modules under `Library/GrainOfTruth/Games/`).
@@ -126,6 +142,12 @@ single-component prior, identification of Q with WHLT's machine); the §10.3 arg
 agent; the App. C attribution.
 
 Still open:
+
+0. **pdfLaTeX not tested** (no binary here); **the public repositories and the tag `paper3-v0.2` must exist and
+   contain the cited files** (`PRIOR_WORK_AUDIT_V02.md`, `AUDIT4_LATE_DECLS.md`, `REDTEAM_OPUS_FINAL.md` and
+   `checks/cleanreplay_{57953b6,d427735}_*` were untracked or new when this was written). The model names in the AI
+   disclosure are as given by the coordinator and were not checked against run logs. The body still says "v0.1" /
+   "v0.2" for the two stages of the work; only the date line says "v1".
 
 1. **Prior work**: Gossner–Tomala 2008 body unread (medium risk for Thm 4.4(i), 7.1); Jordan 1993 full text
    unread; FL92, KL94 abstract or secondary only. Stated in O10 and §8.

@@ -1,0 +1,2005 @@
+\documentclass[11pt,a4paper,reqno]{amsart}
+
+\usepackage[margin=1.1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,tabularx,array,enumitem,longtable}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{xurl}
+\usepackage{microtype}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage[hidelinks]{hyperref}
+
+\setlist{topsep=4pt,itemsep=2pt,parsep=0pt}
+\urlstyle{tt}
+\setlength{\emergencystretch}{2em}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\lean}[1]{\ifmmode\text{\nolinkurl{#1}}\else\nolinkurl{#1}\fi}
+\newcommand{\leanline}[1]{{\upshape\small Lean: #1.}\newline}
+\newcommand{\stL}{\textup{\textsf{[L]}}}
+\newcommand{\stK}{\textup{\textsf{[L\,|\,KFG]}}}
+\newcommand{\stP}{\textup{\textsf{[P]}}}
+\newcommand{\stO}{\textup{\textsf{[O]}}}
+
+\newcommand{\Hist}{\mathcal{H}}
+\newcommand{\NV}{\overline{V}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\TV}{\mathrm{TV}}
+\newcommand{\KL}{\mathrm{KL}}
+\newcommand{\KFG}{\mathrm{KFG}}
+\newcommand{\SB}{\mathrm{SB}}
+\newcommand{\LB}{\mathrm{LitBridge}}
+\DeclareMathOperator{\Ev}{Ev}
+\DeclareMathOperator{\hm}{mass}
+\DeclareMathOperator{\enc}{enc}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\title[What Does Reflective Bayesian Play Force?]{%
+  What Does Reflective Bayesian Play Force?\\
+  Exact Mixing, Exact Ties, the Equality Boundary, and Mutual Learning,
+  with a KFG-Conditional Lean Formalization of an Oracle Bridge}
+
+\author{Junwoo Lee}
+\address{Friedrich-Alexander-Universit\"at Erlangen-N\"urnberg (FAU), Erlangen, Germany}
+\email{junwoo.lee@fau.de}
+
+\date{December 2026 (v1; status of every claim in
+\S\ref{sec:intro} and \S\ref{sec:lean}, open items in \S\ref{sec:status})}
+
+\subjclass[2020]{Primary 91A20, 91A26; Secondary 68T05, 03D80}
+\keywords{Grain of truth, reflective oracles, Bayesian learning in games, forced mixing,
+exact indifference, matching pennies, constant-sum games, Lean 4}
+
+\begin{document}
+
+\begin{abstract}
+Reflective-oracle constructions give a Bayesian player a prior that contains the
+Bayes-optimal strategies of other players of equal power (a ``grain of truth''), and so,
+by Kalai--Lehrer merging, convergence to $\varepsilon$-Nash play. We ask the converse
+question: what does such play \emph{force}? In repeated binary matching pennies with
+normalized discount $\delta\in[0,1)$, $b:=1-\delta$, we study a row strategy $\pi$ that is
+$\varepsilon$-optimal under a prior dominating threshold opponents.
+\begin{enumerate}[label=(\roman*)]
+\item \emph{Forced exact mixing.} If $\pi$ is globally $\varepsilon$-optimal, then in every
+  subtree rooted at a valid prefix and for every level $\varepsilon<t<1-\varepsilon$ there is a
+  history $h$ with $\pi(1\mid h)=t$ \emph{exactly}, within an explicit depth; the same holds
+  for history-dependent targets in $[\varepsilon+\kappa,1-\varepsilon-\kappa]$. When this
+  applies at every rational level and $\varepsilon<\tfrac12$, the outputs of $\pi$ in a
+  subtree lie in no finite grid.
+\item \emph{Forced exact ties.} Against the threshold-$\tfrac12$ opponent with dominance
+  constant $w$, if $\varepsilon<b/2$ then the expected number of rounds of actual play with
+  $\pi(1\mid h)\neq\tfrac12$ is at most $\log(1/w)\,(b^2+b^{-2})/(b/2-\varepsilon)^2$,
+  uniformly in the horizon, and almost surely only finitely many rounds are non-ties.
+\item \emph{The boundary $\varepsilon=b/2$.} For $\varepsilon>b/2$ there are a correct prior
+  ($w=1$) and a globally $\varepsilon$-optimal strategy whose expected number of non-ties is
+  unbounded. At $\varepsilon=b/2$ the answer depends on $w$: for $w=1$ there are no
+  non-ties; for every $0<w<1$ there are abstract witnesses with non-ties at infinitely many
+  depths, and with expected count at least $c_0\,k/\log(k+2)$ for large $k$.
+\item \emph{Fair response and mutual learning.} The true opponent's own mixing obeys an
+  energy bound, and for two Bayesian players with mutual dominance in a finite constant-sum
+  game with rational payoffs the realized saddle gap $g_j$ in round $j$ satisfies
+  $\E\sum_{j<k}[b\,g_j-\varepsilon_1-\varepsilon_2]_+^2\le 2(b^2+b^{-1})\log(1/(w_1w_2))$,
+  with a lower family of order $b^2\log(1/(w_1w_2))$.
+\item \emph{Oracle layer.} Taking the Kakutani--Fan--Glicksberg fixed-point theorem (KFG)
+  as an \emph{explicit premise}, we prove in Lean that on a concrete machine model there
+  are a step reflective oracle and an almost surely halting agent code that is globally
+  optimal under the mixture of the completions of all machine codes, and that, for
+  rational $0\le\delta<1$, the exact-hit part of (i) at every rational level (without an
+  explicit depth) and the count bound of (ii) hold at $\varepsilon=0$ for that agent
+  against threshold machine codes.
+\end{enumerate}
+Item (v) is proved for the \emph{mixture prior}, with rational $\delta$ and a non-effective
+oracle. In the same model we also prove that a single machine completes to a dominant
+prior with the same evidence, under which an agent code is optimal. Estimability and
+limit-computability of the oracle, as in the construction of Wyeth, Hutter, Leike and
+Taylor, are not treated, so the bridge to that construction as a whole remains open. The
+qualitative part of (ii) is a corollary of known merging results, and the count bound
+of (ii) and the energy bounds of (iv) are explicit-constant analogues of known
+relative-entropy bounds for one-sided learning. Every
+displayed result is tagged as a Lean~4 declaration (three standard axioms only), a Lean
+declaration with KFG as a hypothesis, or a paper-only proof.
+\end{abstract}
+
+\maketitle
+
+\section*{Use of AI and the author's role}
+The Lean proofs, the decomposition of the targets into lemmas, the paper-proof sketches
+and the text of this paper were produced by large-language-model agents. Proof search
+used OpenAI GPT-6.2 through the Codex CLI and Anthropic Claude Opus through Claude Code.
+Drafting, statement audits and adversarial reviews used Claude Opus and Claude Fable.
+
+Every ``statement audit'', ``reviewer'', ``adversarial review'' and ``prior-work audit''
+mentioned in this paper was a run of one of these models. None was a human referee.
+
+The author designed and built the harness in which the agents ran: a decomposition of
+each target into a directed acyclic graph of sub-goals, fallback between models of
+different providers, splitting of failed nodes, target statements that are locked and
+checked by a comparator, an axiom audit, non-vacuity files, and deterministic replay. The
+author chose the research questions and steered the direction of the work. The author
+did not write the proofs or the text of the paper.
+
+The correctness of every claim tagged \stL\ or \stK\ rests on the Lean kernel alone. The
+claims tagged \stP\ rest on arguments that were written by models and checked only by
+other models; readers should weigh them accordingly. The same holds for the assurance
+that each Lean statement says what the text says, and for the prior-work verdicts of
+Section~\ref{sec:related}. The harness is public at
+\url{https://github.com/jackylee0503/AutoResearchHarness-V2}; the code and the logs are
+described under ``Code and data availability'' at the end of Section~\ref{sec:intro}.
+
+\section{Introduction}\label{sec:intro}
+
+A Bayes-optimal player randomizes only when indifferent. This simple fact is at the
+heart of the classical impossibility results for rational learning in repeated games.
+Foster and Young~\cite{FY01} perturb payoffs so that exact indifference has probability
+zero; then no player ever mixes, and with probability one someone never learns to
+predict. They credit Jordan~\cite{Jor93} with the first argument of this kind, for
+myopic players and mixed equilibria. Nachbar~\cite{Nac97,Nac05} turned the tension into a
+theorem about belief classes: learnability, caution and symmetry, purity and consistency
+cannot hold together.
+
+Reflective oracles~\cite{FTC15,LTF16,WHLT25} escape these results. Wyeth, Hutter, Leike
+and Taylor~\cite{WHLT25} note that their class violates Nachbar's purity condition, and
+that ``the oracle has enough influence on the exact values in the Bayesian mixture that
+the values of two actions in matching pennies can be made exactly equal''
+\cite[\S8]{WHLT25}. That is a statement of \emph{possibility}. This paper asks for the
+corresponding \emph{necessity}: if a reflective Bayesian player is (nearly) optimal and
+its prior contains the natural threshold opponents, which exact probabilities and which
+exact indifferences can it not avoid?
+
+\subsection*{Contributions}
+We work in repeated binary matching pennies (the row player is rewarded for matching the
+column) with normalized geometric discount $\delta\in[0,1)$ and write $b:=1-\delta$. In
+order of weight, the paper contributes the following.
+\begin{enumerate}[label=(\arabic*)]
+\item \emph{Forced exact mixing} (Section~\ref{sec:forced}). Let $\pi$ be globally
+  $\varepsilon$-optimal with $0\le\varepsilon<t<1-\varepsilon$, and let the prior give
+  evidence at least $w$ to the tie-free histories of the threshold-$t$ opponent $C_t$
+  hard-coded on a valid prefix $s$. Then some $h\sqsupseteq s$ within an explicit depth
+  has $\pi(1\mid h)=t$ \emph{exactly} (Theorem~\ref{thm:A1}). The same holds for
+  history-dependent targets (Theorem~\ref{thm:A2}), and if the hypotheses hold at every
+  rational level the outputs of $\pi$ in the subtree lie in no finite grid
+  (Corollary~\ref{cor:grid}). This is a statement about the optimal strategy itself, not
+  about a belief class, and it is not a consequence of merging, which is asymptotic,
+  on-path and approximate.
+\item \emph{The tolerance $b/2$} (Sections~\ref{sec:ties} and~\ref{sec:sharp}). Against
+  the threshold-$\tfrac12$ opponent, a complete truth table at and above
+  $\varepsilon=b/2$ (Table~\ref{tab:truth}). Above the boundary the expected number of
+  non-tie rounds can be unbounded even under a correct prior
+  (Theorem~\ref{thm:sharp}). On the boundary the answer depends on the dominance
+  constant: none at $w=1$ (Theorem~\ref{thm:E1}), unboundedly many for every $0<w<1$
+  (Theorems~\ref{thm:E2}, \ref{thm:Eplus}, Proposition~\ref{prop:E2mono}). We found no
+  prior statement about this boundary. Below it, the expected number of non-tie rounds
+  has an explicit horizon-uniform bound (Theorem~\ref{thm:A3},
+  Corollary~\ref{cor:improved}), and almost surely only finitely many rounds are non-ties
+  (Corollary~\ref{cor:as}). That bound is partially known: it is an explicit-constant
+  instance, for a discounted active learner, of the bounds on periods of misprediction
+  in the reputation literature \cite{FL92,Gos11}.
+\item \emph{Energy bounds} for the opponent's own mixing (Theorem~\ref{thm:fair},
+  Corollary~\ref{cor:fairas}) and for the realized saddle gap of two mutually dominating
+  Bayesian players in a finite constant-sum game (Theorem~\ref{thm:G1}), with a lower
+  family (Theorem~\ref{thm:G3}). These are partially known. The proof structure
+  (dominance, the chain rule for relative entropy, Pinsker's inequality) is that of
+  \cite[Lemmas~3--5]{Gos11}, and the square-sum form is that of \cite[Thm.~4(i)]{Hut03}.
+  What we add is the constant $1/(2b)$ in Theorem~\ref{thm:fair}(i), the statement that
+  the opponent is pulled to a fair coin (Theorem~\ref{thm:fair}(ii),(iii)), and the
+  two-sided form for constant-sum games, for which we found no prior statement.
+\item \emph{A Lean~4 development} of the statements above, and of a machine-level
+  instance that is conditional on the Kakutani--Fan--Glicksberg theorem (KFG) as an
+  explicit premise (Section~\ref{sec:oracle}). From KFG alone, some strategy is globally
+  optimal under a threshold semantics for itself (Theorem~\ref{thm:S1}). On a concrete
+  machine model, a literal bridge is proved from KFG for a \emph{mixture-prior variant}
+  (Theorems~\ref{thm:S2F}, \ref{thm:lit}), and a single-component dominant prior with an
+  optimal agent exists (Theorem~\ref{thm:zeta}). The moving target holds for the literal
+  agent in an exhibited sampler algebra with the literal evidence, together with the
+  set of constants samplable in that algebra (Theorem~\ref{thm:T},
+  Remark~\ref{rem:Tlimits}(4)). Step reflective oracles are not unique
+  (Proposition~\ref{prop:BA}). The instance matters for (1). The Lean
+  instances of the hypotheses of Theorem~\ref{thm:A1} on abstract priors are degenerate:
+  every policy is optimal in them (Remark~\ref{rem:nv12}). The machine-level instance
+  (Theorem~\ref{thm:lit}) is the only one in which an optimal agent faces dominated
+  threshold opponents at every rational level and every prefix at once, and takes every
+  rational value in $(0,1)$ in every valid subtree as a result. It holds modulo KFG. This
+  is the main reason the oracle layer is in the paper.
+\end{enumerate}
+
+\subsection*{Status tags}
+Every numbered result carries one of four tags.
+\begin{itemize}
+\item \stL: a Lean~4 \cite{dMU21} declaration, named in the statement, whose axiom report is
+  \lean{propext}, \lean{Classical.choice}, \lean{Quot.sound} only.
+\item \stK: a Lean declaration of the same kind whose \emph{statement} has the proposition
+  $\KFG$ (Definition~\ref{def:kfg}) as a hypothesis. KFG is a classical theorem
+  \cite{Kak41,Fan52,Gli52} that is absent from the pinned Mathlib. It is a premise, not an
+  axiom, and it is not proved here.
+\item \stP: a proof on paper only, possibly from Lean statements.
+\item \stO: open.
+\end{itemize}
+Where a result is a variant of a stronger target, the target is listed as open in
+Section~\ref{sec:status}.
+
+\subsection*{What is and is not new}
+The closest prior work was audited theorem by theorem, by AI models
+(Section~\ref{sec:related}, Table~\ref{tab:audit}). The verdicts are as follows.
+\begin{itemize}
+\item \emph{New, as far as we know.} The exact-value, every-subtree and explicit-depth
+  form of Theorems~\ref{thm:A1} and~\ref{thm:A2}, which makes precise an informal
+  argument in \cite[\S8]{WHLT25}. It is not a consequence of merging, which is
+  asymptotic, on-path and approximate. It is a statement about the optimal strategy
+  itself, not about a belief class, so it neither implies nor is implied by the failure
+  of Nachbar's purity condition. Also new: the boundary results
+  (Theorems~\ref{thm:E2}, \ref{thm:Eplus}, Proposition~\ref{prop:E2mono},
+  Table~\ref{tab:truth}), and, as elementary constructions or observations,
+  Theorems~\ref{thm:sharp}, \ref{thm:E1} and~\ref{thm:G3}.
+\item \emph{Partially known.} The count bound of Theorem~\ref{thm:A3}, the energy bounds
+  of Theorem~\ref{thm:fair}, Proposition~\ref{prop:tilt} and Theorem~\ref{thm:G1}. Their
+  technique and the form of the bounds are in \cite{FL92,Hut03,Gos11}. In particular we
+  do \emph{not} claim that bounding the expected \emph{number} of exceptional rounds is
+  new. The new parts are named where the results are stated.
+\item \emph{Corollaries of known results.} The almost sure statements
+  (Corollaries~\ref{cor:as}, \ref{cor:fairas} and~\ref{cor:G1}(ii)) follow from
+  grain-of-truth merging \cite{KL93,LTF16,WHLT25} combined with the local inequalities
+  proved here. Corollary~\ref{cor:improved} is implied by Theorem~\ref{thm:fair}(ii).
+\end{itemize}
+The audit has limits, stated in (O10) of Section~\ref{sec:status}.
+
+\subsection*{Provenance and limits}
+The Lean proofs were found by LLM-based proof search against target statements fixed in
+advance, and are checked by the Lean kernel against Mathlib. Each statement was compared
+with the text of this paper by AI-model reviewers, in runs separate from the ones that
+wrote the proofs; every declaration
+reports the three standard axioms only; and each target came with a Lean theorem that
+instantiates its hypotheses. Section~\ref{sec:lean} lists the declarations and the known
+caveats, and Appendix~\ref{app:artifact} records how the artifact was produced. Three
+limits should be read before the theorems.
+\begin{enumerate}[label=(\arabic*)]
+\item \emph{KFG is a premise.} Mathlib has no Kakutani-type fixed-point theorem. Every
+  result of Section~\ref{sec:oracle} that produces an oracle or a fixed point has $\KFG$ as
+  a hypothesis in its Lean statement.
+\item \emph{The literal bridge is partial.} The headlines are proved for the Bayes
+  mixture over all machine codes, each component completed, with rational $\delta$, binary
+  matching pennies, and an oracle obtained from KFG that is not shown limit-computable. The
+  bridge as originally targeted has three parts: a single-component prior
+  $\zeta=\bar\lambda_Q$, estimability, and limit-computability as in
+  \cite[App.~D]{WHLT25}. The first is proved in our model (Theorem~\ref{thm:zeta}); the
+  other two are not attempted, so the target as a whole is open.
+\item \emph{Some steps are on paper.} They are listed in caveat (C9) of
+  Section~\ref{sec:caveats}; the main ones are Corollary~\ref{cor:improved},
+  Remark~\ref{rem:corollary}, and the obstruction argument of
+  Section~\ref{sec:obstruction}.
+\end{enumerate}
+
+\subsection*{Code and data availability}
+The Lean code is at \url{https://github.com/jackylee0503/reflective-bayesian-play-lean},
+tag \lean{paper3-v0.2} (commit \lean{d25fee2}). It is a snapshot of the formalization
+repository at its commit \lean{d427735}, for Lean \lean{v4.36.0} and Mathlib
+\lean{fc4f59e5}. To check it, run \lean{lake build} and then
+\lean{lake env lean VerifyPaper3.lean}. The build and verification logs, the statement
+audits, the prior-work audits, the adversarial review reports and a numerical check of
+the construction of Theorem~\ref{thm:E2} are at
+\url{https://github.com/jackylee0503/AutoResearchHarness-V2}, branch
+\lean{phase2-walking-skeleton}, directory \lean{research/got/paper3/}. Every path of the
+form \lean{checks/...} in this paper is relative to that directory. Commit names such as
+\lean{d427735} refer to the formalization repository.
+
+\section{Model}\label{sec:model}
+
+\subsection{Game, histories, priors}
+The stage game is matching pennies: the row player chooses $a\in\{0,1\}$, the column
+player chooses $c\in\{0,1\}$ simultaneously, and the row reward is $\mathbf 1[a=c]$.
+A history $h\in\Hist$ is a finite list of triples (row action, column action, reward),
+oldest first; the round index is $|h|$ and the root $[\,]$ is round $0$. A history is
+\emph{reward consistent} if each reward equals $\mathbf 1[a=c]$. A row \emph{strategy}
+(policy) $\pi$ maps histories to distributions on $\{0,1\}$; we write $p(h):=\pi(1\mid h)$.
+
+A column \emph{kernel} $\nu$ assigns to every history a sub-probability vector
+$\nu(\cdot\mid h)$ on $\{0,1\}$; it is a \emph{measure kernel} if the vector always sums
+to $1$. The mass of a history under $\nu$, $\hm_\nu(h)$, is the product of the column
+probabilities along $h$, set to $0$ at a reward-inconsistent step. A \emph{prior} $P$ is
+a countable family of kernels $\nu_i$ with weights $w_i\ge 0$, $\sum_i w_i\le 1$; its
+\emph{evidence} is $\Ev_P(h):=\sum_i w_i\,\hm_{\nu_i}(h)$. For $\delta\in[0,1)$,
+$\NV_P(\pi,\delta,h)\in[0,1]$ is the normalized discounted value of $\pi$ from $h$ when
+columns are predicted by the posterior predictive of $P$ at $h$. Throughout, $b:=1-\delta$.
+
+For a strategy $\pi$, a kernel $\nu$ and $f:\Hist\to\R$ we write
+\[
+  \E\sum_{j<k}f(H_j)
+\]
+for the expected sum of $f$ over rounds $0,\dots,k-1$ of actual play $\pi\times\nu$ from
+the root. In Lean this is a finite recursion (\lean{pathSum}), with no measure theory.
+The almost sure statements of Section~\ref{sec:ties} use a path measure; that expectations
+under it agree with this recursion is established inside the proof of
+\lean{path_measure_corollaries} and is not a separately declared statement.
+
+\subsection{Optimality and reachability}\label{sec:reach}
+We state explicitly which reachability notion each theorem uses.
+\begin{definition}\label{def:opt}
+Let $P$ be a prior, $\delta\in[0,1)$, $\varepsilon\ge 0$.
+\begin{enumerate}[label=(\alph*)]
+\item $\pi$ is \emph{globally $\varepsilon$-optimal} if
+  $\NV_P(\rho,\delta,h)\le\NV_P(\pi,\delta,h)+\varepsilon$ for every policy $\rho$ and every
+  history with \emph{positive prior evidence} $\Ev_P(h)>0$, on or off $\pi$'s path.
+\item $\pi$ is \emph{on-path $\varepsilon$-optimal} if the same holds for every $h$ with
+  $\Ev_P(h)>0$ that lies in $\pi$'s \emph{own support}: every row action recorded in $h$
+  has positive probability under $\pi$.
+\item A prefix $s$ is \emph{valid} for a pure column program $o$ if
+  $\hm_{o^s}(s)=1$, where $o^s$ replays the columns of $s$ on histories shorter than $s$
+  and follows $o$ afterwards (\lean{hardcodeOpp}); equivalently, $s$ is reward consistent.
+\end{enumerate}
+\end{definition}
+Theorems~\ref{thm:A1} and~\ref{thm:A2} assume global optimality. Theorem~\ref{thm:A3} and
+the results of Sections~\ref{sec:ties} and~\ref{sec:mutual} assume only on-path optimality.
+The witnesses of Theorems~\ref{thm:sharp}, \ref{thm:E2}, \ref{thm:Eplus}, \ref{thm:G3} and
+of Proposition~\ref{prop:E2mono} are \emph{shown} to be globally optimal; this is a conclusion there, not a hypothesis.
+Global optimality is needed for forced mixing because the history at which the
+contradiction is found may lie off $\pi$'s own path. The Bayes strategy of
+\cite[Thm.~18]{WHLT25} is constructed history by history from the optimal action values
+(optimal policies exist by \cite{LH14}, as used there),
+and by the Bellman equation (cf.\ the remark after \cite[Def.~17]{WHLT25}) it is optimal
+at every positive-evidence history; this all-history reading is our derivation, not a
+stated theorem of \cite{WHLT25}. For the agent of Section~\ref{sec:oracle} global
+optimality is proved in Lean (Theorem~\ref{thm:S2F}).
+
+\subsection{Threshold opponents}
+\begin{definition}\label{def:threshold}
+For $t\in[0,1]$, the \emph{threshold-$t$ opponent} $C_t$ of $\pi$ plays column $1$ if
+$p(h)<t$, column $0$ if $p(h)>t$, and is unconstrained at a tie $p(h)=t$. For a target
+function $t:\Hist\to[0,1]$, $C_{t(\cdot)}$ uses $t(h)$ at $h$.
+\end{definition}
+Against $C_t$, away from ties, the row player matches with probability $p(h)<t$ when
+$p(h)<t$, and with probability $1-p(h)<1-t$ when $p(h)>t$. Its stage payoff is therefore
+at most $\max(t,1-t)$, while a deterministic row that predicts the column earns $1$.
+$C_t$ is the column program that queries the oracle once about $\pi$'s next action at
+threshold $t$. In the reflective setting it is a member of the class over which the
+universal prior mixes~\cite{FTC15,WHLT25}.
+
+\section{Forced exact mixing}\label{sec:forced}
+
+\subsection{A deterministic-cap lemma}
+The engine is a regional version of a standard fact: a Bayesian who faces a
+deterministic opponent with positive prior weight learns it within a bounded number of
+mistakes \cite{Hut05}. If the opponent then keeps holding the player below what a
+deterministic best response would earn, the player is not optimal.
+
+For two actions, a cap $\gamma<1$, tolerance $0\le\varepsilon<1-\gamma$ and a horizon block
+$L\ge 1$ with $\delta^L\le(1-\gamma-\varepsilon)/4$, set
+\[
+  N(w,\gamma,\varepsilon,L):=\Bigl(\Bigl\lfloor\frac{\log(1/w)}{(1-\gamma-\varepsilon)/(8\cdot 2^L)}\Bigr\rfloor+1\Bigr)L
+  \qquad(\lean{detcapDepth}).
+\]
+
+\begin{lemma}[Deterministic-cap collapse; \stL]\label{lem:detcap}
+\leanline{\lean{DetCapCollapse.det_cap_collapse}}
+Let $P$ be a prior of measure kernels and let $s$ be valid for a pure column program $o$.
+Suppose that on every history $u\sqsupseteq s$ of depth $<|s|+N$ consistent with $o^s$,
+$\pi$'s expected stage payoff against $o(u)$ is at most $\gamma$, and that $\Ev_P(u)\ge w>0$ for
+every such $u$ of depth $\le|s|+N$. Then there are $h\sqsupseteq s$ with $|h|<|s|+N$ and
+$\Ev_P(h)>0$ and a deviation $\rho$ with $\NV_P(\rho,\delta,h)>\NV_P(\pi,\delta,h)+\varepsilon$.
+\end{lemma}
+This is the regional form of the deterministic-environment mistake bound. We label it a
+standard lemma, not a contribution. (The Lean statement is for general finite games with a
+payoff floor; we use two actions and floor~$1$.)
+
+\subsection{Main theorems}
+\begin{theorem}[Forced exact mixing; \stL]\label{thm:A1}
+\leanline{\lean{ForcedMixing.forced_mixing}}
+Let $P$ be a prior of measure kernels and let $\pi$ be globally $\varepsilon$-optimal under
+$P$ with $0\le\varepsilon<t<1-\varepsilon$, $0\le\delta<1$, $L\ge1$ and
+$\delta^L\le(\min(t,1-t)-\varepsilon)/4$. Let $s$ be valid for $C_t$ and $w>0$. Assume
+\emph{tie-free dominance}: $\Ev_P(u)\ge w$ for every $u\sqsupseteq s$ of depth
+$\le|s|+N$, $N=N(w,\max(t,1-t),\varepsilon,L)$, that is consistent with $C_t^s$ and along
+which $\pi$ has not yet tied ($p(v)\ne t$ for every strict prefix $v\sqsupseteq s$ of $u$).
+Then there is $h\sqsupseteq s$ with $|h|<|s|+N$ and
+\[
+  \pi(1\mid h)=t\quad\text{exactly.}
+\]
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+Suppose $p(h)\ne t$ on the whole region. Then $C_t^s$ is deterministic there, and the
+dominance hypothesis holds on all of its consistent histories. Its stage payoff cap is
+$\gamma=\max(t,1-t)$, and the gap is $1-\gamma-\varepsilon=\min(t,1-t)-\varepsilon>0$.
+Lemma~\ref{lem:detcap} yields a positive-evidence history where $\pi$ is not
+$\varepsilon$-optimal, contradicting global optimality.
+\end{proof}
+
+The tie-free restriction of the dominance hypothesis matters. At a tie the oracle may
+randomize, so the deterministic program $C_t^s$ is no longer the right object; the
+theorem asks for dominance only where it is needed. The conclusion does not say that $h$
+has positive evidence or is reward consistent beyond $s$.
+
+\begin{theorem}[Moving target; \stL]\label{thm:A2}
+\leanline{\lean{MovingTarget.moving_target}}
+Under the hypotheses of Theorem~\ref{thm:A1} with $t$ replaced by a function
+$t:\Hist\to[\varepsilon+\kappa,1-\varepsilon-\kappa]$ for some $\kappa>0$, with
+$\delta^L\le\kappa/4$, $N=N(w,1-\varepsilon-\kappa,\varepsilon,L)$, and dominance required on
+the \emph{target-free} region ($p(v)\ne t(v)$ on strict prefixes), there is
+$h\sqsupseteq s$ with $|h|<|s|+N$ and $\pi(1\mid h)=t(h)$ exactly.
+\end{theorem}
+With $t(\cdot)\equiv t$ and $\kappa=\min(t,1-t)-\varepsilon$ this is exactly
+Theorem~\ref{thm:A1}. We make no claim of simultaneous hits on a single path.
+Theorem~\ref{thm:A2} is stated for an abstract prior and an arbitrary target function. Its
+reading for targets that are themselves sampled by machines, formulated through a
+sampler interface, is Theorem~\ref{thm:Tsamp}, with the literal agent in
+Theorem~\ref{thm:T}.
+
+\begin{corollary}[No finite grid; \stL]\label{cor:grid}
+\leanline{\lean{NoFiniteGrid.no_finite_grid}}
+Let $P$ be a prior of measure kernels, $\pi$ globally $\varepsilon$-optimal, and $s$ a
+history. Suppose that for every rational $t\in(\varepsilon,1-\varepsilon)$ the prefix $s$ is
+valid for $C_t$ and the hypotheses of Theorem~\ref{thm:A1} hold for some $w_t>0$,
+$L_t\ge 1$. Then $\{p(h):h\sqsupseteq s\}$ contains every rational in
+$(\varepsilon,1-\varepsilon)$, and if $\varepsilon<\tfrac12$ this set is infinite.
+\end{corollary}
+The corollary concerns the probabilities $\pi$ outputs, not the number of random bits
+used per draw. For an abstract prior we have no Lean witness that its hypotheses hold at
+\emph{all} rational levels at once. For the literal agent of Section~\ref{sec:oracle} the
+\emph{conclusion} of Corollary~\ref{cor:grid} at $\varepsilon=0$ follows directly from
+Theorem~\ref{thm:lit}(a) (modulo KFG, for rational $0\le\delta<1$): every rational in
+$(0,1)$ is an output in every valid subtree, so the outputs lie in no finite grid. That
+last step is a paper one-liner (\stP), not a declaration.
+
+\begin{remark}[Non-vacuity, and its limits]\label{rem:nv12}
+The hypotheses of Theorems~\ref{thm:A1} and~\ref{thm:A2} are satisfiable with a
+two-component prior, both weights in $(0,1)$, $0<w<1$, a non-tie at the root, and dominance
+binding ($\Ev_P(u)=w$) at a non-root history of the region
+(\stL\ \lean{ForcedMixingNV.two_component_nonvacuity}, and
+\lean{Paper3.ForcedMixingNVDiscount.two_component_nonvacuity_discount} with $\delta>0$).
+Both instances are \emph{degenerate}: the predictive is fair at every positive-evidence
+history, so every policy is optimal, and $\pi$ reaches $t$ by construction, not by force.
+The second instance only exercises the hypothesis $\delta^L\le\cdots$ at a positive
+$\delta$. They show that the hypotheses are jointly satisfiable with binding dominance.
+They do not exhibit optimality forcing a mix. A $\delta>0$ instance on an abstract prior
+in which optimality genuinely constrains $\pi$ is not in Lean.
+\end{remark}
+
+\section{Forced exact ties in actual play}\label{sec:ties}
+
+Now let the true column player be $C_{1/2}$, a measure kernel $\nu$ with
+\[
+  p(h)>\tfrac12\Rightarrow\nu(0\mid h)=1,\qquad p(h)<\tfrac12\Rightarrow\nu(1\mid h)=1
+  \qquad(\lean{ThresholdHalf}).
+\]
+$P$ \emph{dominates} $\nu$ with constant $w>0$ if $w\,\hm_\nu(h)\le\Ev_P(h)$ for all $h$;
+this forces $0<w\le1$. Write $\mathrm{NT}(h):=\mathbf 1[p(h)\ne\tfrac12]$ and
+$S_k:=\E\sum_{j<k}\mathrm{NT}(H_j)$, the expected number of non-tie rounds among the first
+$k$ rounds of actual play $\pi\times\nu$.
+
+\begin{theorem}[Forced exact ties; \stL]\label{thm:A3}
+\leanline{\lean{ActualPlayTie.actual_play_tie}}
+Let $P$ be a prior of measure kernels that dominates $\nu=C_{1/2}$ with constant $w$, let
+$0\le\delta<1$ and $\varepsilon<b/2$, and let $\pi$ be on-path
+$\varepsilon$-optimal under $P$. Then for every horizon $k$,
+\[
+  S_k\;\le\;\log(1/w)\,\frac{b^2+b^{-2}}{(b/2-\varepsilon)^2}.
+\]
+\end{theorem}
+
+\begin{proof}[Proof outline]
+Let $d(h)$ be the total variation distance between the true column forecast
+$\nu(\cdot\mid h)$ and the prior forecast. Let $D(h)$ be the absolute difference between
+$\pi$'s continuation value under $P$ and under the truth. Write $g:=b/2-\varepsilon$.
+\begin{enumerate}[label=(L\arabic*)]
+\item Against $C_{1/2}$ the true stage payoff is at most $\tfrac12$ at every history, so
+  the true continuation value is at most $\tfrac12$.
+\item At a non-tie the column is deterministic. Matching it now and playing uniformly
+  afterwards is worth at least $b(1-d)+\delta/2$ under $P$. On-path
+  $\varepsilon$-optimality then gives $g\,\mathrm{NT}(h)\le b\,d(h)+D(h)$.
+\item By dominance and the chain rule, the expected sum of
+  $\KL(\nu(\cdot\mid h)\,\|\,P(\cdot\mid h))$ along play is at most $\log(1/w)$
+  (cf.\ \cite[Thm.~1]{Hut03}, \cite[Lemmas~3--4]{Gos11}). By binary Pinsker
+  \cite{Pin64,CK11}, $\E\sum d^2\le\log(1/w)/2$.
+\item On $\nu$-consistent positive-evidence histories a simulation recursion gives
+  $D(h)\le d(h)+\delta\,\E[D(\text{child})]$. Hence $\E\sum D^2\le\log(1/w)/(2b^2)$.
+\end{enumerate}
+Square (L2), sum, and insert (L3)--(L4). In Lean, \lean{ActualPlayMerge.kl_merge} states
+the post-Pinsker bound of (L3), \lean{ActualPlayLocal.actual_play_local} states (L2) and
+the recursion of (L4) (with (L1) used inside its proof, not as a conjunct), and
+\lean{ActualPlayCount.actual_play_count} is the counting step. The development proves its
+own binary Pinsker inequality.
+\end{proof}
+
+\begin{corollary}[Eventual exact ties; \stL]\label{cor:as}
+\leanline{\lean{Paper3.PathMeasure.path_measure_corollaries}\,(a)}
+Under the hypotheses of Theorem~\ref{thm:A3}, almost surely under the law of infinite play
+$\pi\times C_{1/2}$ only finitely many $n$ have $\pi(1\mid H_n)\ne\tfrac12$.
+\end{corollary}
+The law of infinite play is the Ionescu--Tulcea measure (see \cite{Kal21}; Mathlib's
+\lean{Kernel.trajMeasure}); the true opponent is given there as a policy $\sigma$ valued in
+probability mass functions, which is the same as a measure kernel. In v0.1 this corollary
+was on paper only.
+
+\begin{remark}[Corollary status of the qualitative statement; \stP]\label{rem:corollary}
+Corollary~\ref{cor:as} also follows from known results. Grain-of-truth merging
+\cite{KL93}, in the form used by \cite[\S4.3]{LTF16} and \cite[\S7]{WHLT25}, makes $\pi$
+eventually a true $\varepsilon'$-best response almost surely. Against $C_{1/2}$ every
+non-tie costs at least $b/2$ in normalized value by (L1)--(L2). So for
+$\varepsilon<b/2$ non-ties eventually stop.
+
+The count bound of Theorem~\ref{thm:A3} is partially known as well. The technique
+(dominance $\Rightarrow$ chain-rule KL bound $\Rightarrow$ Pinsker) is standard
+\cite{BD62,Hut03,Hut05}, and it is explicit in the reputation literature:
+\cite[Lemmas~3--5]{Gos11} bounds the total and the discounted relative entropy of
+one-step predictions by the log of the prior weight, and bounds on the number of
+periods of misprediction go back to \cite{FL92} (see the comparison in
+\cite[\S3.2.1]{Gos11}). So a bound on the expected \emph{number} of exceptional rounds is
+not new in form. What Theorem~\ref{thm:A3} adds is the passage through the discounted
+value of an active learner, with the resulting explicit constant, and the observation
+that in this game a non-tie carries the local loss gap $b/2$. The boundary analysis of
+Section~\ref{sec:sharp} is new.
+\end{remark}
+
+\subsection{Fair response and the patience constant}\label{sec:fair}
+Theorem~\ref{thm:A3} is about the row player's ties. Open problem~2 of v0.1 asked what
+the \emph{opponent} is forced to do: does its randomization approach a fair coin along
+actual play? Let $z(h):=|\nu(1\mid h)-\tfrac12|$ and let $D(h)$ be as in the proof above.
+
+\begin{theorem}[Fair response and stopping-time energy; \stL]\label{thm:fair}
+\leanline{\lean{Paper3.FairResponse.fair_response}, \lean{Paper3.StoppingEnergy.stopping_energy}}
+Let $P$ be a prior of measure kernels dominating the measure kernel $\nu$ with constant
+$w$, and $0\le\delta<1$.
+\begin{enumerate}[label=(\roman*)]
+\item For \emph{every} row policy $\pi$ and horizon $k$,
+  $\E\sum_{j<k}D(H_j)^2\le\log(1/w)/(2b)$.
+\item If moreover $\nu=C_{1/2}$ for $\pi$ and $\pi$ is on-path $\varepsilon$-optimal, then
+  for every $k$,
+  \[
+    \E\sum_{j<k}\bigl[b\,z(H_j)-\varepsilon\bigr]_+^2\;\le\;(b^2+b^{-1})\log(1/w).
+  \]
+\item If in addition $\varepsilon=0$, then
+  $\E\sum_{j<k}(\nu(1\mid H_j)-\tfrac12)^2\le(1+b^{-3})\log(1/w)$.
+\end{enumerate}
+\end{theorem}
+Part (i) replaces the bound $\log(1/w)/(2b^2)$ of step (L4) by $\log(1/w)/(2b)$. The
+declaration \lean{fair_response} states (ii) and (iii) with the older constants
+$b^2+b^{-2}$ and $1+b^{-4}$; \lean{stopping_energy} states (i)--(iii) as above. Both rest on
+an energy form of the counting step (\stL\ \lean{Paper3.EnergyBound.energy_bound}). For
+$\varepsilon<0$ on-path $\varepsilon$-optimality is unsatisfiable, so the statements have
+content only for $\varepsilon\ge0$. Part (iii) answers open problem~2 of v0.1 as an
+energy bound.
+
+Theorem~\ref{thm:fair} is partially known. Part (i) is a discounted-value form of
+standard chain-rule bounds: the square-sum form is \cite[Thm.~4(i)]{Hut03}, for passive
+prediction, and the proof structure is that of \cite[Lemmas~3--5]{Gos11}, for discounted
+one-step prediction errors. A bound of value differences by the total variation of
+future trajectories is \cite[Lemma~4.17]{Lei16}, and \cite[Thm.~4.19, Cor.~4.20]{Lei16}
+gives on-policy value convergence almost surely, without a rate. We found no prior
+statement of the constant $1/(2b)$ in (i), nor of (ii) and (iii), which say that the
+opponent is pulled to a fair coin; these rest on a local inequality specific to the
+threshold opponent.
+
+\begin{corollary}[Almost sure fair response; \stL]\label{cor:fairas}
+\leanline{\lean{Paper3.PathMeasure.path_measure_corollaries}\,(b),(c)}
+Under the hypotheses of Theorem~\ref{thm:fair}(ii), almost surely
+$[b\,z(H_n)-\varepsilon]_+\to0$. If $\varepsilon=0$, almost surely
+$\nu(1\mid H_n)\to\tfrac12$.
+\end{corollary}
+These are convergence statements. Eventual exact equality of $\nu(1\mid H_n)$ with
+$\tfrac12$ is not claimed and need not hold. Like Corollary~\ref{cor:as}, the corollary
+also follows from merging \cite{KL93,BD62} together with the local inequality behind
+Theorem~\ref{thm:fair}(ii); the Lean path-measure statement is what we add.
+
+\begin{corollary}[Improved constant for Theorem~\ref{thm:A3}; \stP]\label{cor:improved}
+Under the hypotheses of Theorem~\ref{thm:A3}, for every $k$,
+\[
+  S_k\;\le\;\log(1/w)\,\frac{b^2+b^{-1}}{(b/2-\varepsilon)^2}.
+\]
+\end{corollary}
+\begin{proof}
+At a non-tie the true column is deterministic, so $z(h)=\tfrac12$
+(\stL\ \lean{Paper3.FgCorollaries.fg_corollaries}\,(a)). Since $b/2-\varepsilon>0$,
+$(b/2-\varepsilon)^2\,\mathrm{NT}(h)\le[b\,z(h)-\varepsilon]_+^2$ at every $h$. Sum along play
+and apply Theorem~\ref{thm:fair}(ii).
+\end{proof}
+This two-line combination is \emph{not} a Lean declaration, and it is implied by
+Theorem~\ref{thm:fair}(ii); we claim nothing beyond the constant. The Lean statement of
+Theorem~\ref{thm:A3} has the constant $b^2+b^{-2}$, and so do the oracle-level headlines
+of Section~\ref{sec:oracle}.
+
+\begin{remark}[Non-vacuity of Theorem~\ref{thm:A3}]\label{rem:nv3}
+For every $\delta$ there is an instance with a two-component prior, $0<w<1$ binding at a
+non-root history, $\varepsilon=0$, and expected non-tie count exactly $1$ at every horizon
+$k\ge1$ (\stL\ \lean{Paper3.TieNonVacuity.tie_nonvacuity}). In that instance every policy
+is optimal and the non-tie is chosen. A second instance
+(\stL\ \lean{Paper3.TieForcedNV.tie_forced_nonvacuity}) has the same properties and in
+addition the non-tie is \emph{forced}: every on-path exactly optimal policy $\rho$ under
+its prior has $\rho(1\mid[\,])\ne\tfrac12$. (This is the Lean conjunct; we read it as:
+optimality excludes a tie at the root.) In neither instance is the bound of
+Theorem~\ref{thm:A3} close to binding.
+\end{remark}
+
+\section{The boundary $\varepsilon=(1-\delta)/2$}\label{sec:sharp}
+
+\subsection{Above the boundary}
+\begin{theorem}[Sharp tolerance; \stL]\label{thm:sharp}
+\leanline{\lean{ActualPlaySharp.actual_play_sharp}}
+For every $0\le\delta<1$ and every $\varepsilon>b/2$ there are a row strategy $\pi$
+and a measure kernel $\nu=C_{1/2}$ for $\pi$ such that the point prior on $\nu$ dominates
+$\nu$ with $w=1$ (the bound of Theorem~\ref{thm:A3} would be $0$), $\pi$ is
+\emph{globally} $\varepsilon$-optimal under that prior, and the expected number of non-ties
+is unbounded: for every $B$ there is $k$ with $S_k>B$.
+\end{theorem}
+
+The construction is elementary. Choose $\eta\in(0,\tfrac12]$ and a period $M\ge1$ with
+$b(\tfrac12+\eta)/(1-\delta^M)\le\varepsilon$; this is possible because
+$\varepsilon>b/2$. At depths divisible by $M$, $\pi$ plays $1$ with probability
+$\tfrac12+\eta$ and $\nu$ plays column $0$; at all other depths both play a fair coin. Then
+$\nu$ is a threshold-$\tfrac12$ kernel for $\pi$. Under the point prior, every policy's
+stage payoff is at most $1$ at tilted depths and $\tfrac12$ otherwise, and $\pi$ falls
+short only at tilted depths, by $\tfrac12+\eta$. Summing the discounted shortfall over one
+tilted depth per period gives a gap of at most $b(\tfrac12+\eta)/(1-\delta^M)\le\varepsilon$
+at every history. Every tilted depth is a non-tie, so
+$S_k\ge\lfloor(k-1)/M\rfloor+1$ for $k\ge1$ (\stP; the Lean statement is the unboundedness
+above). The
+theorem is about the expected count. It is not stated as a failure of
+Corollary~\ref{cor:as} in Lean, although in this construction non-ties occur at
+deterministic depths.
+
+\subsection{On the boundary}
+In v0.1 the case $\varepsilon=b/2$ was open. It splits according to the dominance constant.
+
+\begin{theorem}[Equality boundary, correct prior; \stL]\label{thm:E1}
+\leanline{\lean{Paper3.EqualityBoundary.equality_w_one}\,(iii)}
+Under the hypotheses of Theorem~\ref{thm:A3} with $\varepsilon<b/2$ replaced by
+$\varepsilon=b/2$, suppose the dominance constant is $w=1$. Then $\pi(1\mid h)=\tfrac12$ at
+every history $h$ that is reachable under $\pi$ and has positive $\nu$-mass, and $S_k=0$
+for every $k$.
+\end{theorem}
+The theorem is elementary: it follows in one line from
+Proposition~\ref{prop:tilt}(i) below, whose right-hand side vanishes at $w=1$ while each
+non-tie contributes $(b\,|p-\tfrac12|)^2>0$. We found no prior statement of it. The
+hypotheses are jointly satisfiable
+(\stL\ \lean{Paper3.EqualityBoundaryNV.equality_w_one_nonvacuity}): the point prior on the
+fair-coin kernel ($\nu(1\mid h)=\tfrac12$ at every history), $\pi\equiv\tfrac12$,
+$\delta=\tfrac12$, $\varepsilon=\tfrac14$ and $w=1$. In this instance every policy has the
+same value, so it shows consistency of the hypotheses and nothing more. (With
+$\pi\equiv\tfrac12$ the hypotheses fail for a general $\nu$: against $\nu\equiv$ column $0$
+with $\delta=\tfrac12$, the uniform policy is $\tfrac12$ below the best response, which
+exceeds $b/2$.)
+
+\begin{proposition}[Tilt energy; \stL]\label{prop:tilt}
+\leanline{\lean{Paper3.EqualityBoundary.equality_w_one}\,(i),(ii)}
+Under the hypotheses of Theorem~\ref{thm:A3} with an arbitrary $\varepsilon$ (and any $w$):
+\begin{enumerate}[label=(\roman*)]
+\item for every $k$,
+  $\E\sum_{j<k}\mathrm{NT}(H_j)\,\bigl[b(\tfrac12+|p(H_j)-\tfrac12|)-\varepsilon\bigr]_+^2
+  \le(b^2+b^{-2})\log(1/w)$;
+\item if $\varepsilon=b/2$, then $\E\sum_{j<k}(p(H_j)-\tfrac12)^2\le(1+b^{-4})\log(1/w)$
+  for every $k$.
+\end{enumerate}
+Consequently, at $\varepsilon=b/2$, almost surely $\pi(1\mid H_n)\to\tfrac12$
+\textup{(\stL\ \lean{Paper3.PathMeasure.path_measure_corollaries}\,(d))}.
+\end{proposition}
+So on the boundary the \emph{size} of the tilts is square-summable in expectation for
+every $w$, even though, as the next theorem shows, their \emph{number} need not be bounded.
+The proposition uses the same known technique as Theorem~\ref{thm:A3}
+(Remark~\ref{rem:corollary}); what we found no precedent for is this contrast between
+size and number.
+
+\begin{theorem}[Equality boundary, $w<1$; \stL]\label{thm:E2}
+\leanline{\lean{Paper3.ForcedEndpoint.forced_endpoint}}
+For every $0\le\delta<1$ and every $0<w<1$ there are a row strategy $\pi$ with full
+support, a full-support measure kernel $\mu$, and a measure kernel $\nu=C_{1/2}$ for $\pi$,
+such that:
+\begin{enumerate}[label=(\alph*)]
+\item the point prior on $\mu$ dominates $\nu$ with constant $w$, and the best constant is
+  below $1$ (some history of $\nu$-mass $1$ has evidence $<1$);
+\item $\pi$ is \emph{globally} $(b/2)$-optimal under the point prior on $\mu$;
+\item for every $m$ there is a depth $n\ge m$ at which \emph{every} history is a non-tie;
+\item there is a strictly increasing sequence $(e_j)$ with $S_{e_j+1}=j+1$ for all $j$.
+\end{enumerate}
+\end{theorem}
+The witness is an abstract prior, opponent and policy. It is \emph{not} an instance of
+the reflective construction of \cite{WHLT25}, and the sequence $(e_j)$ is existential in
+the Lean statement. A numerical check of the construction is available
+(\lean{checks/check_e2_endpoint.py}; see ``Code and data availability'').
+
+\begin{theorem}[Rate on the boundary; \stL]\label{thm:Eplus}
+\leanline{\lean{Paper3.EndpointRate.endpoint_rate}}
+For every $0\le\delta<1$ and $0<w<1$ there is a triple $(\pi,\mu,\nu)$ with properties
+\textup{(a)} and \textup{(b)} of Theorem~\ref{thm:E2} and constants $c_0>0$, $K$ such that
+$S_k\ge c_0\,k/\log(k+2)$ for all $k\ge K$. If $\delta=0$, then $S_k=k$ for all $k$.
+\end{theorem}
+Here $S_k$ is the expected count; $c_0$ and $K$ are existential and their dependence on
+$\delta$ and $w$ is not stated. No matching upper bound and no optimality of the rate are
+claimed. Theorems~\ref{thm:E2} and~\ref{thm:Eplus} are separate existential statements;
+their witnesses need not coincide.
+
+\begin{proposition}[At and above the boundary, $w<1$; \stL]\label{prop:E2mono}
+\leanline{\lean{Paper3.ForcedEndpointMono.forced_endpoint_mono}}
+For every $0\le\delta<1$, every $0<w<1$ and every $\varepsilon\ge b/2$ there are a row
+strategy $\pi$ with full support, a full-support measure kernel $\mu$, and a measure
+kernel $\nu=C_{1/2}$ for $\pi$, such that \textup{(a)}, \textup{(c)} and \textup{(d)} of
+Theorem~\ref{thm:E2} hold and $\pi$ is globally $\varepsilon$-optimal under the point prior
+on $\mu$.
+\end{proposition}
+This is Theorem~\ref{thm:E2} with $b/2$ relaxed to any larger tolerance; every other
+conjunct is kept, including that the best dominance constant is below $1$.
+
+\subsection{Truth table}
+Table~\ref{tab:truth} combines Theorems~\ref{thm:A3}, \ref{thm:sharp}, \ref{thm:E1},
+\ref{thm:E2} and Proposition~\ref{prop:E2mono}. The cells have different logical forms: the entries marked $\forall$
+hold for every instance satisfying the hypotheses of Theorem~\ref{thm:A3} with the stated
+$\varepsilon$ and dominance constant; the entries marked $\exists$ assert that some
+instance behaves as described.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}P{2.2cm}YY@{}}
+\toprule
+ & dominance constant $w=1$ & dominance constant $0<w<1$\\
+\midrule
+$\varepsilon<b/2$ &
+  $\forall$: $S_k=0$ for all $k$.\newline
+  Thm.~\ref{thm:A3} with $\log(1/1)=0$ and $S_k\ge0$ (\stP, arithmetic). &
+  $\forall$: $\sup_kS_k\le\log(1/w)(b^2+b^{-2})/(b/2-\varepsilon)^2$ (Thm.~\ref{thm:A3}; with
+  $b^{-1}$ by Cor.~\ref{cor:improved}, \stP).\newline
+  $\exists$: $S_k=1$, forced (Remark~\ref{rem:nv3}).\\
+\addlinespace
+$\varepsilon=b/2$ &
+  $\forall$: $S_k=0$ for all $k$, and $p=\tfrac12$ on jointly supported histories
+  (Thm.~\ref{thm:E1}). &
+  $\exists$ for every $w$: $\sup_kS_k=\infty$ (Thm.~\ref{thm:E2}), with
+  $S_k\ge c_0\,k/\log(k+2)$ for large $k$ in a witness (Thm.~\ref{thm:Eplus}).\newline
+  $\forall$: $\E\sum(p-\tfrac12)^2\le(1+b^{-4})\log(1/w)$ (Prop.~\ref{prop:tilt}).\\
+\addlinespace
+$\varepsilon>b/2$ &
+  $\exists$: $\sup_kS_k=\infty$ under a correct prior and global optimality
+  (Thm.~\ref{thm:sharp}). &
+  $\exists$ for every $w$: $\sup_kS_k=\infty$ under dominance with constant $w$, best
+  constant below $1$, and global $\varepsilon$-optimality (Prop.~\ref{prop:E2mono}).\\
+\bottomrule
+\end{tabularx}
+\caption{Non-tie counts against $C_{1/2}$ by tolerance and dominance constant. All
+unmarked citations are Lean declarations; \stP\ marks a one-line paper step.}\label{tab:truth}
+\end{table}
+
+Two remarks on the inequalities. First, Theorem~\ref{thm:A3} needs the \emph{strict}
+inequality $\varepsilon<b/2$, and Theorem~\ref{thm:sharp} the strict inequality
+$\varepsilon>b/2$; at equality the bound of Theorem~\ref{thm:A3} is undefined and the
+truth is the middle row. So the tolerance $b/2$ is the exact threshold for a
+horizon-uniform count bound at $w<1$, with the boundary itself on the unbounded side. At
+$w=1$ the threshold is also $b/2$, but there the boundary falls on the bounded side
+(Theorem~\ref{thm:E1}). Second, ``$w=1$'' in the table means that dominance holds with
+constant $1$. Dominance with constant $1$ implies dominance with every smaller constant,
+so the $\exists$ entry of the bottom-left cell also serves formally in the bottom-right
+one. The entry shown there is a different one: its witness has best dominance constant
+below $1$, which is a conjunct of Proposition~\ref{prop:E2mono}.
+
+All witnesses in this section are explicit external objects. Sharpness among strategies
+computable from the same reflective oracle is \stO.
+
+\section{The oracle layer}\label{sec:oracle}
+
+Theorems~\ref{thm:A1}--\ref{thm:A3} are stated for an abstract prior with dominance
+hypotheses. This section connects them to reflective oracles in three steps of
+decreasing abstraction: a semantic interface (Section~\ref{sec:sem}), its joint
+existence with an optimal strategy from KFG (Section~\ref{sec:S1}), and a concrete
+machine model with an optimal agent code (Sections~\ref{sec:machine}--\ref{sec:T}).
+Figure~\ref{fig:assumptions} at the end of the section shows what depends on what.
+
+\subsection{Threshold semantics}\label{sec:sem}
+\begin{definition}[\lean{OracleLayer.ThresholdSemantics}]\label{def:ts}
+A \emph{threshold semantics} for $\pi$ consists of
+\begin{itemize}
+\item a prior $\zeta$ of measure kernels;
+\item measure kernels $\mathrm{thr}(s,t)$ for each history $s$ and each rational $t$,
+  which at every $u$ with $|u|<|s|$ replay the column of $s$ at position $|u|$, and at
+  every $u$ with $|u|\ge|s|$ play column $1$ if $p(u)<t$ and column $0$ if $p(u)>t$;
+\item weights $\mathrm{wt}(s,t)>0$ with
+  $\mathrm{wt}(s,t)\,\hm_{\mathrm{thr}(s,t)}(h)\le\Ev_\zeta(h)$ for all $h$.
+\end{itemize}
+\end{definition}
+The fields transcribe the threshold step of a reflective oracle (answer $1$ above, $0$
+below, either at equality; \cite[\S2]{FTC15}, \cite[Def.~7]{WHLT25}), the completion
+of the threshold programs $C_t^s$, and universal-prior dominance \cite[Thm.~20]{WHLT25}.
+The replay and threshold laws are indexed by length, for all $u$, not only for
+extensions of $s$. The fields do \emph{not} include optimality of $\pi$. In Lean, a
+structure field is a hypothesis whenever the structure is an argument.
+
+\begin{proposition}[Semantic interface consistency; \stL]\label{prop:olinst}
+\leanline{\lean{OracleLayer.semantic_interface_consistent}}
+For every strategy $\pi$ a threshold semantics exists.
+\end{proposition}
+The instance breaks ties by a fair coin and mixes over all $(s,t)$ with summable positive
+weights. This shows only that the interface is not vacuous. It holds for every $\pi$,
+computable or not, so the interface carries no computability content.
+
+\begin{theorem}[Headlines under a threshold semantics; \stL]\label{thm:olcond}
+\leanline{\lean{OracleConditional.oracle_conditional_nonneg}}
+Let $0\le\delta<1$, let $S$ be a threshold semantics for $\pi$, and suppose $\pi$ is
+globally $0$-optimal under $S.\zeta$. Then:
+\begin{enumerate}[label=(\alph*)]
+\item for every $s$ valid for $\mathrm{thr}(s,t)$ and every rational $t\in(0,1)$ there is
+  $h\sqsupseteq s$ with $\pi(1\mid h)=t$;
+\item for every horizon $k$, against $\mathrm{thr}([\,],\tfrac12)$,
+  $S_k\le\log(1/w)\,(b^2+b^{-2})/(b/2)^2$ with $w=\mathrm{wt}([\,],\tfrac12)$.
+\end{enumerate}
+\end{theorem}
+Theorem~\ref{thm:olcond} is a corollary of Theorems~\ref{thm:A1} and~\ref{thm:A3} at
+$\varepsilon=0$, transported through the interface. Part (a) drops the explicit depth of
+Theorem~\ref{thm:A1}. The earlier declaration \lean{OracleConditional.oracle_conditional}
+is the same statement under the stronger hypothesis $0<\delta$.
+
+\begin{definition}[Semantic bridge]\label{def:sb}
+$\SB(\delta)$ is the proposition that there exist a strategy $\pi$ and a threshold
+semantics $S$ for $\pi$ such that $\pi$ is globally $0$-optimal under $S.\zeta$.
+\end{definition}
+In the Lean sources this proposition is named \lean{ReflectiveBridge}. We call it
+\emph{semantic} because it mentions no oracle, machine or computability notion. The
+declaration \lean{OracleConditional.conditional_headlines} derives from $\SB(\delta)$ that
+\emph{some} pair $(\pi,S)$ satisfies (a) and (b). That existential conclusion is weak: it
+can be satisfied by a hand-built pair with no optimality at all. The content is in the
+universally quantified Theorem~\ref{thm:olcond} and in the literal
+Theorem~\ref{thm:lit}, where $\pi$ and the opponents are named.
+
+\subsection{The KFG premise and the semantic bridge}\label{sec:S1}
+\begin{definition}[KFG]\label{def:kfg}
+$\KFG$ is the following proposition (Kakutani--Fan--Glicksberg). Let $E$ be a Hausdorff
+locally convex real topological vector space, $K\subseteq E$ nonempty, compact and convex,
+and $F$ a set-valued map on $E$ such that $F(x)$ is nonempty, convex and contained in $K$
+for every $x\in K$, and the graph $\{(x,y):x\in K,\ y\in F(x)\}$ is closed in $E\times E$.
+Then some $x\in K$ satisfies $x\in F(x)$.
+\end{definition}
+This is the Kakutani--Fan--Glicksberg theorem
+\cite{Kak41,Fan52,Gli52}; see \cite[Ch.~17]{AB06} for a textbook form. A closed graph in
+$E\times E$ with values in the compact set $K$ gives closed values and upper
+hemicontinuity, which is the textbook hypothesis.
+In Lean, \lean{KFG} is a definition of type \lean{Prop} (quantifying over spaces in
+universe~$0$), used only as a hypothesis. It is a true classical theorem; the pinned
+Mathlib contains no Kakutani or Fan--Glicksberg fixed-point theorem. The sources contain
+several textual copies of this definition; they are definitionally equal.
+
+\begin{theorem}[Semantic bridge; \stK]\label{thm:S1}
+\leanline{\lean{Paper3.SemanticBridge.semantic_bridge_of_kfg}}
+$\KFG$ implies $\SB(\delta)$ for every real $0\le\delta<1$.
+\end{theorem}
+\begin{proof}[Proof sketch]
+Fix summable positive weights on pairs $(s,t)$. Apply KFG on the cube of all row
+probabilities $p(h)$ and all column probabilities $y_{s,t}(u)$, with the product of two
+correspondences: the column coordinates must obey the replay and threshold laws of
+Definition~\ref{def:ts} for the current $p$ (free at ties), and the row coordinates must
+be greedy for the action values under the mixture prior defined by the current $k$ (free
+at indifference). The replay components give every reward-consistent history a positive
+evidence floor that depends on the history but not on the kernel coordinates, which makes
+predictions and optimal values continuous, so both graphs are closed. A fixed point is a greedy, hence globally optimal, strategy together
+with a threshold semantics for it.
+\end{proof}
+Theorem~\ref{thm:S1} is joint existence at the semantic level. The kernels at the fixed
+point are arbitrary $[0,1]$-valued families; they need not be outputs of machines, and
+nothing in the theorem is a reflective oracle. The bridge is not trivially inhabited: the
+uniform strategy cannot serve as $\pi$ (\stP). Indeed, for $\pi\equiv\tfrac12$ the kernel
+$\mathrm{thr}([\,],\tfrac13)$ plays column $0$ at every history, so the histories in which
+both players have always played $0$ keep evidence at least $\mathrm{wt}([\,],\tfrac13)>0$.
+Along them the posterior probability that the column keeps playing $0$ tends to $1$, and
+the row policy ``always $0$'' eventually has value above $\tfrac12$, which is the value of
+the uniform strategy.
+
+\subsection{A concrete machine model}\label{sec:machine}
+The literal results use the following model, fixed in the Lean module \lean{LiteralS2A}.
+A \emph{machine} is a code $T$ of a partial recursive function (Mathlib's
+\lean{Nat.Partrec.Code}, from the computability library of \cite{Car19}). A \emph{query} is a triple $(T,x,q)$ of a code, a binary input
+and a rational. On input $x$, after a list $\sigma$ of coin results and oracle answers,
+the machine's next \emph{node} is decoded from $T$ applied to the code of $(x,\sigma)$: a
+fair coin, a halt with an output bit, or a query; a divergent or ill-formed computation
+means the machine never halts. An \emph{oracle} is a function $O$ from queries to $\R$; a
+query is answered $1$ with probability $O(T,x,q)$, independently at each call. We write
+$\lambda^O_T(i\mid x)$ for the probability that $T$ halts on $x$ with output $i\in\{0,1\}$
+(\lean{outProb}, a supremum of depth-$n$ halting probabilities). Queries may name any code,
+including the caller.
+
+\begin{definition}[Reflective and step reflective oracles]\label{def:ro}
+$O$ is \emph{reflective} if $O\in[0,1]$ and for every query $(T,x,q)$:
+$q<\lambda^O_T(1\mid x)$ implies $O(T,x,q)=1$, and $1-q<\lambda^O_T(0\mid x)$ implies
+$O(T,x,q)=0$ \cite{FTC15}. $O$ is \emph{step reflective} if $O\in[0,1]$ and for every
+$(T,x)$ there is a \emph{crossing point} $\theta\in[\lambda^O_T(1\mid x),\,1-\lambda^O_T(0\mid x)]$
+with $O(T,x,q)=1$ for rational $q<\theta$ and $O(T,x,q)=0$ for rational $q>\theta$
+(cf.\ \cite[Def.~7]{WHLT25}). The crossing point is written $\bar\lambda^O_T(1\mid x)$, the
+\emph{completed} probability.
+\end{definition}
+
+\begin{proposition}[Oracles, completion, sampling]\label{prop:S2ABC}
+\begin{enumerate}[label=(\alph*)]
+\item \textup{(\stL/\stK\ \lean{Paper3.LiteralS2A.reflective_oracle_exists})} For every
+  $O\in[0,1]$, $\lambda^O_T(0\mid x)+\lambda^O_T(1\mid x)\le1$. $\KFG$ implies that a
+  reflective oracle exists.
+\item \textup{(\stL/\stK\ \lean{Paper3.LiteralS2B.step_reflective_exists})} Every step
+  reflective oracle is reflective. $\KFG$ implies that a step reflective oracle exists.
+\item \textup{(\stL\ \lean{Paper3.LiteralS2C.completion_sampler})} For a step reflective
+  $O$: the crossing point of each $(T,x)$ is unique; if $T$ halts almost surely on $x$
+  then $\bar\lambda^O_T(1\mid x)=\lambda^O_T(1\mid x)$; and for every $T$ there is a code
+  (an oracle bisection sampler) that halts almost surely on every input $x$ and outputs
+  $1$ with probability exactly $\bar\lambda^O_T(1\mid x)$.
+\item \textup{(\stL\ \lean{Paper3.LiteralS2E.mixture_sampler})} For a step reflective $O$
+  there is a single code that, on a binary string $h$, halts almost surely and outputs the
+  next bit with exactly the posterior predictive law of the mixture
+  $\sum_T2^{-(\mathrm{code}(T)+1)}\bar\lambda^O_T$ in the sequence-prediction setting.
+\end{enumerate}
+\end{proposition}
+\begin{remark}[These are not a Lean dependency chain]\label{rem:copies}
+Items (b)--(d), and Proposition~\ref{prop:BA} below, are stated in modules that each
+re-declare the machine model. Their \lean{outProb} and \lean{IsStepReflective} are textual
+copies of those in \lean{LiteralS2A} and are not definitionally equal to them. The
+modules behind Theorems~\ref{thm:S2F}--\ref{thm:T} (including Theorem~\ref{thm:zeta}, which
+reproduces the agent construction of Theorem~\ref{thm:S2F} internally) import only \lean{LiteralS2A} and
+re-prove privately what they need (existence of a step reflective oracle from KFG,
+uniqueness of crossing points, the samplers). Proposition~\ref{prop:S2ABC}(b)--(d) should
+therefore be read as stand-alone theorems about isomorphic copies of the model. Item (d)
+is a sequence-prediction analogue; the action-conditional sampler used for matching
+pennies is internal to the proof of Theorem~\ref{thm:S2F}.
+\end{remark}
+
+\subsection{The literal bridge: mixture-prior variant}\label{sec:lit}
+Encode a matching-pennies history $h$ as the binary string $\enc(h)$ listing, per round,
+the row bit and then the column bit (rewards are dropped; reward-inconsistent histories
+have mass $0$). For a step reflective $O$ let $K^O_T$ be the column kernel that plays $1$
+at $h$ with probability $\bar\lambda^O_T(1\mid\enc h)$, and define the prior
+\[
+  \zeta^O\;:=\;\sum_{T}2^{-(\mathrm{code}(T)+1)}\,K^O_T ,
+\]
+the Bayes mixture over \emph{all} codes of their completed kernels, where
+$\mathrm{code}(T)$ is Mathlib's numbering of codes (\lean{zeta}). Every component is a
+measure kernel. For an agent code $A$ let $\pi_A(1\mid h):=\lambda^O_A(1\mid\enc h)$
+(\lean{policyOf}).
+
+\begin{theorem}[Optimal agent code; \stL]\label{thm:S2F}
+\leanline{\lean{Paper3.LiteralS2F.optimal_agent}}
+Let $\delta$ be rational with $0\le\delta<1$. For \emph{every} step reflective oracle $O$
+there is a code $A$ that halts almost surely on every encoded history,
+$\lambda^O_A(0\mid\enc h)+\lambda^O_A(1\mid\enc h)=1$, and whose policy $\pi_A$ is globally
+$0$-optimal under $\zeta^O$: $\NV_{\zeta^O}(\rho,\delta,h)\le\NV_{\zeta^O}(\pi_A,\delta,h)$
+for every policy $\rho$ and every $h$ with $\Ev_{\zeta^O}(h)>0$.
+\end{theorem}
+This theorem has no premise. The agent constructed in the proof makes one query
+$(D,\enc h,\tfrac12)$ about a fixed comparator code $D$ depending only on $\delta$ and
+outputs the answer; this is a fact about the proof, not part of the statement.
+
+\begin{theorem}[Literal bridge and literal headlines, mixture-prior variant; \stK]\label{thm:lit}
+\leanline{\lean{Paper3.LiteralBridgeFinal.literal_bridge}, \lean{Paper3.LiteralEndToEnd.literal_headlines_nonneg}}
+Assume $\KFG$ and let $\delta$ be rational with $0\le\delta<1$.
+\begin{enumerate}[label=(\Roman*)]
+\item $\LB(\delta)$ holds, and so does $\SB(\delta)$. Here
+  $\LB(\delta)$ asserts that there exist an oracle $O$ that is reflective and step
+  reflective, an agent code $A$ halting almost surely on every encoded history, and
+  codes $M_{s,t}$ for every history $s$ and rational $t$, such that the completed kernels
+  $K^O_{M_{s,t}}$ satisfy the replay and threshold laws of Definition~\ref{def:ts} for
+  $\pi_A$, and $\pi_A$ is globally $0$-optimal under $\zeta^O$.
+\item There are such $O$, $A$ and $(M_{s,t})$ for which moreover
+  \begin{enumerate}[label=(\alph*)]
+  \item for every rational $t\in(0,1)$ and every $s$ with $\hm_{K^O_{M_{s,t}}}(s)=1$ there
+    is $h\sqsupseteq s$ with $\pi_A(1\mid h)=t$ exactly;
+  \item for every horizon $k$, in actual play of $\pi_A$ against $K^O_{M_{[\,],1/2}}$,
+    \[
+      S_k\;\le\;\log(1/w)\,\frac{b^2+b^{-2}}{(b/2)^2},\qquad
+      w=2^{-(\mathrm{code}(M_{[\,],1/2})+1)} .
+    \]
+  \end{enumerate}
+\end{enumerate}
+\end{theorem}
+Part (II) is obtained by building the threshold semantics of Definition~\ref{def:ts} from
+the same $O$, $A$, $M$ that witness $\LB(\delta)$, with $\zeta=\zeta^O$ and dominance by one
+term of the mixture, and applying Theorem~\ref{thm:olcond}. The earlier declaration
+\lean{Paper3.LiteralEndToEnd.literal_headlines} is (II) for $0<\delta<1$. The conjunct
+$\SB(\delta)$ in (I) is an independent existential and adds nothing beyond
+Theorem~\ref{thm:S1}.
+
+\begin{theorem}[Single-component dominant prior; \stL]\label{thm:zeta}
+\leanline{\lean{Paper3.LiteralS2Zeta.single_component_zeta}}
+Let $\delta$ be rational with $0\le\delta<1$. For every step reflective oracle $O$ there are
+codes $Q$ and $A$ such that, writing $\zeta^O_1$ for the prior whose only component is the
+completed kernel $K^O_Q$ with weight $1$:
+\begin{enumerate}[label=(\roman*)]
+\item $Q$ halts almost surely on $\enc h$ for every $h$ with $\Ev_{\zeta^O}(h)>0$;
+\item $\Ev_{\zeta^O_1}(h)=\Ev_{\zeta^O}(h)$ for every history $h$;
+\item $2^{-(\mathrm{code}(T)+1)}\,\hm_{K^O_T}(h)\le\Ev_{\zeta^O_1}(h)$ for every code $T$ and
+  every $h$;
+\item $A$ halts almost surely on every encoded history, and $\pi_A$ is globally
+  $0$-optimal under $\zeta^O_1$.
+\end{enumerate}
+\end{theorem}
+Theorem~\ref{thm:zeta} has no premise. It says that, in this model, the mixture of
+completions is itself the completion of one machine: by (ii) the conditionals of
+$K^O_Q$ are the Bayes posterior predictives of the mixture, so the ratio issue of
+\cite[footnote~9]{WHLT25} does not arise for this $Q$. This is the single-component part
+of the bridge that was originally targeted. Three things are not in Lean. First, the
+statement is for a given step reflective oracle; its combination with existence under
+KFG is immediate but is not a separate declaration. Second, the headlines (a), (b) of
+Theorem~\ref{thm:lit} and Theorem~\ref{thm:T} are declared for the mixture prior
+$\zeta^O$, not for $\zeta^O_1$, and the statement does not say that $A$ is the code of
+Theorem~\ref{thm:S2F}. Third, $Q$ is a machine of our model with the weights of
+Remark~\ref{rem:litlimits}(7); we do not identify it with the universal machine of
+\cite{WHLT25}.
+
+\begin{remark}[What Theorems~\ref{thm:lit} and~\ref{thm:zeta} are not]\label{rem:litlimits}
+The theorems are about a model built for this paper. Their distance from the bridge that
+was originally targeted is as follows.
+\begin{enumerate}[label=(\arabic*)]
+\item \emph{The prior of the headlines is the mixture.} The dominant measure of
+  \cite{WHLT25} is the completion $\bar\lambda^O_Q$ of one universal machine. Completion
+  need not commute with mixing: the iterative completion ``may not preserve the ratios of
+  conditionals'' \cite[footnote~9]{WHLT25}. The prior $\zeta^O$ of
+  Theorem~\ref{thm:lit} is the mixture of completions, a legitimate dominant prior with
+  exact Bayes conditionals. Theorem~\ref{thm:zeta} supplies a single machine whose
+  completion has the same evidence, and an agent optimal under it; the headlines are not
+  restated for that prior in Lean. Neither agent is shown to be the policy of
+  \cite[Thm.~18]{WHLT25}, and no statement about that policy is obtained.
+\item \emph{Scope.} Binary matching pennies only; rational $\delta$ only; no general
+  alphabet, no general game, no computable real $\delta$.
+\item \emph{Non-effective oracle.} $O$ is a bare fixed point from KFG. Its
+  limit-computability \cite[App.~D]{WHLT25} is not shown, and estimability of the value
+  functions is not treated.
+\item \emph{The predictive as a machine.} $\LB(\delta)$ says each component of $\zeta^O$ is
+  a machine completion, and nothing about the posterior predictive of $\zeta^O$ as a
+  whole. That it is the law of one machine is Theorem~\ref{thm:zeta}(i),(ii), a separate
+  declaration.
+\item \emph{Threshold machines need not halt, as stated.} The laws for $M_{s,t}$ are laws
+  of the completed kernel $K^O_{M_{s,t}}$, not of the output law $\lambda^O_{M_{s,t}}$. For
+  a non-halting code the completion is unconstrained, so the statement does not say that
+  $M_{s,t}$ \emph{behaves} as a threshold opponent. In the proof the codes $M_{s,t}$ halt
+  surely; this is not in the statement. The statement does assert that $A$ halts.
+\item \emph{No depth, no explicit weight.} Part (a) carries no depth bound. The weight $w$
+  in (b) is positive but not explicit: the code $M_{[\,],1/2}$ is obtained by an existence
+  argument.
+\item \emph{Weights.} The weights are $2^{-(\mathrm{code}+1)}$ for Mathlib's numbering of
+  codes, not prefix-free description lengths.
+\item \emph{One agent.} Opponent machines read histories in the row player's coordinates;
+  there is no coordinate-conversion lemma and no literal two-agent instance (an optimal
+  column agent with cross-dominance).
+\end{enumerate}
+\end{remark}
+
+\subsection{The moving target inside one oracle}\label{sec:T}
+Theorem~\ref{thm:A2} allows any target function. The question for reflective play is
+whether $\pi$ must hit targets that are themselves output probabilities of machines of
+the same oracle. We formulate this through an interface.
+
+A \emph{same-oracle sampler algebra} for $\pi$ (\lean{SamplerAlgebra}) is a countable set
+of machines with a completed output probability $\mathrm{prob}(M,h)\in[0,1]$ and a
+predicate ``$M$ halts almost surely'', closed under: fair-coin mixture (whose law is the
+average when both branches halt almost surely), complement, hard-coding of a prefix,
+fixing the input, and one oracle query at a rational threshold with complemented output
+(output $0$ where the queried probability is above the threshold, $1$ where it is below,
+unconstrained at equality). It contains an almost surely halting machine with output law
+$\pi$, and comes with a prior $\zeta$ of measure kernels that dominates the column kernel
+of every almost surely halting machine with some positive constant. No field mentions
+optimality, ties, or hitting a target. The interface is inhabited for every $\pi$
+(\stL\ \lean{Paper3.SamplerInterface.sampler_interface_inhabited}); that alone says
+nothing about optimality.
+
+\begin{theorem}[Moving target for samplers; \stL]\label{thm:Tsamp}
+\leanline{\lean{Paper3.SamplerTarget.sampler_moving_target}, \lean{Paper3.SamplerTargetEps.sampler_moving_target_eps}}
+Let $S$ be a same-oracle sampler algebra for $\pi$, $0\le\delta<1$, $\varepsilon\ge0$, and
+let $\pi$ be globally $\varepsilon$-optimal under $S.\zeta$. Let $T$ be an almost surely
+halting machine of $S$ with $\varepsilon+\kappa\le\mathrm{prob}(T,h)\le1-\varepsilon-\kappa$
+at every history $h$, for some $\kappa>0$, let $L\ge1$ with $\delta^L\le\kappa/4$, and let
+$s$ be reward consistent. Then there is $h\sqsupseteq s$, consistent with the hard-coded
+target opponent, with
+\[
+  \pi(1\mid h)=\mathrm{prob}(T,h)\quad\text{exactly.}
+\]
+If $\varepsilon=0$, then for every reward-consistent $s$ the set
+$\{p(h):h\sqsupseteq s\}\cap(0,1)$ equals the set of constants $r\in(0,1)$ that some almost
+surely halting machine of $S$ outputs with probability $r$ at every history.
+\end{theorem}
+The column machine in the proof replays $s$, then queries the oracle at threshold
+$\tfrac12$ about the fair mixture of the agent's machine and the complement of $T$, and
+outputs the complement of the answer. Away from ties it is the target opponent of
+Theorem~\ref{thm:A2}. Almost sure halting of $T$ matters: the completion of a mixture is
+not the mixture of completions when a branch loses mass.
+
+\begin{theorem}[Moving target, end to end on the literal instance; \stK]\label{thm:T}
+\leanline{\lean{Paper3.LiteralEndToEnd.sampler_literal_teps}, \lean{Paper3.LiteralEndToEnd.sampler_literal_tsamp}}
+Assume $\KFG$ and let $\delta$ be rational, $0\le\delta<1$.
+\begin{enumerate}[label=(\roman*)]
+\item There are a step reflective oracle $O$, an agent code $A$, and a same-oracle sampler
+  algebra $S$ for $\pi_A$ (in the sense of the interface; see
+  Remark~\ref{rem:Tlimits}(4)) such that $\pi_A$ is globally $0$-optimal under $S.\zeta$, the
+  prior $S.\zeta$ has the same evidence as $\zeta^O$ at every history, and the exact-hit
+  conclusion of Theorem~\ref{thm:Tsamp} holds for $\pi_A$, for every $\varepsilon\ge0$,
+  every almost surely halting machine $T$ of $S$ with target bounds as there, every
+  admissible $\kappa$, $L$, and every reward-consistent $s$.
+\item There are $O$, $A$ and $S$ with the same properties of optimality and evidence for
+  which both conclusions of Theorem~\ref{thm:Tsamp} at $\varepsilon=0$ hold for $\pi_A$:
+  the exact hit, and for every reward-consistent $s$ the equality of
+  $\{\pi_A(1\mid h):h\sqsupseteq s\}\cap(0,1)$ with the set of constants $r\in(0,1)$ that some
+  almost surely halting machine of $S$ outputs with probability $r$ at every history.
+\end{enumerate}
+\end{theorem}
+So the hypotheses of Theorem~\ref{thm:Tsamp} are jointly satisfiable, and its conclusions
+hold for an agent that is optimal under the literal mixture prior. Parts (i) and (ii) are
+two existential declarations, stated on two copies of the sampler interface
+(Remark~\ref{rem:Tlimits}(6)). Both are obtained from one witness, which is obtained
+from KFG and Theorem~\ref{thm:S2F}
+(\stK\ \lean{Paper3.LiteralBridgeFinal.sampler_literal}), but the
+statements do not say that the triples $(O,A,S)$ of (i) and (ii) coincide. The hit clause
+of (ii) does not repeat the phrase ``consistent with the hard-coded target opponent'',
+which is part of (i).
+
+\begin{remark}[Limits of Theorems~\ref{thm:Tsamp} and~\ref{thm:T}]\label{rem:Tlimits}
+\begin{enumerate}[label=(\arabic*)]
+\item \emph{The depth bound has no rate content.} The Lean conclusions read ``there are
+  $w>0$ and $h\sqsupseteq s$ with $|h|<|s|+N(w,1-\varepsilon-\kappa,\varepsilon,L)$''. The
+  constant $w$ is existential and unconstrained, and $N\to\infty$ as $w\to0$, so the clause
+  is equivalent to the existence of $h$. We have omitted it from the statements above. No
+  Lean statement at the oracle or sampler level carries an explicit depth.
+\item \emph{Target bounds at every history.} The hypothesis on $T$ is required at all
+  histories, not only reward-consistent ones.
+\item \emph{$\varepsilon>0$ adds nothing in Theorem~\ref{thm:T}(i).} The literal agent is
+  exactly optimal; for $\varepsilon>0$ the statement only narrows the admissible targets.
+  A machine-level statement for every $\varepsilon$-optimal agent code and every proper
+  target code is not proved.
+\item \emph{What ``literal'' pins down.} The statement fixes $\pi=\pi_A$ and the evidence of
+  $S.\zeta$. That the machines of $S$ are codes and that $\mathrm{prob}$ is the completion
+  are true of the witness but are not part of the statement. In particular the set of
+  constants in Theorem~\ref{thm:T}(ii) is the set samplable by almost surely halting
+  machines \emph{of the exhibited $S$}; ``same-oracle'' is the name of the interface, not
+  a proved property of that $S$. The set is not empty: it contains $\tfrac12$ in every
+  sampler algebra (fair mixture of the agent's machine and its complement).
+\item \emph{Trivial inclusion.} In the set equality, ``$\subseteq$'' is immediate from the
+  fix-input closure; the content is ``$\supseteq$''.
+\item \emph{Interface copies.} The sampler-algebra structure exists as several textually
+  identical but distinct Lean types; each part of Theorem~\ref{thm:T} uses an explicit
+  field-by-field transport from the copy of the literal witness to the copy on which the
+  corresponding half of Theorem~\ref{thm:Tsamp} is stated.
+\end{enumerate}
+\end{remark}
+
+\subsection{Reflective oracles are not unique}\label{sec:BA}
+\begin{proposition}[Two distinct oracles; local modification; \stK]\label{prop:BA}
+\leanline{\lean{Paper3.OracleNonUnique.two_distinct_oracles}, \lean{Paper3.OracleLocalMod.local_modification}}
+Assume $\KFG$.
+\begin{enumerate}[label=(\alph*)]
+\item There are codes $T^*$, $M$ and step reflective oracles $O_0$, $O_1$ with
+  $O_0(T^*,x,\tfrac12)=0$ and $O_1(T^*,x,\tfrac12)=1$ for every $x$, such that on every
+  input $M$ outputs $0$ with probability $1$ under $O_0$ and $1$ with probability $1$ under
+  $O_1$ (so it halts with probability $1$ under both).
+\item Let $O$ be step reflective, $T^*$ a code that never reaches a node, and $D$ a set of
+  codes containing $T^*$ and closed under ``has, on some input and at some position, a
+  query node about a code in $D$''. For every $\theta\in[0,1]$ there is a step reflective $O'$
+  whose crossing point at every $(T^*,x)$ is $\theta$ and which agrees with $O$ on every query
+  about a code outside $D$.
+\end{enumerate}
+\end{proposition}
+Part (a) claims only that there are two distinct step reflective oracles, and that the
+output law of one particular almost surely halting machine differs between them. It does \emph{not}
+claim that the mixtures $\zeta^{O_0}$ and $\zeta^{O_1}$ differ, or that the optimal agents
+behave differently: one component differing does not imply that the mixture differs,
+since every other component may change as well. That $T^*$ is a never-halting machine is
+a feature of the construction, not a conjunct of (a). Limit-computability of $O_0$, $O_1$
+is not covered. Both parts are stated on their own copies of the machine model
+(Remark~\ref{rem:copies}), so the oracles of (a) cannot be passed to
+Theorem~\ref{thm:S2F} without a transfer lemma that is not in Lean. The freedom of the
+crossing point of a non-halting machine is noted in \cite[\S4 and App.~C]{WHLT25}: the
+oracle ``can be completed arbitrarily with appropriate choice of $r_O$''.
+
+\medskip\noindent\emph{Assumptions.} Figure~\ref{fig:assumptions} summarizes which results of this
+section depend on the premise $\KFG$ and how they feed one another.
+
+\begin{figure}[htb]
+\centering
+\begin{tikzpicture}[
+  >={Stealth[length=5pt]},
+  box/.style={draw, rounded corners=2pt, align=left, font=\scriptsize, inner sep=3.5pt},
+  prem/.style={box, very thick},
+  free/.style={box, dashed}]
+\node[prem, text width=2.3cm] (kfg) at (0,0)
+  {\textbf{KFG}\\ explicit premise;\\ true; not in Mathlib};
+\node[box, text width=4.5cm] (s1) at (4.6,2.2)
+  {Thm.~\ref{thm:S1}: $\SB(\delta)$, real $\delta\in[0,1)$.\\
+   Semantic only; kernels need not be machines.};
+\node[box, text width=4.5cm] (sro) at (4.6,0.3)
+  {Prop.~\ref{prop:S2ABC}: a step reflective $O$ exists (re-proved inside the modules of
+   Thms.~\ref{thm:lit}, \ref{thm:T}).};
+\node[free, text width=4.5cm] (s2f) at (4.6,-1.75)
+  {Thms.~\ref{thm:S2F}, \ref{thm:zeta} (no premise): for every step reflective $O$, an
+   optimal agent code under the mixture $\zeta^O$, and under a single-component prior
+   with the same evidence; rational $\delta$.};
+\node[box, text width=4.5cm] (ba) at (4.6,-3.7)
+  {Prop.~\ref{prop:BA}: two distinct step reflective oracles; local modification.};
+\node[free, text width=4.6cm] (abs) at (10.6,2.2)
+  {Abstract priors (no premise): \S\S\ref{sec:forced}--\ref{sec:sharp},
+   \S\ref{sec:mutual}; Thm.~\ref{thm:olcond}; Thm.~\ref{thm:Tsamp}.};
+\node[box, text width=4.6cm] (lit) at (10.6,0.1)
+  {Thm.~\ref{thm:lit}: $\LB(\delta)$ and the literal headlines (a),(b) for $\pi_A$;
+   rational $\delta\in[0,1)$.};
+\node[box, text width=4.6cm] (tl) at (10.6,-1.95)
+  {Thm.~\ref{thm:T}: an exhibited sampler algebra for $\pi_A$ with optimality and the
+   literal evidence; moving target and, at $\varepsilon=0$, set equality in it.};
+\draw[->] (kfg.north) |- (s1.west);
+\draw[->] (kfg.east) -- (kfg.east -| sro.west);
+\draw[->] (kfg.south) |- (ba.west);
+\draw[->] (sro.east) -- (sro.east -| lit.west);
+\draw[->] (s2f.east) -- ++(0.45,0) |- ([yshift=-5pt]lit.west);
+\draw[->] ([yshift=-5pt]s2f.east) -- ([yshift=-5pt]s2f.east -| tl.west);
+\draw[->] (abs.south) -- (lit.north);
+\draw[->] (lit.south) -- (tl.north);
+\end{tikzpicture}
+\caption{Assumptions. Thick box: the only non-Mathlib premise. Dashed boxes: results
+with no premise. Solid boxes: Lean declarations with KFG as a hypothesis. An arrow means
+``is used to obtain''; the arrow from Theorem~\ref{thm:lit} to Theorem~\ref{thm:T} stands
+for the shared construction (oracle, optimal agent), and the abstract layer feeds
+Theorem~\ref{thm:lit} through Theorem~\ref{thm:olcond} and Theorem~\ref{thm:T} through
+Theorem~\ref{thm:Tsamp}. Theorem~\ref{thm:zeta} is not composed with the other boxes in Lean. Not in the diagram
+because not proved: estimability, limit-computability of $O$, and non-isolation of step
+reflective oracles
+(Section~\ref{sec:status}).}\label{fig:assumptions}
+\end{figure}
+
+\section{Mutual learning in finite constant-sum games}\label{sec:mutual}
+
+Sections~\ref{sec:forced}--\ref{sec:sharp} fix the opponent as a threshold kernel. Here
+both players are Bayesian. Let $u:[m]\times[n]\to[0,1]\cap\Q$ be the row player's stage
+payoff and $1-u$ the column player's. Each player holds a prior of measure kernels over
+the other's behaviour, in its own coordinates, and plays a policy $\pi_i$. \emph{Mutual
+dominance} with constants $w_1,w_2$ means that the row player's prior $P_1$ dominates the
+kernel of $\pi_2$ with constant $w_1$ and the column player's prior $P_2$ dominates the
+kernel of $\pi_1$ with constant $w_2$. The realized \emph{saddle gap} at a history $h$ of
+actual play, with mixed actions $p_h=\pi_1(\cdot\mid h)$ and $q_h=\pi_2(\cdot\mid h)$, is
+\[
+  g(h):=\max_a u(a,q_h)-\min_c u(p_h,c)\;\ge0 ,
+\]
+which vanishes exactly when $(p_h,q_h)$ is a saddle point of the stage game.
+
+\begin{theorem}[Mutual learning; \stL]\label{thm:G1}
+\leanline{\lean{Paper3.MutualGeneralBinv.mutual_general_binv}, \lean{Paper3.MutualTwoBinv.mutual_two_binv}}
+Let the stage game be as above, and suppose there is $v$ such that the row player can
+secure $v$ and the column player can secure $1-v$ by mixed actions. Let $0\le\delta<1$, let
+the priors consist of measure kernels with mutual dominance constants $w_1,w_2$, and let
+each $\pi_i$ be on-path $\varepsilon_i$-optimal under $P_i$ in its own game. Then for every
+horizon $k$, along actual play $\pi_1\times\pi_2$,
+\[
+  \E\sum_{j<k}\bigl[b\,g(H_j)-\varepsilon_1-\varepsilon_2\bigr]_+^2
+  \;\le\;2\,(b^2+b^{-1})\,\log\frac1{w_1w_2}.
+\]
+\end{theorem}
+The first declaration is for general finite games given by their payoff matrix alone
+(a structure \lean{PGame} with rational payoffs in $[0,1]$); the second is for matching
+pennies. Earlier versions with the constant $2(b^2+b^{-2})$ are
+\lean{Paper3.MutualGeneral.mutual_general}, \lean{Paper3.MutualTwo.mutual_two}, and, for a
+narrower library class of games, \lean{Paper3.MutualFinite.mutual_finite}. The proof
+applies the energy bound of Section~\ref{sec:fair} to each player, with the $n$-outcome
+Pinsker and merging lemma (\stL\ \lean{MergeN.kl_merge_n}), and adds the two sides by a
+local inequality that uses the constant-sum structure.
+
+Theorem~\ref{thm:G1} is partially known. Applied to one player, the relative-entropy
+step is \cite[Lemma~4]{Gos11}, where the opponent is a fixed commitment type, and the
+square-sum form is \cite[Thm.~4(i)]{Hut03}. We found no statement in which both players
+learn, with the product $w_1w_2$ of the dominance constants and the realized saddle gap.
+
+\begin{corollary}[Counts and almost sure convergence; \stL]\label{cor:G1}
+\leanline{\lean{Paper3.FgCorollaries.fg_corollaries}\,(b)--(d)}
+Let $\varepsilon_1=\varepsilon_2=0$ and $\eta>0$.
+\begin{enumerate}[label=(\roman*)]
+\item In matching pennies, and in the library class of finite games, the expected number
+  of rounds $j<k$ with $g(H_j)>\eta$ is at most
+  $2(b^2+b^{-2})\log(1/(w_1w_2))/(b\eta)^2$.
+\item In matching pennies, $g(H_n)\to0$ almost surely under the law of actual play.
+\end{enumerate}
+\end{corollary}
+No deterministic last-error time is claimed. Part (i) has the same form as the count
+bounds of \cite{FL92,Gos11}. Part (ii) also follows from merging \cite{KL93} together with
+the local inequality of Theorem~\ref{thm:G1}; that inequality is needed, because closeness
+to $\varepsilon$-Nash play of the repeated game does not by itself give a vanishing stage
+saddle gap.
+
+\begin{theorem}[Lower family; \stL]\label{thm:G3}
+\leanline{\lean{Paper3.MutualLower.mutual_lower}, \lean{Paper3.MutualLowerPinned.mutual_lower_pinned}}
+In matching pennies, for every $0\le\delta<1$ and $J\ge1$ there are policies $\pi_1,\pi_2$
+and two-component priors of measure kernels such that both players are \emph{globally}
+$0$-optimal in their own games, mutual dominance holds with $w_1=w_2=4^{-J}$, and
+\[
+  \E\sum_{j<k}\bigl(b\,g(H_j)\bigr)^2=b^2\min(k,J)\qquad\text{for every }k.
+\]
+Moreover there are histories of depth $J$ on which the opponent's mass is $1$ and the
+evidence is $w+(1-w)4^{-J}$ (row prior) and $w+(1-w)(3/4)^J$ (column prior), $w=4^{-J}$.
+\end{theorem}
+Since $g\in[0,1]$, the identity says that the saddle gap is $1$ at every history of
+actual play of depth $<J$ that has positive probability, and $0$ at those of depth
+$\ge J$ (\stP, one line).
+The last sentence of the theorem bounds the best possible dominance constants from above, so the lower
+bound is not an artefact of a wastefully small certificate: $\log(1/(w_1w_2))$ is of
+order $J$ for the best constants as well. With Theorem~\ref{thm:G1} at
+$\varepsilon_i=0$ this gives matching orders in $\log(1/(w_1w_2))$ at fixed $\delta$: the
+energy is between $b^2J$ and $2(b^2+b^{-1})\cdot 2J\log4$. The joint dependence on
+patience is not sharp.
+
+\begin{remark}[Scope of this section]\label{rem:G1limits}
+\begin{enumerate}[label=(\arabic*)]
+\item Payoffs are rational in Lean (rewards in percepts are rational).
+\item Corollary~\ref{cor:G1}(ii) is proved for matching pennies only. The exceedance
+  counts of (i) are proved for matching pennies and for the library class
+  \lean{RewardableZeroCounterGame}, with the older constant, and not for \lean{PGame}. For
+  general finite games an exceedance count with constant $2(b^2+b^{-1})$ follows from
+  Theorem~\ref{thm:G1} by Markov's inequality, on paper (\stP).
+\item The library class is narrow: rational payoffs, a zero in every row, a one in every
+  column, and strict gaps around the value. The matching-pennies statements quantify over
+  a column game of that class with payoff $1-u$; such a game exists
+  (\stL\ \lean{fg_corollaries}\,(e)).
+\item Mutual dominance is a hypothesis. There is no literal two-agent instance with
+  reflective-oracle players (Remark~\ref{rem:litlimits}(8)).
+\item The structure \lean{PGame} is declared twice (once per module); the two copies are
+  distinct Lean types.
+\end{enumerate}
+\end{remark}
+
+\section{Related work: a theorem-by-theorem audit}\label{sec:related}
+
+Table~\ref{tab:audit} records, for each result, the closest prior statement found and
+the verdict. The audit was carried out by AI models. The full audit, with derivation
+attempts and quotations, is available (files \lean{PRIOR_WORK_AUDIT.md} and
+\lean{PRIOR_WORK_AUDIT_V02.md}; see ``Code and data availability''). ``Partially known'' means that the technique and the form
+of the statement exist in the cited work and that we name the part we could not find.
+The sources were not all read to the same depth: \cite{Hut03,Gos11,Lei16,Nac97} were
+read in the original; \cite{San98} in its working-paper version; \cite{FL92} is known to
+us through \cite{Gos11}; \cite{KL94,GT08,FK93,Har73} through abstracts or metadata; and
+the full text of \cite{Jor93} was not available to us.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}P{2.9cm}YP{3.2cm}@{}}
+\toprule
+Result & Closest prior statement & Verdict\\
+\midrule
+Lemma~\ref{lem:detcap} & Deterministic-environment mistake bounds \cite{Hut05} & standard\\
+Thm.~\ref{thm:A1} & Informal argument in \cite[\S8]{WHLT25}: if agents do not randomize they
+  either fail to learn or fail to exploit a deterministic opponent; possibility of exact
+  equal values \cite[\S8]{WHLT25} & new\\
+Cor.~\ref{cor:grid} & --- & corollary of Thm.~\ref{thm:A1}\\
+Thm.~\ref{thm:A2} & none found & new (generalizes Thm.~\ref{thm:A1})\\
+Cor.~\ref{cor:as} & Merging \cite{KL93}; \cite[\S4.3, Lemma~21]{LTF16}; \cite[\S7]{WHLT25} & corollary\\
+Thm.~\ref{thm:A3} & Counts of mispredicted periods \cite{FL92}, \cite[Lemmas~3--5]{Gos11};
+  KL bounds under dominance \cite[Thm.~1, 4]{Hut03} & partially known (explicit-constant
+  instance for a discounted active learner)\\
+Thm.~\ref{thm:sharp} & Dogmatic-prior failure \cite[Ex.~27]{LTF16} (different cause) & new, elementary\\
+Thm.~\ref{thm:olcond} & \cite[Thm.~3.1, 4.1]{FTC15}; \cite[App.~C, Thm.~18, 20]{WHLT25} & corollary of Thms.~\ref{thm:A1}, \ref{thm:A3}\\
+\addlinespace
+Thm.~\ref{thm:fair} & \cite[Thm.~4(i)]{Hut03}; \cite[Lemmas~3--5]{Gos11};
+  \cite[Lemma~4.17, Cor.~4.20]{Lei16} & partially known (new: constant $1/(2b)$ in (i);
+  fair-coin pull in (ii), (iii))\\
+Cor.~\ref{cor:fairas} & Merging \cite{KL93,BD62} & implied (with the local inequality)\\
+Cor.~\ref{cor:improved} & Thm.~\ref{thm:fair}(ii); count form of \cite{FL92,Gos11} &
+  implied by Thm.~\ref{thm:fair}(ii)\\
+Thm.~\ref{thm:E1} & none found & new, elementary (one line from Prop.~\ref{prop:tilt}(i))\\
+Prop.~\ref{prop:tilt} & same technique as Thm.~\ref{thm:A3} & partially known (new:
+  size versus number)\\
+Thms.~\ref{thm:E2}, \ref{thm:Eplus}, Prop.~\ref{prop:E2mono}, Table~\ref{tab:truth} &
+  none found & new\\
+Thm.~\ref{thm:G1} & Qualitative: \cite{KL93,KL94,San98}; technique:
+  \cite{Hut03,Gos11}; \cite{GT08} (abstract only) & partially known\\
+Cor.~\ref{cor:G1} & (i) Thm.~\ref{thm:G1}, form of \cite{FL92,Gos11}; (ii) merging
+  \cite{KL93} & (i) internal corollary; (ii) implied (with the local inequality)\\
+Thm.~\ref{thm:G3} & General tightness remark in \cite{Hut03} & new, elementary\\
+Prop.~\ref{prop:olinst}, Thms.~\ref{thm:Tsamp}, \ref{thm:T} & no prior statement found &
+  formalization\\
+Thms.~\ref{thm:S1}--\ref{thm:zeta} & \cite{FTC15}; \cite[App.~C, Thm.~18, 20]{WHLT25} &
+  formalization of a variant\\
+Prop.~\ref{prop:BA} & Free crossing points of non-halting machines \cite[\S4, App.~C]{WHLT25} &
+  formalization\\
+\bottomrule
+\end{tabularx}
+\caption{Closest prior statements and verdicts.}\label{tab:audit}
+\end{table}
+
+\emph{Indifference as obstacle versus as necessity.} Foster and Young~\cite{FY01} use
+``a rational player mixes only when exactly indifferent'' as an obstacle: under payoff
+perturbations exact indifference has probability zero. They attribute the first argument
+of this kind to Jordan~\cite{Jor93}, for myopic players; we rely on that attribution and
+cite no specific statement of \cite{Jor93}. Payoff perturbations are also the setting of
+Harsanyi's purification \cite{Har73} and of the convergence results of Fudenberg and
+Kreps \cite{FK93}. In Nachbar's matching-pennies example \cite[p.~285]{Nac97}, a player
+strictly prefers one of the pure actions to the fifty-fifty mixture unless the prior
+happens to put exactly equal weight on the two; exact indifference is a knife-edge case
+of the prior. Our results are the other side of the same coin. With an unperturbed countable reflective prior,
+exact indifference is not merely possible \cite[\S8]{WHLT25} but forced, under the
+dominance hypotheses of Theorems~\ref{thm:A1} and~\ref{thm:A3}. There is no
+contradiction; the hypotheses differ (no perturbation, countable prior containing the
+threshold programs).
+
+\emph{Nachbar.} Purity \cite{Nac97,Nac05} is a property of a belief class: every
+stochastic policy in the class has a deterministic policy in the class that it plays with
+probability bounded away from zero. \cite[\S8]{WHLT25} show that the reflective class
+violates purity through a diagonal policy. Theorem~\ref{thm:A1} is about the outputs of
+the optimal policy itself and is orthogonal to purity; we do not claim that it
+circumvents or refutes Nachbar's theorem.
+
+\emph{Equilibrium by construction.} Fallenstein, Taylor and Christiano~\cite{FTC15} show
+that agents calling a reflective oracle at threshold $\tfrac12$ play a Nash equilibrium
+of a one-shot game, so in matching pennies they mix exactly $\tfrac12$. That is an
+equilibrium obtained by construction in a one-shot game. Theorem~\ref{thm:A3} is about a
+learning Bayesian in a repeated game being driven to $\tfrac12$, and does not follow
+from it.
+
+\emph{Approximate optimality.} Noguchi~\cite{Nog15} escapes \cite{FY01} by smooth
+approximate optimality, which never needs exact ties. Norman~\cite{Nor22} argues that
+rational learning is possible in many games. Our tolerance $\varepsilon<b/2$ is
+the regime in which approximate optimality still forces exact ties, and
+Section~\ref{sec:sharp} shows what happens at and above $b/2$.
+
+\emph{Merging and mutual learning.} Kalai and Lehrer~\cite{KL93} obtain, from a grain of
+truth, that play is eventually close to $\varepsilon$-Nash play almost surely, and
+\cite{Nog15} obtains convergence to $\varepsilon$-Nash equilibrium for smooth approximately
+optimal behaviour; \cite{KL94} studies weak and strong merging. Sandroni~\cite{San98}
+shows that absolute continuity is not necessary and gives a necessary and sufficient
+condition, almost absolute continuity. These results are qualitative. Our dominance
+hypothesis is stronger than absolute continuity, and in exchange
+Theorems~\ref{thm:fair} and~\ref{thm:G1} give explicit horizon-uniform energy bounds in
+terms of the dominance constants. Explicit bounds of this kind exist for one-sided
+learning in reputation models \cite{FL92,Gos11} and for passive prediction \cite{Hut03};
+the proofs here follow the same pattern (Remark~\ref{rem:corollary}). Entropy bounds on
+Bayesian learning with an application to the cost of learning in sequential decisions
+are the subject of \cite{GT08}, which we know from its abstract only and which may be
+the closest statement to Theorem~\ref{thm:fair}(i). We found no two-sided statement for
+constant-sum games. For general environment classes, convergence of Bayesian agents can
+fail \cite{LH15} (see also \cite[\S7]{WHLT25}); our bounds concern the on-path saddle gap
+in a constant-sum game and do not contradict this.
+
+\emph{Non-uniqueness.} That reflective oracles are not unique is implicit in the
+fixed-point construction and in the freedom at non-halting machines noted in
+\cite[\S4, App.~C]{WHLT25}. Proposition~\ref{prop:BA} records this at the machine level in
+Lean and claims nothing more.
+
+\emph{Later work.} \cite{WHLT25} exists in a single version (checked December 2026).
+Among its citations, \cite{Kus26} treats prediction only, and \cite{MNW25} treats
+embedded multi-agent prediction under a shared reflective structure; neither contains
+statements on exact ranges or forced ties.
+
+\section{Lean verification}\label{sec:lean}
+
+\subsection{Sources and logs}
+The declarations are collected in a single verification file, \lean{VerifyPaper3.lean},
+that prints the axioms of each. Toolchain: Lean~4.36.0 \cite{dMU21} with Mathlib~\cite{Mathlib} at
+commit \lean{fc4f59e5}. At commit \lean{d427735} of the formalization repository the file
+contains 57 \texttt{\#print axioms} commands, and every report is
+\lean{[propext, Classical.choice, Quot.sound]} (log \lean{checks/cleanreplay_d427735_verify.log}). Eleven of
+the 57 are the declarations of v0.1 and forty-six are new in v0.2.
+Table~\ref{tab:lean} names all of them.
+
+A clean-clone replay at \lean{d427735} passed. It starts from a fresh clone of the
+repository. The build graph has 6439 jobs; the project modules among them are rebuilt,
+while Mathlib and the other external packages are reused prebuilt and are not rebuilt. The verification file then
+reports the 57 declarations with the three standard axioms only (logs
+\lean{checks/cleanreplay_d427735_build.log}, \lean{checks/cleanreplay_d427735_verify.log},
+\lean{checks/cleanreplay_d427735_time.log}). Earlier states of the development passed the
+same replay (Appendix~\ref{app:artifact}).
+
+\subsection{Declarations}
+Declarations of v0.1 live in the namespace \lean{GrainOfTruth.Games}, which we omit;
+those of v0.2 mostly live in \lean{Paper3}, which we show. ``KFG'' in the last column
+means that $\KFG$ is a hypothesis in the statement.
+
+{\small
+\begin{longtable}{@{}P{3.3cm}P{8.3cm}P{2.3cm}@{}}
+\caption{Lean declarations by result.}\label{tab:lean}\\
+\toprule
+Result & Lean declaration & Premise\\
+\midrule
+\endfirsthead
+\toprule
+Result & Lean declaration & Premise\\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Lemma~\ref{lem:detcap} & \lean{DetCapCollapse.det_cap_collapse} & ---\\
+Thm.~\ref{thm:A1} & \lean{ForcedMixing.forced_mixing} & ---\\
+Thm.~\ref{thm:A2} & \lean{MovingTarget.moving_target} & ---\\
+Cor.~\ref{cor:grid} & \lean{NoFiniteGrid.no_finite_grid} & ---\\
+Remark~\ref{rem:nv12} & \lean{ForcedMixingNV.two_component_nonvacuity};
+  \lean{Paper3.ForcedMixingNVDiscount.two_component_nonvacuity_discount} & --- (degenerate)\\
+Thm.~\ref{thm:A3}, step (L3) & \lean{ActualPlayMerge.kl_merge}; $n$ outcomes: \lean{MergeN.kl_merge_n} & ---\\
+Thm.~\ref{thm:A3}, (L2), (L4) & \lean{ActualPlayLocal.actual_play_local} & ---\\
+Thm.~\ref{thm:A3}, counting & \lean{ActualPlayCount.actual_play_count};
+  energy form \lean{Paper3.EnergyBound.energy_bound} & ---\\
+Thm.~\ref{thm:A3} & \lean{ActualPlayTie.actual_play_tie} & ---\\
+Cor.~\ref{cor:as}, Cor.~\ref{cor:fairas}, Prop.~\ref{prop:tilt} (a.s.) &
+  \lean{Paper3.PathMeasure.path_measure_corollaries} & ---\\
+Thm.~\ref{thm:fair} & \lean{Paper3.FairResponse.fair_response};
+  \lean{Paper3.StoppingEnergy.stopping_energy} & ---\\
+Cor.~\ref{cor:improved} & none (paper; uses \lean{stopping_energy} and
+  \lean{Paper3.FgCorollaries.fg_corollaries}) & paper only\\
+Remark~\ref{rem:nv3} & \lean{Paper3.TieNonVacuity.tie_nonvacuity};
+  \lean{Paper3.TieForcedNV.tie_forced_nonvacuity} & ---\\
+Thm.~\ref{thm:sharp} & \lean{ActualPlaySharp.actual_play_sharp} & ---\\
+Thm.~\ref{thm:E1}, Prop.~\ref{prop:tilt} & \lean{Paper3.EqualityBoundary.equality_w_one} & ---\\
+Thm.~\ref{thm:E1}, non-vacuity & \lean{Paper3.EqualityBoundaryNV.equality_w_one_nonvacuity} & --- (degenerate)\\
+Thm.~\ref{thm:E2} & \lean{Paper3.ForcedEndpoint.forced_endpoint} & ---\\
+Prop.~\ref{prop:E2mono} & \lean{Paper3.ForcedEndpointMono.forced_endpoint_mono} & ---\\
+Thm.~\ref{thm:Eplus} & \lean{Paper3.EndpointRate.endpoint_rate} & ---\\
+Prop.~\ref{prop:olinst} & \lean{OracleLayer.semantic_interface_consistent} & ---\\
+Thm.~\ref{thm:olcond} & \lean{OracleConditional.oracle_conditional_nonneg}; with $0<\delta$:
+  \lean{OracleConditional.oracle_conditional};
+  existential form \lean{OracleConditional.conditional_headlines} & --- ; --- ; $\SB(\delta)$\\
+Thm.~\ref{thm:S1} & \lean{Paper3.SemanticBridge.semantic_bridge_of_kfg} & KFG\\
+Prop.~\ref{prop:S2ABC}(a) & \lean{Paper3.LiteralS2A.reflective_oracle_exists} & KFG (existence)\\
+Prop.~\ref{prop:S2ABC}(b) & \lean{Paper3.LiteralS2B.step_reflective_exists} & KFG (existence)\\
+Prop.~\ref{prop:S2ABC}(c) & \lean{Paper3.LiteralS2C.completion_sampler} & ---\\
+Prop.~\ref{prop:S2ABC}(d) & \lean{Paper3.LiteralS2E.mixture_sampler} & ---\\
+Thm.~\ref{thm:S2F} & \lean{Paper3.LiteralS2F.optimal_agent} & ---\\
+Thm.~\ref{thm:lit}(I) & \lean{Paper3.LiteralS2H.literal_bridge_of_agent};
+  \lean{Paper3.LiteralBridgeFinal.s2f_for_s2h};
+  \lean{Paper3.LiteralBridgeFinal.literal_bridge} & KFG\\
+Thm.~\ref{thm:lit}(II) & \lean{Paper3.LiteralEndToEnd.literal_headlines_nonneg}; with
+  $0<\delta$: \lean{Paper3.LiteralEndToEnd.literal_headlines} & KFG\\
+Thm.~\ref{thm:zeta} & \lean{Paper3.LiteralS2Zeta.single_component_zeta} & ---\\
+Sampler interface & \lean{Paper3.SamplerInterface.sampler_interface_inhabited} & ---\\
+Thm.~\ref{thm:Tsamp} & \lean{Paper3.SamplerTarget.sampler_moving_target};
+  \lean{Paper3.SamplerTargetEps.sampler_moving_target_eps} & --- (interface)\\
+Thm.~\ref{thm:T} & \lean{Paper3.SamplerLiteral.sampler_literal_of_agent};
+  \lean{Paper3.LiteralBridgeFinal.s2f_for_tlit};
+  \lean{Paper3.LiteralBridgeFinal.sampler_literal};
+  (i) \lean{Paper3.LiteralEndToEnd.sampler_literal_teps};
+  (ii) \lean{Paper3.LiteralEndToEnd.sampler_literal_tsamp} & KFG\\
+Prop.~\ref{prop:BA}(a) & \lean{Paper3.OracleNonUnique.two_distinct_oracles} & KFG\\
+Prop.~\ref{prop:BA}(b) & \lean{Paper3.OracleLocalMod.local_modification} & KFG\\
+Thm.~\ref{thm:G1} & \lean{Paper3.MutualGeneralBinv.mutual_general_binv};
+  \lean{Paper3.MutualTwoBinv.mutual_two_binv}; with $b^{-2}$:
+  \lean{Paper3.MutualGeneral.mutual_general}, \lean{Paper3.MutualTwo.mutual_two},
+  \lean{Paper3.MutualFinite.mutual_finite} & ---\\
+Cor.~\ref{cor:G1} & \lean{Paper3.FgCorollaries.fg_corollaries} & ---\\
+Thm.~\ref{thm:G3} & \lean{Paper3.MutualLower.mutual_lower};
+  \lean{Paper3.MutualLowerPinned.mutual_lower_pinned} & ---\\
+\end{longtable}
+}
+
+\subsection{What was checked, and by whom}
+The Lean kernel checks the proofs. What it cannot check is whether a statement says what
+the paper says. For that, the statements were compared with the paper by AI-model
+reviewers, in runs separate from the proof search, in three rounds, followed by three
+adversarial reviews of the whole draft, also by AI models. No human referee took part.
+No Lean theorem was found false, vacuous through a false premise, or dependent on a
+non-standard axiom. The findings concerned what the theorems were \emph{said} to
+establish, and this paper incorporates them; the second and third reviews compared the
+cited declarations with their theorems in the text. The five declarations added in
+response to the second review (\lean{oracle_conditional_nonneg},
+\lean{literal_headlines_nonneg}, \lean{sampler_literal_tsamp},
+\lean{equality_w_one_nonvacuity}, \lean{forced_endpoint_mono}) are short compositions or
+instances of earlier ones. A separate statement audit, again by an AI model, covered
+these five and the three declarations added just before them
+(\lean{sampler_literal_teps}, \lean{literal_headlines}, \lean{single_component_zeta}). It
+found none misstated or vacuous, and recorded three caveats. Two are stated in the text
+where they apply: the sampler algebra of Theorem~\ref{thm:T} is an abstract witness
+(Remark~\ref{rem:Tlimits}(4)), and the instance for Theorem~\ref{thm:E1} is degenerate.
+The third was that \lean{forced_endpoint_mono} omitted two conjuncts of
+Theorem~\ref{thm:E2}. They were restored in the declaration afterwards (commit
+\lean{d427735}, Proposition~\ref{prop:E2mono}). That audit therefore saw the earlier
+version; the restored statement was compared with the text again in the third
+adversarial review, which found a match. The
+non-vacuity instance for the
+oracle-level Theorem~\ref{thm:olcond} is Theorem~\ref{thm:lit} and is therefore
+conditional on KFG. Appendix~\ref{app:artifact} describes the production process and its
+deviations.
+
+\subsection{Known caveats of the formalization}\label{sec:caveats}
+\begin{enumerate}[label=(C\arabic*)]
+\item \emph{Degenerate non-vacuity.} The instances for Theorems~\ref{thm:A1}
+  and~\ref{thm:A2}, including the one with $\delta>0$, are degenerate
+  (Remark~\ref{rem:nv12}), and so is the instance for Theorem~\ref{thm:E1}: in each of them
+  every policy is optimal.
+\item \emph{Contentless depth clause.} The depth bound in the sampler-level statements is
+  not a rate (Remark~\ref{rem:Tlimits}(1)); the oracle-level statement (a) has no depth.
+\item \emph{Threshold machines.} $\LB(\delta)$ does not assert that the threshold codes
+  halt (Remark~\ref{rem:litlimits}(5)).
+\item \emph{Finite games.} Rational payoffs; almost sure convergence for matching pennies
+  only; no exceedance counts for general payoff matrices in Lean
+  (Remark~\ref{rem:G1limits}).
+\item \emph{Non-uniqueness.} Proposition~\ref{prop:BA}(a) claims two distinct oracles and
+  nothing about mixtures or agents.
+\item \emph{Duplicated definitions.} The machine model, $\KFG$, the sampler algebra and
+  \lean{PGame} exist in several textual copies. Copies of $\KFG$ are definitionally equal.
+  Copies of the machine model outside \lean{LiteralS2A} are not, and
+  Proposition~\ref{prop:S2ABC}(b)--(d) and Proposition~\ref{prop:BA} are not linked to
+  Theorems~\ref{thm:S2F}--\ref{thm:T} (Remark~\ref{rem:copies}). Consolidation into one
+  shared module is pending.
+\item \emph{Existential forms.} \lean{conditional_headlines} and the conjunct $\SB(\delta)$
+  of \lean{literal_bridge} are existential and weak (Section~\ref{sec:sem}).
+\item \emph{Negative tolerances.} Statements quantified over all real $\varepsilon$ are
+  vacuous for $\varepsilon<0$.
+\item \emph{Paper-only steps.} Corollary~\ref{cor:improved}; the explicit lower bound in
+  Theorem~\ref{thm:sharp}; Remark~\ref{rem:corollary}; the arithmetic in the top-left cell
+  of Table~\ref{tab:truth}; the no-finite-grid reading of Theorem~\ref{thm:lit}(a) after
+  Corollary~\ref{cor:grid}; the claim after Theorem~\ref{thm:S1} that the uniform strategy
+  cannot serve as $\pi$; the Markov step in Remark~\ref{rem:G1limits}(2); the pointwise
+  reading of the energy identity after Theorem~\ref{thm:G3}; the proof sketch
+  of Theorem~\ref{thm:S1} as prose (its statement is Lean, modulo KFG); and the argument
+  of Section~\ref{sec:obstruction}.
+\end{enumerate}
+
+\section{Limitations and open problems}\label{sec:status}
+
+\subsection{What happened to the open problems of v0.1}
+\begin{itemize}
+\item \emph{The boundary case $\varepsilon=b/2$.} Resolved for abstract priors
+  (Theorems~\ref{thm:E1}--\ref{thm:Eplus}, Table~\ref{tab:truth}).
+\item \emph{Do the opponent's randomizations converge to fair coins?} Resolved as an
+  energy bound and almost sure convergence (Theorem~\ref{thm:fair}(iii),
+  Corollary~\ref{cor:fairas}).
+\item \emph{Other zero-sum games, constants, a lower family.} Resolved for finite
+  constant-sum games with rational payoffs (Theorems~\ref{thm:G1}, \ref{thm:G3}), with the
+  limits of Remark~\ref{rem:G1limits}.
+\item \emph{An unconditional Lean bridge.} Not resolved. The semantic bridge is reduced
+  to KFG (Theorem~\ref{thm:S1}). The literal bridge is proved from KFG for the
+  mixture prior (Theorem~\ref{thm:lit}), with a single-component form of the prior in
+  the same model (Theorem~\ref{thm:zeta}); estimability and limit-computability are open.
+\end{itemize}
+
+\subsection{Open}
+\begin{enumerate}[label=(O\arabic*)]
+\item \emph{The literal bridge as originally targeted} \stO\ (partial). The target was:
+  a single-component dominant prior $\zeta=\bar\lambda^O_Q$ in the column player's
+  coordinates, estimability of the value functions, and a limit-computable oracle as in
+  \cite[App.~D]{WHLT25}. The single-component part is proved in our model for rational
+  $\delta$ (Theorem~\ref{thm:zeta}). Estimability and limit-computability have not been
+  attempted, and the oracle is non-effective, so the target stays open. Also open: the
+  headlines and the moving target restated for the single-component prior; general
+  finite alphabets and games; computable real $\delta$; identification with the machines
+  of \cite{WHLT25}.
+\item \emph{KFG in Lean.} An unconditional formalization needs a Kakutani-type
+  fixed-point theorem in Mathlib.
+\item \emph{Persistent regret under oracle mismatch} \stO. See
+  Section~\ref{sec:obstruction}.
+\item \emph{Sharpness among same-oracle strategies.} The witnesses of
+  Theorems~\ref{thm:sharp}, \ref{thm:E2} and~\ref{thm:Eplus} are abstract. Whether a
+  strategy computable from a reflective oracle, under its own universal prior, can
+  exhibit unboundedly many non-ties at or above the boundary is open.
+\item \emph{Rate on the boundary.} Whether $k/\log k$ is the right order of $S_k$ in
+  Theorem~\ref{thm:Eplus}, and a per-path version, are open.
+\item \emph{A non-degenerate instance of forced mixing.} A $\delta>0$ instance of
+  Theorems~\ref{thm:A1}--\ref{thm:A2} on an abstract prior in which optimality constrains
+  $\pi$. The only instance in which mixing at prescribed levels is obtained from optimality is the literal one of Theorem~\ref{thm:lit}, modulo KFG.
+\item \emph{Explicit depth at the oracle level.} An explicit depth in
+  Theorem~\ref{thm:lit}(a) and Theorem~\ref{thm:T}, which needs an explicit code and
+  weight for the threshold and target machines.
+\item \emph{Machine-level moving target in general.} For every step reflective oracle,
+  every $\varepsilon$-optimal agent code and every almost surely halting target code,
+  with target bounds on reward-consistent histories only.
+\item \emph{Mutual learning.} Real payoffs; almost sure convergence and exceedance counts
+  for general finite games in Lean; the sharp joint dependence on patience (an
+  $L^2$ triangle-inequality form of the constant was not attempted); a literal two-agent
+  instance with reflective-oracle players, including the coordinate conversion and
+  cross-dominance; and whether cross-coverage holds on some distinct-oracle instances.
+\item \emph{Prior work.} The audit of Section~\ref{sec:related} has gaps. The paper
+  \cite{GT08} was not read in full (abstract only); it is the most likely place for a
+  statement close to Theorems~\ref{thm:fair}(i) and~\ref{thm:G1}. The full text of
+  \cite{Jor93} is unread; what we say about it rests on \cite{FY01} and \cite{Nac97}. The
+  papers \cite{FL92}, \cite{KL94}, \cite{FK93} and \cite{Har73} are known to us through
+  abstracts, metadata or secondary accounts, and \cite{San98} through its working-paper
+  version. The economics literature on rates of Bayesian learning in zero-sum repeated
+  games was sampled only.
+\item \emph{Packaging.} One shared module for the machine model and the interfaces; a
+  halting clause for the threshold codes in $\LB(\delta)$.
+\end{enumerate}
+
+\subsection{The next obstruction: non-isolation of reflective oracles}\label{sec:obstruction}
+The intended continuation asks whether two optimal agents built from \emph{different}
+reflective oracles $O$ and $O'$, with the same code, weights and discount, can suffer
+persistent joint regret although each is optimal for its own prior, and in particular
+along a sequence $O_n\to O$ in the product topology on query coordinates. This is open,
+and it is blocked at its first step: we do not know that a step reflective oracle is a
+limit of step reflective oracles different from it.
+
+Proposition~\ref{prop:BA} gives distinct oracles, but not close ones. The modification
+of part (b) leaves untouched only the machines outside a set closed under static query
+dependence. Any machine that samples over all codes, such as the comparator $D$ of
+Theorem~\ref{thm:S2F}, has a query node about every pinned machine on some branch, so it
+lies in every such set. Its coordinates have small index and are free to move. A
+quantitative remedy is plausible on paper: a machine sampling over all codes reaches a
+query about the $n$-th pinned machine with probability at most $2^{-(n+1)}$. But turning
+this into closeness needs a continuous selection of fixed points, which KFG does not
+provide.
+
+There is a second, structural obstacle (\stP). If the crossing point of $(T,x)$ equals a
+rational $q$ and $O(T,x,q)\in(0,1)$, then any step reflective oracles $O_n\to O$ have
+$O_n(T,x,q)\in(0,1)$ for large $n$, and so must have crossing point exactly $q$ at $(T,x)$
+as well. Interior ties at rational thresholds are rigid. An earlier plan was to avoid them
+by a generic choice of $O$ with no crossing points at small-index rationals. \emph{That
+route is ruled out by the results of this paper.} The argument uses four facts about the
+constructions in the Lean proofs. None of them is part of the statement of a headline
+declaration.
+\begin{enumerate}[label=(F\arabic*)]
+\item The agent code $A$ and the comparator code $D$ of Theorem~\ref{thm:S2F}, and the
+  threshold codes $M_{s,t}$ of Theorem~\ref{thm:lit}, do not depend on the oracle $O$
+  ($A$ and $D$ depend only on $\delta$).
+\item $\pi_A(1\mid h)=O(D,\enc h,\tfrac12)$: the agent makes this one query and outputs the
+  answer.
+\item $D$ samples over all codes, so on some branch it has a query node about every
+  pinned machine (used in the previous paragraph).
+\item The threshold code $M_{s,t}$ replays $s$, then makes the one query
+  $(A,\enc h,t)$ and outputs the complement of the answer; it halts surely. For
+  \emph{every} step reflective oracle $O$ and every code $A$ that halts almost surely on
+  encoded histories under $O$, the completed kernels $K^O_{M_{s,t}}$ satisfy the replay
+  and threshold laws of Definition~\ref{def:ts} for $\pi_A$. (This is the internal lemma
+  \lean{s2h_threshold_machines} of the module \lean{LiteralS2H}; it is compiled but is not
+  among the 57 reported declarations.)
+\end{enumerate}
+By (F1) and (F4), the proof of Theorem~\ref{thm:lit}(a) applies to any step reflective
+oracle: it needs the threshold laws, which (F4) gives because the agent of
+Theorem~\ref{thm:S2F} halts almost surely under every such $O$; optimality of $\pi_A$
+under $\zeta^O$, which Theorem~\ref{thm:S2F} gives for every such $O$; and dominance by
+one term of the mixture. The Lean statement of
+Theorem~\ref{thm:lit} is existential in $O$, so this extension is on paper. Hence for
+rational $0\le\delta<1$ and every step reflective $O$, every rational $t\in(0,1)$ is
+attained as $\pi_A(1\mid h)$ in every valid subtree. By (F2), at each such $h$ the answer
+$O(D,\enc h,\tfrac12)=t$ is interior, so the crossing point of $(D,\enc h)$ is exactly
+$\tfrac12$. Forced mixing therefore produces exact ties at the threshold $\tfrac12$, at
+coordinates of the agent's own comparator, in every subtree, for every step reflective
+oracle. They are structural, and any approximating sequence must preserve each of them
+exactly from some index on. (The argument is limited to interior answers; an answer in
+$\{0,1\}$ leaves room for one-sided moves of the crossing point.)
+
+What remains is either (i) a perturbation supported on coordinates of machines outside
+the agent's query closure, with a quantitative $2^{-n}$ influence bound and a selection
+theorem for the pinned fixed point that keeps every $\tfrac12$-tie, or (ii) a proof that
+the rigidity above isolates the oracle. We have neither.
+
+\appendix
+\section{Artifact and provenance}\label{app:artifact}
+
+\emph{Who did what.} As stated in the section ``Use of AI and the author's role'', the
+proofs, the lemma decompositions, the paper-proof sketches and the text were produced by
+LLM agents (OpenAI GPT-6.2 through the Codex CLI and Anthropic Claude Opus through
+Claude Code for proof search; Claude Opus and Claude Fable for drafting, statement
+audits and adversarial reviews). Every audit and review named below was a run of one of
+these models, not a human referee. The author built the harness, chose the questions
+and steered the work, and did not write the proofs or the text. The harness, the logs
+and the reports are public; see ``Code and data availability'' in
+Section~\ref{sec:intro}.
+
+\emph{Production.} The harness decomposes each target into a directed acyclic graph of
+sub-goals, falls back between models of different providers, and splits nodes that
+fail. Each declaration of Table~\ref{tab:lean}, except the seven named below, was
+produced in this way from a target statement fixed in advance, and was accepted only if
+all of the following held:
+\begin{itemize}
+\item a comparator finds the proved statement and its definitions identical to the
+  locked target;
+\item there is no \lean{sorry}, \lean{admit} or new axiom, and the axiom report contains
+  only the three standard axioms;
+\item a separate file contains a Lean theorem that instantiates the hypotheses of the
+  target (non-vacuity);
+\item an independent second check and a deterministic replay reproduce the result.
+\end{itemize}
+
+\emph{Deviations.} The process was not uniform. Several correct proofs were first
+rejected because their non-vacuity files contained only \lean{example} blocks; those
+files were edited, the targets were locked again, and the saved proofs were accepted by
+a manual run of the same verification step, not by the original automated run. Three
+batches of runs were resumed under a revision of the harness that differed from the one
+recorded at their start; the difference was in documents, not in code. Seven
+declarations are short compositions or instances written by the agents in response to
+the adversarial reviews: \lean{sampler_literal_teps} and \lean{literal_headlines}
+(commit \lean{4151aa5}), and the five declarations named in Section~\ref{sec:lean}, which
+were added at commit \lean{57953b6}. The final commit \lean{d427735} changes one of them:
+\lean{forced_endpoint_mono} gained the two conjuncts that the audit had found missing.
+For these seven the evidence is the axiom report of the verification file and the
+clean-clone replay.
+
+\emph{Statement audits.} All of the following were runs of AI models. Three rounds of
+statement comparison, separate from the proof search, covered the eleven declarations of
+v0.1 and two batches of v0.2. An adversarial review of the full list of claims followed,
+and then a second adversarial review of the draft, which compared every cited
+declaration with the text. The second review found one theorem quoted more strongly
+than its declaration (the set equality in Theorem~\ref{thm:T}); the declaration
+\lean{sampler_literal_tsamp} now states it. A statement audit then covered the eight
+declarations added after the third round, at commit \lean{57953b6}
+(Section~\ref{sec:lean}). A third adversarial review compared the new and changed
+declarations of the final commit with the text, including the restored
+\lean{forced_endpoint_mono}.
+
+\emph{Replays.} The same clean-clone replay passed at four commits: \lean{e3b4a56} (6425
+jobs in the build graph), \lean{a459ac4} (6431 jobs), \lean{57953b6} (6439 jobs, 174~s)
+and the final \lean{d427735} (6439 jobs, 96~s), which is the one reported in
+Section~\ref{sec:lean}. In all four, Mathlib and the other external packages were
+reused prebuilt and only the project modules were rebuilt. The logs are the files
+\lean{checks/cleanreplay_*}.
+
+\emph{Unrelated declarations.} The repository also contains seven declarations of an
+earlier, unrelated draft. They are not used in this paper. They are verified by a
+separate file, \lean{VerifyKnifeEdge.lean}, with the same three axioms (log
+\lean{checks/cleanreplay_d427735_verify_knifeedge.log}); at the two earliest commits
+above they were still part of \lean{VerifyPaper3.lean}, which then had 56 and 59
+commands.
+
+\begin{thebibliography}{99}
+
+\bibitem{AB06}
+  C.~D. Aliprantis and K.~C. Border,
+  \emph{Infinite Dimensional Analysis: A Hitchhiker's Guide}, 3rd ed., Springer, 2006.
+
+\bibitem{BD62}
+  D.~Blackwell and L.~Dubins,
+  \emph{Merging of opinions with increasing information},
+  Ann.\ Math.\ Statist.\ \textbf{33} (1962), no.~3, 882--886.
+
+\bibitem{Car19}
+  M.~Carneiro,
+  \emph{Formalizing computability theory via partial recursive functions},
+  in 10th International Conference on Interactive Theorem Proving (ITP 2019),
+  Leibniz Int.\ Proc.\ Inform.\ (LIPIcs) \textbf{141} (2019), 12:1--12:17.
+
+\bibitem{CK11}
+  I.~Csisz\'ar and J.~K\"orner,
+  \emph{Information Theory: Coding Theorems for Discrete Memoryless Systems}, 2nd ed.,
+  Cambridge University Press, 2011.
+
+\bibitem{dMU21}
+  L.~de~Moura and S.~Ullrich,
+  \emph{The Lean 4 theorem prover and programming language},
+  in Automated Deduction -- CADE 28, Lecture Notes in Comput.\ Sci., Springer, 2021,
+  pp.~625--635.
+
+\bibitem{FTC15}
+  B.~Fallenstein, J.~Taylor, and P.~Christiano,
+  \emph{Reflective oracles: A foundation for game theory in artificial intelligence},
+  in LORI 2015, LNCS 9394, Springer, 2015, pp.~411--415
+  (extended preprint: \emph{Reflective oracles: A foundation for classical game theory},
+  arXiv:1508.04145).
+
+\bibitem{Fan52}
+  K.~Fan,
+  \emph{Fixed-point and minimax theorems in locally convex topological linear spaces},
+  Proc.\ Natl.\ Acad.\ Sci.\ USA \textbf{38} (1952), 121--126.
+
+\bibitem{FY01}
+  D.~P. Foster and H.~P. Young,
+  \emph{On the impossibility of predicting the behavior of rational agents},
+  Proc.\ Natl.\ Acad.\ Sci.\ USA \textbf{98} (2001), no.~22, 12848--12853.
+
+\bibitem{FK93}
+  D.~Fudenberg and D.~M. Kreps,
+  \emph{Learning mixed equilibria},
+  Games Econom.\ Behav.\ \textbf{5} (1993), no.~3, 320--367.
+
+\bibitem{FL92}
+  D.~Fudenberg and D.~K. Levine,
+  \emph{Maintaining a reputation when strategies are imperfectly observed},
+  Rev.\ Econom.\ Stud.\ \textbf{59} (1992), no.~3, 561--579.
+
+\bibitem{Gli52}
+  I.~L. Glicksberg,
+  \emph{A further generalization of the Kakutani fixed point theorem, with application to
+  Nash equilibrium points}, Proc.\ Amer.\ Math.\ Soc.\ \textbf{3} (1952), 170--174.
+
+\bibitem{Gos11}
+  O.~Gossner,
+  \emph{Simple bounds on the value of a reputation},
+  Econometrica \textbf{79} (2011), no.~5, 1627--1641.
+
+\bibitem{GT08}
+  O.~Gossner and T.~Tomala,
+  \emph{Entropy bounds on Bayesian learning},
+  J.\ Math.\ Econom.\ \textbf{44} (2008), no.~1, 24--32.
+
+\bibitem{Har73}
+  J.~C. Harsanyi,
+  \emph{Games with randomly disturbed payoffs: A new rationale for mixed-strategy
+  equilibrium points}, Internat.\ J.\ Game Theory \textbf{2} (1973), no.~1, 1--23.
+
+\bibitem{Hut03}
+  M.~Hutter,
+  \emph{Convergence and loss bounds for Bayesian sequence prediction},
+  IEEE Trans.\ Inform.\ Theory \textbf{49} (2003), no.~8, 2061--2067 (arXiv:cs/0301014).
+
+\bibitem{Hut05}
+  M.~Hutter,
+  \emph{Universal Artificial Intelligence: Sequential Decisions Based on Algorithmic
+  Probability}, Springer, 2005.
+
+\bibitem{Jor93}
+  J.~S. Jordan,
+  \emph{Three problems in learning mixed-strategy Nash equilibria},
+  Games Econom.\ Behav.\ \textbf{5} (1993), no.~3, 368--386.
+
+\bibitem{Kak41}
+  S.~Kakutani,
+  \emph{A generalization of Brouwer's fixed point theorem},
+  Duke Math.\ J.\ \textbf{8} (1941), 457--459.
+
+\bibitem{KL93}
+  E.~Kalai and E.~Lehrer,
+  \emph{Rational learning leads to Nash equilibrium},
+  Econometrica \textbf{61} (1993), no.~5, 1019--1045.
+
+\bibitem{KL94}
+  E.~Kalai and E.~Lehrer,
+  \emph{Weak and strong merging of opinions},
+  J.\ Math.\ Econom.\ \textbf{23} (1994), no.~1, 73--86.
+
+\bibitem{Kal21}
+  O.~Kallenberg,
+  \emph{Foundations of Modern Probability}, 3rd ed., Probability Theory and Stochastic
+  Modelling, Springer, 2021.
+
+\bibitem{Kus26}
+  D.~Kusum,
+  \emph{Solomonoff induction with reflective oracles},
+  arXiv:2611.14454, 2026.
+
+\bibitem{LH14}
+  T.~Lattimore and M.~Hutter,
+  \emph{General time consistent discounting},
+  Theoret.\ Comput.\ Sci.\ \textbf{519} (2014), 140--154.
+
+\bibitem{LH15}
+  J.~Leike and M.~Hutter,
+  \emph{Bad universal priors and notions of optimality},
+  in Proc.\ 28th Conf.\ on Learning Theory (COLT 2015), Proc.\ Mach.\ Learn.\ Res.\
+  \textbf{40} (2015), 1244--1259.
+
+\bibitem{Lei16}
+  J.~Leike,
+  \emph{Nonparametric General Reinforcement Learning},
+  PhD thesis, Australian National University, 2016; arXiv:1611.08944.
+
+\bibitem{LTF16}
+  J.~Leike, J.~Taylor, and B.~Fallenstein,
+  \emph{A formal solution to the grain of truth problem},
+  in UAI 2016, AUAI Press, 2016; arXiv:1609.05058.
+
+\bibitem{Mathlib}
+  The mathlib Community,
+  \emph{The Lean mathematical library},
+  in Proceedings of CPP 2020, ACM, 2020, pp.~367--381.
+
+\bibitem{MNW25}
+  A.~Meulemans, R.~Nasser, M.~Wo{\l}czyk, et~al.,
+  \emph{Embedded universal predictive intelligence: a coherent framework for multi-agent
+  learning}, arXiv:2511.22226, 2025.
+
+\bibitem{Nac97}
+  J.~H. Nachbar,
+  \emph{Prediction, optimization, and learning in repeated games},
+  Econometrica \textbf{65} (1997), no.~2, 275--309.
+
+\bibitem{Nac05}
+  J.~H. Nachbar,
+  \emph{Beliefs in repeated games},
+  Econometrica \textbf{73} (2005), no.~2, 459--480.
+
+\bibitem{Nog15}
+  Y.~Noguchi,
+  \emph{Bayesian learning, smooth approximate optimal behavior, and convergence to
+  $\varepsilon$-Nash equilibrium},
+  Econometrica \textbf{83} (2015), no.~1, 353--373.
+
+\bibitem{Nor22}
+  T.~W.~L. Norman,
+  \emph{The possibility of Bayesian learning in repeated games},
+  Games Econom.\ Behav.\ \textbf{136} (2022), 142--152.
+
+\bibitem{Pin64}
+  M.~S. Pinsker,
+  \emph{Information and Information Stability of Random Variables and Processes},
+  Holden-Day, San Francisco, 1964.
+
+\bibitem{San98}
+  A.~Sandroni,
+  \emph{Necessary and sufficient conditions for convergence to Nash equilibrium: The
+  almost absolute continuity hypothesis},
+  Games Econom.\ Behav.\ \textbf{22} (1998), no.~1, 121--147.
+
+\bibitem{WHLT25}
+  C.~Wyeth, M.~Hutter, J.~Leike, and J.~Taylor,
+  \emph{Limit-computable grains of truth for arbitrary computable extensive-form
+  (un)known games},
+  arXiv:2508.16245v1, 2025.
+
+\end{thebibliography}
+
+\end{document}

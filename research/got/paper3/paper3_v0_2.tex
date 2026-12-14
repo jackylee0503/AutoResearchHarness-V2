@@ -1,13 +1,11 @@
-% Paper 3, release draft v0.2. Compile with Tectonic or XeLaTeX.
-% Baseline: forced_mixing_preprint.tex (v0.1), left unmodified.
 \documentclass[11pt,a4paper,reqno]{amsart}
 
 \usepackage[margin=1.1in]{geometry}
 \usepackage{amsmath,amssymb,amsthm,mathtools}
 \usepackage{booktabs,tabularx,array,enumitem,longtable}
-\usepackage[no-math]{fontspec}
-\IfFontExistsTF{DejaVu Sans Mono}{\setmonofont[Scale=0.82]{DejaVu Sans Mono}}{%
-  \setmonofont[Scale=0.82]{Menlo}}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
 \usepackage{xurl}
 \usepackage{microtype}
 \usepackage{tikz}
@@ -65,7 +63,7 @@
 \address{Friedrich-Alexander-Universit\"at Erlangen-N\"urnberg (FAU), Erlangen, Germany}
 \email{junwoo.lee@fau.de}
 
-\date{December 2026 (release draft v0.2; status of every claim in
+\date{December 2026 (v1; status of every claim in
 \S\ref{sec:intro} and \S\ref{sec:lean}, open items in \S\ref{sec:status})}
 
 \subjclass[2020]{Primary 91A20, 91A26; Secondary 68T05, 03D80}
@@ -124,6 +122,30 @@ declaration with KFG as a hypothesis, or a paper-only proof.
 
 \maketitle
 
+\section*{Use of AI and the author's role}
+The Lean proofs, the decomposition of the targets into lemmas, the paper-proof sketches
+and the text of this paper were produced by large-language-model agents. Proof search
+used OpenAI GPT-6.2 through the Codex CLI and Anthropic Claude Opus through Claude Code.
+Drafting, statement audits and adversarial reviews used Claude Opus and Claude Fable.
+
+Every ``statement audit'', ``reviewer'', ``adversarial review'' and ``prior-work audit''
+mentioned in this paper was a run of one of these models. None was a human referee.
+
+The author designed and built the harness in which the agents ran: a decomposition of
+each target into a directed acyclic graph of sub-goals, fallback between models of
+different providers, splitting of failed nodes, target statements that are locked and
+checked by a comparator, an axiom audit, non-vacuity files, and deterministic replay. The
+author chose the research questions and steered the direction of the work. The author
+did not write the proofs or the text of the paper.
+
+The correctness of every claim tagged \stL\ or \stK\ rests on the Lean kernel alone. The
+claims tagged \stP\ rest on arguments that were written by models and checked only by
+other models; readers should weigh them accordingly. The same holds for the assurance
+that each Lean statement says what the text says, and for the prior-work verdicts of
+Section~\ref{sec:related}. The harness is public at
+\url{https://github.com/jackylee0503/AutoResearchHarness-V2}; the code and the logs are
+described under ``Code and data availability'' at the end of Section~\ref{sec:intro}.
+
 % ==============================================================================
 \section{Introduction}\label{sec:intro}
 % ==============================================================================
@@ -147,35 +169,53 @@ its prior contains the natural threshold opponents, which exact probabilities an
 exact indifferences can it not avoid?
 
 \subsection*{Contributions}
-In order of weight, the paper contributes the following.
+We work in repeated binary matching pennies (the row player is rewarded for matching the
+column) with normalized geometric discount $\delta\in[0,1)$ and write $b:=1-\delta$. In
+order of weight, the paper contributes the following.
 \begin{enumerate}[label=(\arabic*)]
-\item \emph{Forced exact mixing} (Section~\ref{sec:forced}). A globally
-  $\varepsilon$-optimal strategy under a prior that dominates the threshold-$t$ opponent
-  must output the value $t$ \emph{exactly}, in every subtree rooted at a valid prefix and
-  within an explicit depth (Theorem~\ref{thm:A1}); the same holds for history-dependent
-  targets (Theorem~\ref{thm:A2}). This is a statement about the optimal strategy itself,
-  not about a belief class, and it is not a consequence of merging, which is asymptotic,
+\item \emph{Forced exact mixing} (Section~\ref{sec:forced}). Let $\pi$ be globally
+  $\varepsilon$-optimal with $0\le\varepsilon<t<1-\varepsilon$, and let the prior give
+  evidence at least $w$ to the tie-free histories of the threshold-$t$ opponent $C_t$
+  hard-coded on a valid prefix $s$. Then some $h\sqsupseteq s$ within an explicit depth
+  has $\pi(1\mid h)=t$ \emph{exactly} (Theorem~\ref{thm:A1}). The same holds for
+  history-dependent targets (Theorem~\ref{thm:A2}), and if the hypotheses hold at every
+  rational level the outputs of $\pi$ in the subtree lie in no finite grid
+  (Corollary~\ref{cor:grid}). This is a statement about the optimal strategy itself, not
+  about a belief class, and it is not a consequence of merging, which is asymptotic,
   on-path and approximate.
 \item \emph{The tolerance $b/2$} (Sections~\ref{sec:ties} and~\ref{sec:sharp}). Against
   the threshold-$\tfrac12$ opponent, a complete truth table at and above
-  $\varepsilon=b/2$ (Table~\ref{tab:truth}): the answer at the boundary depends on whether
-  the dominance constant is $1$. We found no prior statement about this boundary. Below
-  it, the expected number of non-tie rounds has an explicit horizon-uniform bound
-  (Theorem~\ref{thm:A3}). That bound is partially known: it is an explicit-constant
+  $\varepsilon=b/2$ (Table~\ref{tab:truth}). Above the boundary the expected number of
+  non-tie rounds can be unbounded even under a correct prior
+  (Theorem~\ref{thm:sharp}). On the boundary the answer depends on the dominance
+  constant: none at $w=1$ (Theorem~\ref{thm:E1}), unboundedly many for every $0<w<1$
+  (Theorems~\ref{thm:E2}, \ref{thm:Eplus}, Proposition~\ref{prop:E2mono}). We found no
+  prior statement about this boundary. Below it, the expected number of non-tie rounds
+  has an explicit horizon-uniform bound (Theorem~\ref{thm:A3},
+  Corollary~\ref{cor:improved}), and almost surely only finitely many rounds are non-ties
+  (Corollary~\ref{cor:as}). That bound is partially known: it is an explicit-constant
   instance, for a discounted active learner, of the bounds on periods of misprediction
   in the reputation literature \cite{FL92,Gos11}.
-\item \emph{Energy bounds} for the opponent's own mixing (Theorem~\ref{thm:fair}) and for
-  the realized saddle gap of two mutually dominating Bayesian players in a finite
-  constant-sum game (Theorem~\ref{thm:G1}), with a lower family (Theorem~\ref{thm:G3}).
-  These are partially known. The proof structure (dominance, the chain rule for relative
-  entropy, Pinsker's inequality) is that of \cite[Lemmas~3--5]{Gos11}, and the square-sum
-  form is that of \cite[Thm.~4(i)]{Hut03}. What we add is the constant $1/(2b)$ in
-  Theorem~\ref{thm:fair}(i), the statement that the opponent is pulled to a fair coin
-  (Theorem~\ref{thm:fair}(ii),(iii)), and the two-sided form for constant-sum games, for
-  which we found no prior statement.
+\item \emph{Energy bounds} for the opponent's own mixing (Theorem~\ref{thm:fair},
+  Corollary~\ref{cor:fairas}) and for the realized saddle gap of two mutually dominating
+  Bayesian players in a finite constant-sum game (Theorem~\ref{thm:G1}), with a lower
+  family (Theorem~\ref{thm:G3}). These are partially known. The proof structure
+  (dominance, the chain rule for relative entropy, Pinsker's inequality) is that of
+  \cite[Lemmas~3--5]{Gos11}, and the square-sum form is that of \cite[Thm.~4(i)]{Hut03}.
+  What we add is the constant $1/(2b)$ in Theorem~\ref{thm:fair}(i), the statement that
+  the opponent is pulled to a fair coin (Theorem~\ref{thm:fair}(ii),(iii)), and the
+  two-sided form for constant-sum games, for which we found no prior statement.
 \item \emph{A Lean~4 development} of the statements above, and of a machine-level
   instance that is conditional on the Kakutani--Fan--Glicksberg theorem (KFG) as an
-  explicit premise (Section~\ref{sec:oracle}). The instance matters for (1). The Lean
+  explicit premise (Section~\ref{sec:oracle}). From KFG alone, some strategy is globally
+  optimal under a threshold semantics for itself (Theorem~\ref{thm:S1}). On a concrete
+  machine model, a literal bridge is proved from KFG for a \emph{mixture-prior variant}
+  (Theorems~\ref{thm:S2F}, \ref{thm:lit}), and a single-component dominant prior with an
+  optimal agent exists (Theorem~\ref{thm:zeta}). The moving target holds for the literal
+  agent in an exhibited sampler algebra with the literal evidence, together with the
+  set of constants samplable in that algebra (Theorem~\ref{thm:T},
+  Remark~\ref{rem:Tlimits}(4)). Step reflective oracles are not unique
+  (Proposition~\ref{prop:BA}). The instance matters for (1). The Lean
   instances of the hypotheses of Theorem~\ref{thm:A1} on abstract priors are degenerate:
   every policy is optimal in them (Remark~\ref{rem:nv12}). The machine-level instance
   (Theorem~\ref{thm:lit}) is the only one in which an optimal agent faces dominated
@@ -199,53 +239,9 @@ Every numbered result carries one of four tags.
 Where a result is a variant of a stronger target, the target is listed as open in
 Section~\ref{sec:status}.
 
-\subsection*{Results}
-We work in repeated binary matching pennies (the row player is rewarded for matching the
-column) with
-normalized geometric discount $\delta\in[0,1)$ and write $b:=1-\delta$.
-
-\begin{itemize}
-\item \textbf{Forced exact mixing (Theorem~\ref{thm:A1}).} Let $\pi$ be globally
-  $\varepsilon$-optimal with $0\le\varepsilon<t<1-\varepsilon$, and let the prior give
-  evidence at least $w$ to the tie-free histories of the threshold-$t$ opponent $C_t$
-  hard-coded on a valid prefix $s$. Then some $h\sqsupseteq s$ with
-  $|h|<|s|+N(w,\max(t,1-t),\varepsilon,L)$ has $\pi(1\mid h)=t$ exactly.
-  Theorem~\ref{thm:A2} replaces $t$ by a moving target $t(h)$.
-  Corollary~\ref{cor:grid}: if the hypotheses hold at every rational level and
-  $\varepsilon<\tfrac12$, the output set of $\pi$ in the subtree is infinite.
-\item \textbf{Forced exact ties (Theorem~\ref{thm:A3}).} Against $C_{1/2}$ with
-  $\varepsilon<b/2$, the expected number of non-tie rounds in actual play is bounded by an
-  explicit constant times $\log(1/w)$; almost surely only finitely many rounds are
-  non-ties (Corollary~\ref{cor:as}). The patience constant $b^{-2}$ improves to $b^{-1}$
-  (Corollary~\ref{cor:improved}, a paper corollary of two Lean statements).
-\item \textbf{Fair response (Theorem~\ref{thm:fair}).} The \emph{opponent's} mixing
-  $\nu(1\mid H_j)$ satisfies
-  $\E\sum_{j<k}(\nu(1\mid H_j)-\tfrac12)^2\le(1+b^{-3})\log(1/w)$ at $\varepsilon=0$, and
-  converges to $\tfrac12$ almost surely. This is convergence, not eventual equality.
-\item \textbf{The boundary (Section~\ref{sec:sharp}).} Theorem~\ref{thm:sharp}:
-  $\varepsilon>b/2$ admits unboundedly many expected non-ties even at $w=1$.
-  Theorem~\ref{thm:E1}: at $\varepsilon=b/2$ and $w=1$ there are none.
-  Theorems~\ref{thm:E2} and~\ref{thm:Eplus}: at $\varepsilon=b/2$ and any $0<w<1$ they can
-  occur at infinitely many depths, and at rate $\Omega(k/\log k)$ in a witness.
-  Table~\ref{tab:truth} combines these statements.
-\item \textbf{Oracle layer (Section~\ref{sec:oracle}).} The semantic bridge (some strategy
-  is globally optimal under a threshold semantics for itself) is proved in Lean from KFG
-  alone (Theorem~\ref{thm:S1}). A literal machine-level bridge is proved from KFG for a
-  \emph{mixture-prior variant} (Theorems~\ref{thm:S2F} and~\ref{thm:lit}); a
-  single-component dominant prior with an optimal agent exists in the same model
-  (Theorem~\ref{thm:zeta}); and the moving target, with the exact set of constant values
-  that same-oracle samplers can force, holds for the literal agent
-  (Theorem~\ref{thm:T}). Step reflective oracles are not unique
-  (Proposition~\ref{prop:BA}).
-\item \textbf{Mutual learning (Section~\ref{sec:mutual}).} For two Bayesian players with
-  mutual dominance in a finite constant-sum game, an energy bound on the realized saddle
-  gap with constant $2(b^2+b^{-1})$ (Theorem~\ref{thm:G1}) and a lower family
-  (Theorem~\ref{thm:G3}).
-\end{itemize}
-
 \subsection*{What is and is not new}
-We audited the closest prior work theorem by theorem (Section~\ref{sec:related},
-Table~\ref{tab:audit}). The verdicts are as follows.
+The closest prior work was audited theorem by theorem, by AI models
+(Section~\ref{sec:related}, Table~\ref{tab:audit}). The verdicts are as follows.
 \begin{itemize}
 \item \emph{New, as far as we know.} The exact-value, every-subtree and explicit-depth
   form of Theorems~\ref{thm:A1} and~\ref{thm:A2}, which makes precise an informal
@@ -269,9 +265,10 @@ Table~\ref{tab:audit}). The verdicts are as follows.
 The audit has limits, stated in (O10) of Section~\ref{sec:status}.
 
 \subsection*{Provenance and limits}
-The Lean proofs were found by automated proof search against target statements fixed in
+The Lean proofs were found by LLM-based proof search against target statements fixed in
 advance, and are checked by the Lean kernel against Mathlib. Each statement was compared
-with the text of this paper by reviewers who did not write the proofs; every declaration
+with the text of this paper by AI-model reviewers, in runs separate from the ones that
+wrote the proofs; every declaration
 reports the three standard axioms only; and each target came with a Lean theorem that
 instantiates its hypotheses. Section~\ref{sec:lean} lists the declarations and the known
 caveats, and Appendix~\ref{app:artifact} records how the artifact was produced. Three
@@ -292,6 +289,19 @@ limits should be read before the theorems.
   Remark~\ref{rem:corollary}, and the obstruction argument of
   Section~\ref{sec:obstruction}.
 \end{enumerate}
+
+\subsection*{Code and data availability}
+The Lean code is at \url{https://github.com/jackylee0503/reflective-bayesian-play-lean},
+tag \lean{paper3-v0.2} (commit \lean{d25fee2}). It is a snapshot of the formalization
+repository at its commit \lean{d427735}, for Lean \lean{v4.36.0} and Mathlib
+\lean{fc4f59e5}. To check it, run \lean{lake build} and then
+\lean{lake env lean VerifyPaper3.lean}. The build and verification logs, the statement
+audits, the prior-work audits, the adversarial review reports and a numerical check of
+the construction of Theorem~\ref{thm:E2} are at
+\url{https://github.com/jackylee0503/AutoResearchHarness-V2}, branch
+\lean{phase2-walking-skeleton}, directory \lean{research/got/paper3/}. Every path of the
+form \lean{checks/...} in this paper is relative to that directory. Commit names such as
+\lean{d427735} refer to the formalization repository.
 
 % ==============================================================================
 \section{Model}\label{sec:model}
@@ -342,8 +352,8 @@ Let $P$ be a prior, $\delta\in[0,1)$, $\varepsilon\ge 0$.
 \end{definition}
 Theorems~\ref{thm:A1} and~\ref{thm:A2} assume global optimality. Theorem~\ref{thm:A3} and
 the results of Sections~\ref{sec:ties} and~\ref{sec:mutual} assume only on-path optimality.
-The witnesses of Theorems~\ref{thm:sharp}, \ref{thm:E2}, \ref{thm:Eplus} and~\ref{thm:G3}
-are \emph{shown} to be globally optimal; this is a conclusion there, not a hypothesis.
+The witnesses of Theorems~\ref{thm:sharp}, \ref{thm:E2}, \ref{thm:Eplus}, \ref{thm:G3} and
+of Proposition~\ref{prop:E2mono} are \emph{shown} to be globally optimal; this is a conclusion there, not a hypothesis.
 Global optimality is needed for forced mixing because the history at which the
 contradiction is found may lie off $\pi$'s own path. The Bayes strategy of
 \cite[Thm.~18]{WHLT25} is constructed history by history from the optimal action values
@@ -434,7 +444,8 @@ $h\sqsupseteq s$ with $|h|<|s|+N$ and $\pi(1\mid h)=t(h)$ exactly.
 With $t(\cdot)\equiv t$ and $\kappa=\min(t,1-t)-\varepsilon$ this is exactly
 Theorem~\ref{thm:A1}. We make no claim of simultaneous hits on a single path.
 Theorem~\ref{thm:A2} is stated for an abstract prior and an arbitrary target function. Its
-reading for targets that are themselves sampled by machines of the same oracle is
+reading for targets that are themselves sampled by machines, formulated through a
+sampler interface, is Theorem~\ref{thm:Tsamp}, with the literal agent in
 Theorem~\ref{thm:T}.
 
 \begin{corollary}[No finite grid; \stL]\label{cor:grid}
@@ -709,7 +720,8 @@ such that:
 \end{theorem}
 The witness is an abstract prior, opponent and policy. It is \emph{not} an instance of
 the reflective construction of \cite{WHLT25}, and the sequence $(e_j)$ is existential in
-the Lean statement. A numerical check of the construction is kept with the sources.
+the Lean statement. A numerical check of the construction is available
+(\lean{checks/check_e2_endpoint.py}; see ``Code and data availability'').
 
 \begin{theorem}[Rate on the boundary; \stL]\label{thm:Eplus}
 \leanline{\lean{Paper3.EndpointRate.endpoint_rate}}
@@ -875,7 +887,7 @@ $\KFG$ implies $\SB(\delta)$ for every real $0\le\delta<1$.
 \end{theorem}
 \begin{proof}[Proof sketch]
 Fix summable positive weights on pairs $(s,t)$. Apply KFG on the cube of all row
-probabilities $p(h)$ and all column probabilities $k_{s,t}(u)$, with the product of two
+probabilities $p(h)$ and all column probabilities $y_{s,t}(u)$, with the product of two
 correspondences: the column coordinates must obey the replay and threshold laws of
 Definition~\ref{def:ts} for the current $p$ (free at ties), and the row coordinates must
 be greedy for the action values under the mixture prior defined by the current $k$ (free
@@ -1111,7 +1123,8 @@ not the mixture of completions when a branch loses mass.
 Assume $\KFG$ and let $\delta$ be rational, $0\le\delta<1$.
 \begin{enumerate}[label=(\roman*)]
 \item There are a step reflective oracle $O$, an agent code $A$, and a same-oracle sampler
-  algebra $S$ for $\pi_A$ such that $\pi_A$ is globally $0$-optimal under $S.\zeta$, the
+  algebra $S$ for $\pi_A$ (in the sense of the interface; see
+  Remark~\ref{rem:Tlimits}(4)) such that $\pi_A$ is globally $0$-optimal under $S.\zeta$, the
   prior $S.\zeta$ has the same evidence as $\zeta^O$ at every history, and the exact-hit
   conclusion of Theorem~\ref{thm:Tsamp} holds for $\pi_A$, for every $\varepsilon\ge0$,
   every almost surely halting machine $T$ of $S$ with target bounds as there, every
@@ -1126,8 +1139,9 @@ Assume $\KFG$ and let $\delta$ be rational, $0\le\delta<1$.
 So the hypotheses of Theorem~\ref{thm:Tsamp} are jointly satisfiable, and its conclusions
 hold for an agent that is optimal under the literal mixture prior. Parts (i) and (ii) are
 two existential declarations, stated on two copies of the sampler interface
-(Remark~\ref{rem:Tlimits}(6)). Both are obtained from one witness, the instance of
-Theorem~\ref{thm:S2F} (\stK\ \lean{Paper3.LiteralBridgeFinal.sampler_literal}), but the
+(Remark~\ref{rem:Tlimits}(6)). Both are obtained from one witness, which is obtained
+from KFG and Theorem~\ref{thm:S2F}
+(\stK\ \lean{Paper3.LiteralBridgeFinal.sampler_literal}), but the
 statements do not say that the triples $(O,A,S)$ of (i) and (ii) coincide. The hit clause
 of (ii) does not repeat the phrase ``consistent with the hard-coded target opponent'',
 which is part of (i).
@@ -1220,8 +1234,8 @@ section depend on the premise $\KFG$ and how they feed one another.
   {Thm.~\ref{thm:lit}: $\LB(\delta)$ and the literal headlines (a),(b) for $\pi_A$;
    rational $\delta\in[0,1)$.};
 \node[box, text width=4.6cm] (tl) at (10.6,-1.95)
-  {Thm.~\ref{thm:T}: sampler algebra for $\pi_A$ with optimality; moving target for
-   same-oracle samplers; set equality at $\varepsilon=0$.};
+  {Thm.~\ref{thm:T}: an exhibited sampler algebra for $\pi_A$ with optimality and the
+   literal evidence; moving target and, at $\varepsilon=0$, set equality in it.};
 \draw[->] (kfg.north) |- (s1.west);
 \draw[->] (kfg.east) -- (kfg.east -| sro.west);
 \draw[->] (kfg.south) |- (ba.west);
@@ -1305,15 +1319,17 @@ saddle gap.
 \leanline{\lean{Paper3.MutualLower.mutual_lower}, \lean{Paper3.MutualLowerPinned.mutual_lower_pinned}}
 In matching pennies, for every $0\le\delta<1$ and $J\ge1$ there are policies $\pi_1,\pi_2$
 and two-component priors of measure kernels such that both players are \emph{globally}
-$0$-optimal in their own games, mutual dominance holds with $w_1=w_2=4^{-J}$, the saddle
-gap is $1$ at every history of actual play of depth $<J$ and $0$ afterwards, and hence
+$0$-optimal in their own games, mutual dominance holds with $w_1=w_2=4^{-J}$, and
 \[
   \E\sum_{j<k}\bigl(b\,g(H_j)\bigr)^2=b^2\min(k,J)\qquad\text{for every }k.
 \]
 Moreover there are histories of depth $J$ on which the opponent's mass is $1$ and the
 evidence is $w+(1-w)4^{-J}$ (row prior) and $w+(1-w)(3/4)^J$ (column prior), $w=4^{-J}$.
 \end{theorem}
-The last sentence bounds the best possible dominance constants from above, so the lower
+Since $g\in[0,1]$, the identity says that the saddle gap is $1$ at every history of
+actual play of depth $<J$ that has positive probability, and $0$ at those of depth
+$\ge J$ (\stP, one line).
+The last sentence of the theorem bounds the best possible dominance constants from above, so the lower
 bound is not an artefact of a wastefully small certificate: $\log(1/(w_1w_2))$ is of
 order $J$ for the best constants as well. With Theorem~\ref{thm:G1} at
 $\varepsilon_i=0$ this gives matching orders in $\log(1/(w_1w_2))$ at fixed $\delta$: the
@@ -1343,13 +1359,15 @@ patience is not sharp.
 \section{Related work: a theorem-by-theorem audit}\label{sec:related}
 % ==============================================================================
 
-Table~\ref{tab:audit} records, for each result, the closest prior statement we found
-and our verdict. The full audit, with derivation attempts and verbatim quotations, is
-kept with the formalization. ``Partially known'' means that the technique and the form
+Table~\ref{tab:audit} records, for each result, the closest prior statement found and
+the verdict. The audit was carried out by AI models. The full audit, with derivation
+attempts and quotations, is available (files \lean{PRIOR_WORK_AUDIT.md} and
+\lean{PRIOR_WORK_AUDIT_V02.md}; see ``Code and data availability''). ``Partially known'' means that the technique and the form
 of the statement exist in the cited work and that we name the part we could not find.
 The sources were not all read to the same depth: \cite{Hut03,Gos11,Lei16,Nac97} were
-read in the original; \cite{FL92} is known to us through \cite{Gos11}; \cite{KL94,GT08}
-through abstracts; and the full text of \cite{Jor93} was not available to us.
+read in the original; \cite{San98} in its working-paper version; \cite{FL92} is known to
+us through \cite{Gos11}; \cite{KL94,GT08,FK93,Har73} through abstracts or metadata; and
+the full text of \cite{Jor93} was not available to us.
 
 \begin{table}[ht]
 \centering\small
@@ -1357,18 +1375,18 @@ through abstracts; and the full text of \cite{Jor93} was not available to us.
 \toprule
 Result & Closest prior statement & Verdict\\
 \midrule
+Lemma~\ref{lem:detcap} & Deterministic-environment mistake bounds \cite{Hut05} & standard\\
 Thm.~\ref{thm:A1} & Informal argument in \cite[\S8]{WHLT25}: if agents do not randomize they
   either fail to learn or fail to exploit a deterministic opponent; possibility of exact
   equal values \cite[\S8]{WHLT25} & new\\
 Cor.~\ref{cor:grid} & --- & corollary of Thm.~\ref{thm:A1}\\
 Thm.~\ref{thm:A2} & none found & new (generalizes Thm.~\ref{thm:A1})\\
 Cor.~\ref{cor:as} & Merging \cite{KL93}; \cite[\S4.3, Lemma~21]{LTF16}; \cite[\S7]{WHLT25} & corollary\\
-Thm.~\ref{thm:A3} & Counts of mispredicted periods \cite{FL92}, \cite[Lemmas~4--5]{Gos11};
+Thm.~\ref{thm:A3} & Counts of mispredicted periods \cite{FL92}, \cite[Lemmas~3--5]{Gos11};
   KL bounds under dominance \cite[Thm.~1, 4]{Hut03} & partially known (explicit-constant
   instance for a discounted active learner)\\
 Thm.~\ref{thm:sharp} & Dogmatic-prior failure \cite[Ex.~27]{LTF16} (different cause) & new, elementary\\
 Thm.~\ref{thm:olcond} & \cite[Thm.~3.1, 4.1]{FTC15}; \cite[App.~C, Thm.~18, 20]{WHLT25} & corollary of Thms.~\ref{thm:A1}, \ref{thm:A3}\\
-Lemma~\ref{lem:detcap} & Deterministic-environment mistake bounds \cite{Hut05} & standard\\
 \addlinespace
 Thm.~\ref{thm:fair} & \cite[Thm.~4(i)]{Hut03}; \cite[Lemmas~3--5]{Gos11};
   \cite[Lemma~4.17, Cor.~4.20]{Lei16} & partially known (new: constant $1/(2b)$ in (i);
@@ -1386,6 +1404,8 @@ Thm.~\ref{thm:G1} & Qualitative: \cite{KL93,KL94,San98}; technique:
 Cor.~\ref{cor:G1} & (i) Thm.~\ref{thm:G1}, form of \cite{FL92,Gos11}; (ii) merging
   \cite{KL93} & (i) internal corollary; (ii) implied (with the local inequality)\\
 Thm.~\ref{thm:G3} & General tightness remark in \cite{Hut03} & new, elementary\\
+Prop.~\ref{prop:olinst}, Thms.~\ref{thm:Tsamp}, \ref{thm:T} & no prior statement found &
+  formalization\\
 Thms.~\ref{thm:S1}--\ref{thm:zeta} & \cite{FTC15}; \cite[App.~C, Thm.~18, 20]{WHLT25} &
   formalization of a variant\\
 Prop.~\ref{prop:BA} & Free crossing points of non-halting machines \cite[\S4, App.~C]{WHLT25} &
@@ -1454,7 +1474,7 @@ fixed-point construction and in the freedom at non-halting machines noted in
 Lean and claims nothing more.
 
 \emph{Later work.} \cite{WHLT25} exists in a single version (checked December 2026).
-Among its citations, \cite{Kus26} treats prediction only, and \cite{MNWH25} treats
+Among its citations, \cite{Kus26} treats prediction only, and \cite{MNW25} treats
 embedded multi-agent prediction under a shared reflective structure; neither contains
 statements on exact ranges or forced ties.
 
@@ -1472,8 +1492,8 @@ the 57 are the declarations of v0.1 and forty-six are new in v0.2.
 Table~\ref{tab:lean} names all of them.
 
 A clean-clone replay at \lean{d427735} passed. It starts from a fresh clone of the
-repository and rebuilds every project module (6439 build jobs); Mathlib and the other
-external packages are reused prebuilt and are not rebuilt. The verification file then
+repository. The build graph has 6439 jobs; the project modules among them are rebuilt,
+while Mathlib and the other external packages are reused prebuilt and are not rebuilt. The verification file then
 reports the 57 declarations with the three standard axioms only (logs
 \lean{checks/cleanreplay_d427735_build.log}, \lean{checks/cleanreplay_d427735_verify.log},
 \lean{checks/cleanreplay_d427735_time.log}). Earlier states of the development passed the
@@ -1560,24 +1580,27 @@ Thm.~\ref{thm:G3} & \lean{Paper3.MutualLower.mutual_lower};
 
 \subsection{What was checked, and by whom}
 The Lean kernel checks the proofs. What it cannot check is whether a statement says what
-the paper says. For that, the statements were compared with the paper by reviewers
-outside the proof chain, in three rounds, followed by two adversarial reviews of the
-whole draft. No Lean theorem was found false, vacuous through a false premise, or
-dependent on a non-standard axiom. The findings concerned what the theorems were
-\emph{said} to establish, and this draft incorporates them; the second review compared
-every cited declaration with its theorem in the text. The five declarations added in
-response to that review (\lean{oracle_conditional_nonneg}, \lean{literal_headlines_nonneg},
-\lean{sampler_literal_tsamp}, \lean{equality_w_one_nonvacuity}, \lean{forced_endpoint_mono})
-are short compositions or instances of earlier ones.
-% Source: AUDIT4_LATE_DECLS.md; its third caveat (forced_endpoint_mono) was resolved at d427735.
-A separate statement audit covered these five and the three declarations added just
-before them (\lean{sampler_literal_teps}, \lean{literal_headlines},
-\lean{single_component_zeta}). It found none misstated or vacuous, and recorded three
-caveats. Two are stated in the text where they apply: the sampler algebra of
-Theorem~\ref{thm:T} is an abstract witness (Remark~\ref{rem:Tlimits}(4)), and the
-instance for Theorem~\ref{thm:E1} is degenerate. The third, that
-\lean{forced_endpoint_mono} omitted two conjuncts of Theorem~\ref{thm:E2}, was resolved by
-restoring them in the declaration (Proposition~\ref{prop:E2mono}). The
+the paper says. For that, the statements were compared with the paper by AI-model
+reviewers, in runs separate from the proof search, in three rounds, followed by three
+adversarial reviews of the whole draft, also by AI models. No human referee took part.
+No Lean theorem was found false, vacuous through a false premise, or dependent on a
+non-standard axiom. The findings concerned what the theorems were \emph{said} to
+establish, and this paper incorporates them; the second and third reviews compared the
+cited declarations with their theorems in the text. The five declarations added in
+response to the second review (\lean{oracle_conditional_nonneg},
+\lean{literal_headlines_nonneg}, \lean{sampler_literal_tsamp},
+\lean{equality_w_one_nonvacuity}, \lean{forced_endpoint_mono}) are short compositions or
+instances of earlier ones. A separate statement audit, again by an AI model, covered
+these five and the three declarations added just before them
+(\lean{sampler_literal_teps}, \lean{literal_headlines}, \lean{single_component_zeta}). It
+found none misstated or vacuous, and recorded three caveats. Two are stated in the text
+where they apply: the sampler algebra of Theorem~\ref{thm:T} is an abstract witness
+(Remark~\ref{rem:Tlimits}(4)), and the instance for Theorem~\ref{thm:E1} is degenerate.
+The third was that \lean{forced_endpoint_mono} omitted two conjuncts of
+Theorem~\ref{thm:E2}. They were restored in the declaration afterwards (commit
+\lean{d427735}, Proposition~\ref{prop:E2mono}). That audit therefore saw the earlier
+version; the restored statement was compared with the text again in the third
+adversarial review, which found a match. The
 non-vacuity instance for the
 oracle-level Theorem~\ref{thm:olcond} is Theorem~\ref{thm:lit} and is therefore
 conditional on KFG. Appendix~\ref{app:artifact} describes the production process and its
@@ -1612,7 +1635,8 @@ deviations.
   Theorem~\ref{thm:sharp}; Remark~\ref{rem:corollary}; the arithmetic in the top-left cell
   of Table~\ref{tab:truth}; the no-finite-grid reading of Theorem~\ref{thm:lit}(a) after
   Corollary~\ref{cor:grid}; the claim after Theorem~\ref{thm:S1} that the uniform strategy
-  cannot serve as $\pi$; the Markov step in Remark~\ref{rem:G1limits}(2); the proof sketch
+  cannot serve as $\pi$; the Markov step in Remark~\ref{rem:G1limits}(2); the pointwise
+  reading of the energy identity after Theorem~\ref{thm:G3}; the proof sketch
   of Theorem~\ref{thm:S1} as prose (its statement is Lean, modulo KFG); and the argument
   of Section~\ref{sec:obstruction}.
 \end{enumerate}
@@ -1676,8 +1700,9 @@ deviations.
   \cite{GT08} was not read in full (abstract only); it is the most likely place for a
   statement close to Theorems~\ref{thm:fair}(i) and~\ref{thm:G1}. The full text of
   \cite{Jor93} is unread; what we say about it rests on \cite{FY01} and \cite{Nac97}. The
-  papers \cite{FL92} and \cite{KL94} are known to us through abstracts or secondary
-  accounts. The economics literature on rates of Bayesian learning in zero-sum repeated
+  papers \cite{FL92}, \cite{KL94}, \cite{FK93} and \cite{Har73} are known to us through
+  abstracts, metadata or secondary accounts, and \cite{San98} through its working-paper
+  version. The economics literature on rates of Bayesian learning in zero-sum repeated
   games was sampled only.
 \item \emph{Packaging.} One shared module for the machine model and the interfaces; a
   halting clause for the threshold codes in $\LB(\delta)$.
@@ -1702,12 +1727,13 @@ this into closeness needs a continuous selection of fixed points, which KFG does
 provide.
 
 There is a second, structural obstacle (\stP). If the crossing point of $(T,x)$ equals a
-rational $q$ and $O(T,x,q)\in(0,1)$, then any oracles $O_n\to O$ have
+rational $q$ and $O(T,x,q)\in(0,1)$, then any step reflective oracles $O_n\to O$ have
 $O_n(T,x,q)\in(0,1)$ for large $n$, and so must have crossing point exactly $q$ at $(T,x)$
 as well. Interior ties at rational thresholds are rigid. An earlier plan was to avoid them
 by a generic choice of $O$ with no crossing points at small-index rationals. \emph{That
-route is ruled out by the results of this paper.} The argument uses three facts about the
-constructions in the Lean proofs. None of them is part of a Lean statement.
+route is ruled out by the results of this paper.} The argument uses four facts about the
+constructions in the Lean proofs. None of them is part of the statement of a headline
+declaration.
 \begin{enumerate}[label=(F\arabic*)]
 \item The agent code $A$ and the comparator code $D$ of Theorem~\ref{thm:S2F}, and the
   threshold codes $M_{s,t}$ of Theorem~\ref{thm:lit}, do not depend on the oracle $O$
@@ -1716,10 +1742,19 @@ constructions in the Lean proofs. None of them is part of a Lean statement.
   answer.
 \item $D$ samples over all codes, so on some branch it has a query node about every
   pinned machine (used in the previous paragraph).
+\item The threshold code $M_{s,t}$ replays $s$, then makes the one query
+  $(A,\enc h,t)$ and outputs the complement of the answer; it halts surely. For
+  \emph{every} step reflective oracle $O$ and every code $A$ that halts almost surely on
+  encoded histories under $O$, the completed kernels $K^O_{M_{s,t}}$ satisfy the replay
+  and threshold laws of Definition~\ref{def:ts} for $\pi_A$. (This is the internal lemma
+  \lean{s2h_threshold_machines} of the module \lean{LiteralS2H}; it is compiled but is not
+  among the 57 reported declarations.)
 \end{enumerate}
-By (F1), the proof of Theorem~\ref{thm:lit}(a) applies to any step reflective oracle: it
-needs only optimality of $\pi_A$ under $\zeta^O$, which Theorem~\ref{thm:S2F} gives for
-every such $O$, and dominance by one term of the mixture. The Lean statement of
+By (F1) and (F4), the proof of Theorem~\ref{thm:lit}(a) applies to any step reflective
+oracle: it needs the threshold laws, which (F4) gives because the agent of
+Theorem~\ref{thm:S2F} halts almost surely under every such $O$; optimality of $\pi_A$
+under $\zeta^O$, which Theorem~\ref{thm:S2F} gives for every such $O$; and dominance by
+one term of the mixture. The Lean statement of
 Theorem~\ref{thm:lit} is existential in $O$, so this extension is on paper. Hence for
 rational $0\le\delta<1$ and every step reflective $O$, every rational $t\in(0,1)$ is
 attained as $\pi_A(1\mid h)$ in every valid subtree. By (F2), at each such $h$ the answer
@@ -1740,11 +1775,24 @@ the rigidity above isolates the oracle. We have neither.
 \section{Artifact and provenance}\label{app:artifact}
 % ==============================================================================
 
-\emph{Production.} Each declaration of Table~\ref{tab:lean}, except the seven named below,
-was produced by automated proof search from a target statement fixed in advance, and was
-accepted only if all of the following held:
+\emph{Who did what.} As stated in the section ``Use of AI and the author's role'', the
+proofs, the lemma decompositions, the paper-proof sketches and the text were produced by
+LLM agents (OpenAI GPT-6.2 through the Codex CLI and Anthropic Claude Opus through
+Claude Code for proof search; Claude Opus and Claude Fable for drafting, statement
+audits and adversarial reviews). Every audit and review named below was a run of one of
+these models, not a human referee. The author built the harness, chose the questions
+and steered the work, and did not write the proofs or the text. The harness, the logs
+and the reports are public; see ``Code and data availability'' in
+Section~\ref{sec:intro}.
+
+\emph{Production.} The harness decomposes each target into a directed acyclic graph of
+sub-goals, falls back between models of different providers, and splits nodes that
+fail. Each declaration of Table~\ref{tab:lean}, except the seven named below, was
+produced in this way from a target statement fixed in advance, and was accepted only if
+all of the following held:
 \begin{itemize}
-\item the proved statement and its definitions are identical to the fixed target;
+\item a comparator finds the proved statement and its definitions identical to the
+  locked target;
 \item there is no \lean{sorry}, \lean{admit} or new axiom, and the axiom report contains
   only the three standard axioms;
 \item a separate file contains a Lean theorem that instantiates the hypotheses of the
@@ -1754,36 +1802,43 @@ accepted only if all of the following held:
 
 \emph{Deviations.} The process was not uniform. Several correct proofs were first
 rejected because their non-vacuity files contained only \lean{example} blocks; those
-files were edited, the targets were fixed again, and the saved proofs were accepted by a
-manual run of the same verification step, not by the original automated run. Three
-batches of runs were resumed under a revision of the tooling that differed from the one
+files were edited, the targets were locked again, and the saved proofs were accepted by
+a manual run of the same verification step, not by the original automated run. Three
+batches of runs were resumed under a revision of the harness that differed from the one
 recorded at their start; the difference was in documents, not in code. Seven
-declarations are short compositions or instances written in response to the two
-adversarial reviews: \lean{sampler_literal_teps} and \lean{literal_headlines} (commit
-\lean{4151aa5}), and the five declarations of the final commit \lean{d427735} named in
-Section~\ref{sec:lean}. For these seven the evidence is the axiom report of the
-verification file and the clean-clone replay.
+declarations are short compositions or instances written by the agents in response to
+the adversarial reviews: \lean{sampler_literal_teps} and \lean{literal_headlines}
+(commit \lean{4151aa5}), and the five declarations named in Section~\ref{sec:lean}, which
+were added at commit \lean{57953b6}. The final commit \lean{d427735} changes one of them:
+\lean{forced_endpoint_mono} gained the two conjuncts that the audit had found missing.
+For these seven the evidence is the axiom report of the verification file and the
+clean-clone replay.
 
-\emph{Statement audits.} Three rounds of statement comparison by reviewers outside the
-proof chain covered the eleven declarations of v0.1 and two batches of v0.2. An
-adversarial review of the full list of claims followed, and then a second adversarial
-review of the draft, which compared every cited declaration with the text. The second
-review found one theorem quoted more strongly than its declaration (the set equality in
-Theorem~\ref{thm:T}); the declaration \lean{sampler_literal_tsamp} now states it. A
-final statement audit covered the eight declarations added after the third round
-(Section~\ref{sec:lean}).
+\emph{Statement audits.} All of the following were runs of AI models. Three rounds of
+statement comparison, separate from the proof search, covered the eleven declarations of
+v0.1 and two batches of v0.2. An adversarial review of the full list of claims followed,
+and then a second adversarial review of the draft, which compared every cited
+declaration with the text. The second review found one theorem quoted more strongly
+than its declaration (the set equality in Theorem~\ref{thm:T}); the declaration
+\lean{sampler_literal_tsamp} now states it. A statement audit then covered the eight
+declarations added after the third round, at commit \lean{57953b6}
+(Section~\ref{sec:lean}). A third adversarial review compared the new and changed
+declarations of the final commit with the text, including the restored
+\lean{forced_endpoint_mono}.
 
-\emph{Replays.} Besides the replay at \lean{d427735} reported in Section~\ref{sec:lean},
-the same clean-clone replay passed at two earlier commits: \lean{e3b4a56} (6425 build
-jobs) and \lean{a459ac4} (6431 build jobs). In all three, Mathlib and the other external
-packages were reused prebuilt and only the project modules were rebuilt. The logs are in
-the directory \lean{checks/} of the sources.
+\emph{Replays.} The same clean-clone replay passed at four commits: \lean{e3b4a56} (6425
+jobs in the build graph), \lean{a459ac4} (6431 jobs), \lean{57953b6} (6439 jobs, 174~s)
+and the final \lean{d427735} (6439 jobs, 96~s), which is the one reported in
+Section~\ref{sec:lean}. In all four, Mathlib and the other external packages were
+reused prebuilt and only the project modules were rebuilt. The logs are the files
+\lean{checks/cleanreplay_*}.
 
 \emph{Unrelated declarations.} The repository also contains seven declarations of an
 earlier, unrelated draft. They are not used in this paper. They are verified by a
 separate file, \lean{VerifyKnifeEdge.lean}, with the same three axioms (log
-\lean{checks/verify_knifeedge.log}); at the two earlier commits above they were still
-part of \lean{VerifyPaper3.lean}, which then had 56 and 59 commands.
+\lean{checks/cleanreplay_d427735_verify_knifeedge.log}); at the two earliest commits
+above they were still part of \lean{VerifyPaper3.lean}, which then had 56 and 59
+commands.
 
 % ==============================================================================
 \begin{thebibliography}{99}
@@ -1927,10 +1982,10 @@ part of \lean{VerifyPaper3.lean}, which then had 56 and 59 commands.
   \emph{The Lean mathematical library},
   in Proceedings of CPP 2020, ACM, 2020, pp.~367--381.
 
-\bibitem{MNWH25}
-  A.~Meulemans, R.~Nasser, M.~Wo{\l}czyk, M.~Hutter, et~al.,
-  \emph{Embedded universal predictive intelligence},
-  arXiv:2511.22226, 2025.
+\bibitem{MNW25}
+  A.~Meulemans, R.~Nasser, M.~Wo{\l}czyk, et~al.,
+  \emph{Embedded universal predictive intelligence: a coherent framework for multi-agent
+  learning}, arXiv:2511.22226, 2025.
 
 \bibitem{Nac97}
   J.~H. Nachbar,
