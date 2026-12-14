@@ -12,7 +12,7 @@
 \usepackage{tikz}
 \usetikzlibrary{positioning,arrows.meta}
 \usepackage[hidelinks]{hyperref}
-\hypersetup{pdftitle={What Does Reflective Bayesian Play Force? Exact Mixing, Exact Ties, the Equality Boundary, and Mutual Learning, with a KFG-Conditional Lean Formalization of an Oracle Bridge},pdfauthor={Junwoo Lee}}
+\hypersetup{pdftitle={What Does Reflective Bayesian Play Force? Exact Mixing, Exact Ties, and Mutual Learning},pdfauthor={Junwoo Lee}}
 
 \setlist{topsep=4pt,itemsep=2pt,parsep=0pt}
 \urlstyle{tt}
@@ -58,8 +58,7 @@
 
 \title[What Does Reflective Bayesian Play Force?]{%
   What Does Reflective Bayesian Play Force?\\
-  Exact Mixing, Exact Ties, the Equality Boundary, and Mutual Learning,
-  with a KFG-Conditional Lean Formalization of an Oracle Bridge}
+  Exact Mixing, Exact Ties, and Mutual Learning}
 
 \author{Junwoo Lee}
 \address{Friedrich-Alexander-Universit\"at Erlangen-N\"urnberg (FAU), Erlangen, Germany}
@@ -139,6 +138,20 @@ different providers, splitting of failed nodes, target statements that are locke
 checked by a comparator, an axiom audit, non-vacuity files, and deterministic replay. The
 author chose the research questions and steered the direction of the work. The author
 did not write the proofs or the text of the paper.
+
+\emph{Why this question.} The question of this paper was set by the author; it was not
+produced by the pipeline. Papers~1 and~2 of this series~\cite{Lee26a,Lee26b} place the
+impossibility on the side of computable players and show that exact history-wise Bayes
+optimality under rich priors requires breaking deterministic estimability. Reflective
+oracles are the known way around this~\cite{LTF16,WHLT25}, but they rest on a strong
+assumption about the players' computational power. Within the grain-of-truth programme,
+the author regards the following question, which arose in passing from the first two
+papers to the third, as one that has to be answered: what does that escape route itself
+force on the players? Having read the results, the author believes that they answer part
+of it: near-optimal reflective play is forced to produce exact mixing and exact ties,
+not merely allowed to, and the tolerance at which this stops is located. Which parts are
+proved in Lean, which assume KFG and which are paper-only is stated for every result
+below.
 
 The correctness of every claim tagged \stL\ rests on the Lean kernel alone, and of every
 claim tagged \stK\ on the Lean kernel together with the classical Kakutani--Fan--Glicksberg

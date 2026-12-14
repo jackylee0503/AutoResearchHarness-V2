@@ -236,7 +236,7 @@ Concretely, we make four contributions, all machine-checked in Lean~4:
   \code{lake comparator --paranoid} and a clean-clone \lean{VerifyPaper2.lean} build.
 \end{enumerate}
 
-\section{Preliminaries and Abstract Framework}\label{sec:setting}
+\section{Preliminaries and abstract framework}\label{sec:setting}
 
 We adopt the repeated-game model of~\cite{Lee26a}. Fix $m, n \ge 1$ and write
 $[m] = \{0,\dots,m-1\}$, $[n] = \{0,\dots,n-1\}$. A stage payoff matrix
@@ -358,7 +358,7 @@ $\BRClosed(\Pi, G, P, \delta)$, if some $\pi^* \in \Pi$ is exactly Bayes-optimal
 $(G, P, \delta)$.
 \end{definition}
 
-\section{Removing Prior-Side Assumptions (H1, H2, H4)}\label{sec:prior}
+\section{Removing prior-side assumptions (H1, H2, H4)}\label{sec:prior}
 
 We first show that the prior-side restrictions of~\cite{Lee26a}---fixed-prefix
 compilation, deterministic opponent components, and semimeasure termination defects---can
@@ -483,7 +483,7 @@ along the computable counter-opponent $K_\pi$ (which uses $\DetEst$ for its pure
 selector). Hence no $\SelfDom$ assumption is required and $\varepsilon$ depends only on
 $(G, \sigma, g)$.
 
-\section{Turing Relativization and the Abstract Theorem}\label{sec:abstract}
+\section{Turing relativization and the abstract theorem}\label{sec:abstract}
 
 We next investigate whether raising the agent's computational power overcomes the
 obstruction.
@@ -580,7 +580,7 @@ $\delta < \delta_1$):
   which is impossible when $\eta, \varepsilon_0 = O(\alpha^2 \mu / m)$.
 \end{enumerate}
 
-\section{The Deterministic-Estimability Boundary}\label{sec:boundary}
+\section{The deterministic-estimability boundary}\label{sec:boundary}
 
 We now show that breaking $\DetEst_\C$ is necessary for exact history-wise Bayes
 optimality under rich priors, and that internal coin-flip sampling at the computable
@@ -634,7 +634,7 @@ the third paper of this series~\cite{Lee26c} takes a first step for repeated mat
 pennies.
 \end{remark}
 
-\section{Formalization and Auditability in Lean~4}\label{sec:lean}
+\section{Formalization and auditability in Lean~4}\label{sec:lean}
 
 Every theorem, proposition, and corollary in Sections~\ref{sec:prior}--\ref{sec:boundary}
 is formally verified in Lean~4 (\lean{leanprover/lean4:v4.36.0})~\cite{Lean4} with
@@ -715,7 +715,7 @@ session directed by the author, outside the automated loop:
   harness.
 \end{enumerate}
 
-\section{Related Work}\label{sec:related}
+\section{Related work}\label{sec:related}
 
 \paragraph{Nachbar, Norman, and measure-valued beliefs.}
 Nachbar~\cite[Prop.~4]{Nac97} showed that if a belief gives weight to all
@@ -757,7 +757,7 @@ escape Nachbar's impossibility by violating Purity; accordingly, we do not claim
 Corollary~\ref{cor:b1} or Proposition~\ref{prop:sampler} as novel discoveries, but as
 formalizations within our uniform-$\varepsilon$, self-dominating framework.
 
-\section{Open Problems}\label{sec:open}
+\section{Open problems}\label{sec:open}
 
 Several questions remain open for future work:
 \begin{enumerate}[label=(\arabic*)]
@@ -786,7 +786,7 @@ Several questions remain open for future work:
 \end{enumerate}
 
 \appendix
-\section{Core Lean~4 Definitions and Statements}\label{app:lean}
+\section{Core Lean~4 definitions and statements}\label{app:lean}
 
 We reproduce the primary formal definitions and statements from
 \lean{GrainOfTruth/Games/} for direct auditability.
@@ -906,9 +906,8 @@ theorem br_closed_incompatible :
 
 \bibitem{Lee26c}
   J.~Lee,
-  \emph{What does reflective Bayesian play force? Exact mixing, exact ties, the equality
-  boundary, and mutual learning, with a KFG-conditional Lean formalization of an oracle
-  bridge}, preprint, 2026 (Lean~4 code:
+  \emph{What does reflective Bayesian play force? Exact mixing, exact ties, and mutual
+  learning}, preprint, 2026 (Lean~4 code:
   \url{https://github.com/jackylee0503/reflective-bayesian-play-lean}, tag
   \lean{paper3-v0.2}).
 

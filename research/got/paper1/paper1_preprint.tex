@@ -259,7 +259,7 @@ formalization, Section~\ref{sec:related} discusses related work, and
 Section~\ref{sec:open} records limitations and open problems. Appendix~\ref{app:stmt}
 reproduces the core Lean~4 definitions and formal statement of Theorem~\ref{thm:main}.
 
-\section{Preliminaries and Model}\label{sec:setting}
+\section{Preliminaries and model}\label{sec:setting}
 
 Fix integers $m, n \ge 1$ and write $[m] = \{0,\dots,m-1\}$ and $[n] = \{0,\dots,n-1\}$.
 In each round $t \in \N$, Player~1 (the learner) chooses a row $a_t \in [m]$ and the
@@ -398,7 +398,7 @@ $\GameClass$. Because Theorem~\ref{thm:main} quantifies $\forall G\,\exists\vare
 bundling the witness $(c, v, \gamma)$ into $G$ is immaterial to the existential statement
 for a given payoff matrix $u$.
 
-\section{Main Results}\label{sec:main}
+\section{Main results}\label{sec:main}
 
 \begin{theorem}[Uniform impossibility]\label{thm:main}
 Let $m, n \ge 1$ and let $U$ be a prefix-compiled universal machine for $m \times n$
@@ -452,7 +452,7 @@ Theorem~\ref{thm:main} fails. Thus a zero-counter restriction (or an alternative
 semimeasure semantics) is required in the present axiomatic framework.
 \end{remark}
 
-\section{Proof Overview}\label{sec:proof}
+\section{Proof overview}\label{sec:proof}
 
 Theorem~\ref{thm:main} is established by the machine-checked proof
 \lean{t3_finite_proof} in \lean{Games/FiniteGames.lean} (Section~\ref{sec:lean}). This
@@ -670,7 +670,7 @@ Section~\ref{sec:setting}, occupying roughly 200 lines at the top of
 does not appear in the statement. Appendix~\ref{app:stmt} reproduces the core structures
 and theorem signature for direct inspection.
 
-\section{Related Work}\label{sec:related}
+\section{Related work}\label{sec:related}
 
 \paragraph{Nachbar and Bayesian learning in repeated games.}
 Nachbar~\cite[Prop.~4]{Nac97} showed that if a player's belief gives weight to all
@@ -727,7 +727,7 @@ comparator $\rho$ is not by itself a novelty: at any fixed history and discount,
 deterministic policy tree approximates optimal discounted value to within $\delta^N$ in
 normalized value after $N$ steps.
 
-\section{Limitations and Open Problems}\label{sec:open}
+\section{Limitations and open problems}\label{sec:open}
 
 Several limitations delimit the scope of Theorem~\ref{thm:main}:
 \begin{enumerate}
@@ -781,7 +781,7 @@ Theorem~\ref{thm:main} (the supremum over computable policies equals the supremu
 all policies).
 
 \appendix
-\section{Core Lean~4 Definitions and Formal Statement}\label{app:stmt}
+\section{Core Lean~4 definitions and formal statement}\label{app:stmt}
 
 For ease of auditing, we reproduce the key structures and formal statement of
 Theorem~\ref{thm:main} from \lean{Games/FiniteGames.lean}. Note that
@@ -863,9 +863,8 @@ theorem t3_finite_proof : T3FiniteStatement
 
 \bibitem{Lee26c}
   J.~Lee,
-  \emph{What does reflective Bayesian play force? Exact mixing, exact ties, the equality
-  boundary, and mutual learning, with a KFG-conditional Lean formalization of an oracle
-  bridge}, preprint, 2026 (Lean~4 code:
+  \emph{What does reflective Bayesian play force? Exact mixing, exact ties, and mutual
+  learning}, preprint, 2026 (Lean~4 code:
   \url{https://github.com/jackylee0503/reflective-bayesian-play-lean}, tag
   \lean{paper3-v0.2}).
 
