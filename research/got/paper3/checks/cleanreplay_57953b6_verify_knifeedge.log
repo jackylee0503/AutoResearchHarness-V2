@@ -1,0 +1,13 @@
+'GrainOfTruth.Games.OffSupportDiscountCounterexample.off_support_discount_counterexample' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'GrainOfTruth.Games.MatchingPenniesDiscountCountability.matching_pennies_discount_countability' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'GrainOfTruth.Games.OracleMismatchImpossibility.oracle_mismatch_impossibility' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'GrainOfTruth.Games.ApproxBoundary.approx_boundary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GrainOfTruth.Games.RationalMetaGoT.rational_metagot' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GrainOfTruth.Games.ZeroSumGen.zero_sum_gen' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GrainOfTruth.Games.MetaGoTRegress.meta_got_regress' depends on axioms: [propext, Classical.choice, Quot.sound]
