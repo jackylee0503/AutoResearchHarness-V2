@@ -1,15 +1,37 @@
-% Compile with XeLaTeX or Tectonic
+% Compile with pdfLaTeX (arXiv default); also compiles with XeLaTeX/Tectonic
 \documentclass[11pt,a4paper,reqno]{amsart}
 
 \usepackage[margin=1.1in]{geometry}
 \usepackage{amsmath,amssymb,amsthm,mathtools}
 \usepackage{booktabs,tabularx,array,enumitem}
-\usepackage[no-math]{fontspec}
-\IfFontExistsTF{DejaVu Sans Mono}{\setmonofont[Scale=0.82]{DejaVu Sans Mono}}{%
-  \setmonofont[Scale=0.82]{Menlo}}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{upquote}
+% Unicode in the reproduced Lean code (pdfLaTeX); harmless under XeLaTeX/Tectonic
+\ifdefined\DeclareUnicodeCharacter
+  \DeclareUnicodeCharacter{2200}{\ensuremath{\forall}}
+  \DeclareUnicodeCharacter{2203}{\ensuremath{\exists}}
+  \DeclareUnicodeCharacter{2192}{\ensuremath{\rightarrow}}
+  \DeclareUnicodeCharacter{2227}{\ensuremath{\wedge}}
+  \DeclareUnicodeCharacter{2264}{\ensuremath{\le}}
+  \DeclareUnicodeCharacter{2265}{\ensuremath{\ge}}
+  \DeclareUnicodeCharacter{2211}{\ensuremath{\Sigma}}
+  \DeclareUnicodeCharacter{221E}{\ensuremath{\infty}}
+  \DeclareUnicodeCharacter{2115}{\ensuremath{\mathbb{N}}}
+  \DeclareUnicodeCharacter{211A}{\ensuremath{\mathbb{Q}}}
+  \DeclareUnicodeCharacter{211D}{\ensuremath{\mathbb{R}}}
+  \DeclareUnicodeCharacter{03B4}{\ensuremath{\delta}}
+  \DeclareUnicodeCharacter{03B5}{\ensuremath{\varepsilon}}
+  \DeclareUnicodeCharacter{03C0}{\ensuremath{\pi}}
+  \DeclareUnicodeCharacter{03C1}{\ensuremath{\rho}}
+  \DeclareUnicodeCharacter{00AC}{\ensuremath{\neg}}
+\fi
+\PassOptionsToPackage{obeyspaces,spaces}{url}
 \usepackage{xurl}
 \usepackage{microtype}
 \usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Where Oracles Are Needed for a Computable Grain of Truth: Prior Relaxations, Turing Relativization, and the Deterministic-Estimability Boundary},pdfauthor={Junwoo Lee}}
 
 \setlist{topsep=4pt,itemsep=2pt,parsep=0pt}
 \urlstyle{tt}
@@ -30,6 +52,7 @@
 
 % Macros
 \newcommand{\lean}[1]{\nolinkurl{#1}}
+\newcommand{\code}[1]{\nolinkurl{#1}}% commands with spaces (url option obeyspaces)
 \newcommand{\Hist}{\mathcal{H}}
 \newcommand{\GameClass}{\mathcal{G}_{m,n}}
 \newcommand{\NV}{\overline{V}}
@@ -48,9 +71,9 @@
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 
 \title[Oracles and a Computable Grain of Truth]{%
-  Where Oracles Are Needed for a Computable Grain of Truth:\\
-  Prior Relaxations, Turing Relativization, and the\\
-  Deterministic-Estimability Boundary}
+  Where Oracles Are Needed\\ for a Computable Grain of Truth:\\
+  Prior Relaxations, Turing Relativization,\\
+  and the Deterministic-Estimability Boundary}
 
 \author{Junwoo Lee}
 \address{Friedrich-Alexander-Universit\"at Erlangen-N\"urnberg (FAU), Erlangen, Germany}
@@ -85,13 +108,35 @@ formally verified in Lean~4.
 
 \maketitle
 
+\section*{Use of AI and the author's role}
+The Lean proofs, the decomposition of the targets into lemmas, the paper-proof sketches
+and the text of this paper were produced by large-language-model agents: OpenAI GPT
+models (GPT-6.2) through the Codex CLI, Anthropic Claude models (Claude Opus, Claude
+Haiku) through Claude Code and a second agent command-line tool, and Google Gemini
+models. Every ``adversarial review'' mentioned in this paper was a run of one of
+these models, not a human referee.
+
+The author designed and built the harness in which the agents ran: a decomposition of
+each target into a directed acyclic graph of sub-goals, fallback between models of
+different providers, splitting of failed nodes, target statements that are locked and
+checked by a comparator, an axiom audit, non-vacuity files, and deterministic replay. The
+author chose the research questions and steered the direction of the work. The author
+did not write the proofs or the text of the paper.
+
+The correctness of every formally verified claim rests on the Lean kernel alone. The
+remarks marked as unformalized, the assurance that each Lean statement says what the
+text says, and the characterization of prior work rest on text written by models and
+checked by other models; readers should weigh them accordingly. The harness is public at
+\url{https://github.com/jackylee0503/AutoResearchHarness-V2}.
+
+
 \section{Introduction}\label{sec:intro}
 
 In the Kalai--Lehrer model of rational learning~\cite{KL93}, Bayesian players in an
 infinitely repeated game whose priors satisfy absolute continuity---in particular, a
 \emph{grain of truth} assigning strictly positive prior probability to the opponent's
 true strategy---converge asymptotically to $\varepsilon$-Nash play. Nachbar~\cite{Nac97,Nac05}
-established measure-theoretic obstructions showing that conventional belief-class and
+established obstructions under measure-valued beliefs showing that conventional belief-class and
 optimality requirements conflict, whereas Leike, Taylor, and Fallenstein~\cite{LTF16}
 resolved the grain of truth problem positively using reflective oracles~\cite{FTC15}, and
 Wyeth et al.~\cite{WHLT25} extended this positive framework to limit-computable
@@ -118,6 +163,10 @@ impossibility:
 It also leaves open whether equipping the learner with an arbitrary deterministic Turing
 oracle $X : \N \to \{0,1\}$ overcomes the obstruction.
 
+This is the second of three papers. The first~\cite{Lee26a} proves the baseline theorem;
+the third~\cite{Lee26c} turns to reflective-oracle players, for which a grain of truth is
+possible, and asks which exact mixing and exact ties near-optimality forces.
+
 \begin{table}[t]
 \centering\small
 \begin{tabularx}{\linewidth}{@{}p{0.15\linewidth}p{0.26\linewidth}Xp{0.16\linewidth}@{}}
@@ -138,9 +187,11 @@ Oracle $X$ & Deterministic Turing oracle $X$ & \textbf{Insufficient.} Impossibil
 \textbf{H5} & Deterministic estimability ($\DetEst_\C$) & Common sufficient mechanism
   under $\SelfDom$ (Thm.~\ref{thm:abstract}), incompatible with $\BRClosed$
   (Cor.~\ref{cor:b1}); computable samplers collapse to $\DetEst$ (Prop.~\ref{prop:sampler}). & Lean~4 \\
-\textbf{H3}, \textbf{H6} & Zero-counter; uniform optimality & Related models indicate
-  \textbf{H6} cannot be dropped~\cite[Thm.~5.13]{Lei16}, \cite{FY03}. \textbf{H3} open
-  for effective machines. & Literature / Open \\
+\textbf{H3}, \textbf{H6} & Zero-counter; uniform optimality & Relaxing \textbf{H6} can restore
+  positive results in related models: computable policies are ex-ante
+  $\varepsilon$-optimal in the single-agent setting~\cite[Thm.~5.13]{Lei16}, and
+  non-Bayesian hypothesis-testing learners reach approximate Nash play~\cite{FY03}.
+  \textbf{H3} open for effective machines. & Literature / Open \\
 \bottomrule
 \end{tabularx}
 \caption{Assumption-decomposition map from the baseline theorem~\cite{Lee26a} toward
@@ -187,7 +238,7 @@ Concretely, we make four contributions, all machine-checked in Lean~4:
   Every theorem, proposition, and corollary in this paper is formally verified in Lean~4
   (\lean{leanprover/lean4:v4.36.0}) with Mathlib using only the three standard axioms
   \lean{propext}, \lean{Classical.choice}, and \lean{Quot.sound}, audited via
-  \lean{lake comparator --paranoid} and a clean-clone \lean{Verify.lean} build.
+  \code{lake comparator --paranoid} and a clean-clone \lean{VerifyPaper2.lean} build.
 \end{enumerate}
 
 \section{Preliminaries and Abstract Framework}\label{sec:setting}
@@ -216,7 +267,7 @@ termination-as-zero-reward convention are defined as in~\cite{Lee26a} (see
 Appendix~\ref{app:lean}).
 
 Recall from~\cite{Lee26a} that $G = (u, c, v, \gamma) \in \GameClass$ (in Lean,
-\lean{RewardableZeroCounterGame m n}) satisfies: \textbf{(G1)} $u(a, c(a)) = 0$ for all
+\code{RewardableZeroCounterGame m n}) satisfies: \textbf{(G1)} $u(a, c(a)) = 0$ for all
 $a$; \textbf{(G2)} for each $a$ some $r$ has $u(r, c(a)) > 0$; \textbf{(G3)} every mixed
 row strategy $p \in \Delta([m])$ has a column $b$ with $\sum_a p(a) u(a,b) \le v$; and
 \textbf{(G4)} every row $a$ has a column $b$ with $u(a,b) \ge v + \gamma$ ($v, \gamma > 0$).
@@ -247,8 +298,10 @@ satisfying:
 \end{definition}
 
 Canonical examples are $\C_{\mathrm{comp}}$ (all computable functions) and $\C_X$ (all
-$X$-computable functions, given by upstream Mathlib's \lean{ComputableIn (oracleSet X)}
-in \lean{Mathlib.Computability.RecursiveIn}) for any deterministic oracle
+$X$-computable functions, given by \code{ComputableIn (oracleSet X)}, where
+\lean{ComputableIn} is upstream Mathlib's oracle-computability predicate from
+\lean{Mathlib.Computability.RecursiveIn} and \lean{oracleSet X} is our singleton oracle
+set $\{n \mapsto [X(n)]\}$ defined in \lean{Games/Task3A.lean}) for any deterministic oracle
 $X : \N \to \{0,1\}$.
 
 \begin{definition}[Deterministic $\C$-estimability]\label{def:detest}
@@ -310,7 +363,7 @@ $\BRClosed(\Pi, G, P, \delta)$, if some $\pi^* \in \Pi$ is exactly Bayes-optimal
 $(G, P, \delta)$.
 \end{definition}
 
-\section{Removing Prior-Side Assumptions (\textbf{H1}, \textbf{H2}, \textbf{H4})}\label{sec:prior}
+\section{Removing Prior-Side Assumptions (H1, H2, H4)}\label{sec:prior}
 
 We first show that the prior-side restrictions of~\cite{Lee26a}---fixed-prefix
 compilation, deterministic opponent components, and semimeasure termination defects---can
@@ -351,8 +404,8 @@ prefix machine without assuming fixed-prefix compilation separately.
 \end{proposition}
 
 While Proposition~\ref{prop:adj} shows that fixed-prefix compilation follows from
-adjunction universality (note that weaker non-adjunction notions of universality
-exist~\cite{WSH13}), the next theorem dispenses with universal machines entirely by
+adjunction universality (note that, for priors, universal dominance is strictly
+weaker than being a universal mixture~\cite[Thm.~16]{WSH13}), the next theorem dispenses with universal machines entirely by
 working directly with $\SelfDom$.
 
 \subsection{Universal conditional-l.s.c.\ stochastic mixtures (\textbf{H1} and \textbf{H2})}
@@ -385,7 +438,8 @@ $\mathrm{emb}$ with uniform weight factor $\alpha_f > 0$.
 
 \subsection{Measure-valued beliefs (\textbf{H4})}
 
-Inspired by semimeasure ``hell'' constructions~\cite{LH15,WH25}, one might hypothesize
+Inspired by ``hell'' constructions~\cite{LH15} and the death interpretation of
+semimeasure loss~\cite{WH25}, one might hypothesize
 that impossibility is caused by missing semimeasure mass. The next two theorems show
 that removing semimeasure defects does not eliminate uniform impossibility under
 self-dominance or on positive-security games.
@@ -572,26 +626,31 @@ $\DetEst$ without an external probabilistic oracle mechanism such as a reflectiv
 
 \begin{remark}[Reflective oracles and open boundary questions]\label{rem:refl}
 Reflective oracles~\cite{FTC15,LTF16,WHLT25} escape Corollary~\ref{cor:b1} by
-randomizing on exact ties (violating Purity~\cite[Sec.~8]{WHLT25}). Note that
+violating Purity~\cite[Sec.~8]{WHLT25}: reflective-oracle-computable policies can
+randomize in ways that no deterministic policy in the class tracks (and the oracle can
+make action values exactly equal, so that randomization is optimal). Note that
 \cite{LTF16,WHLT25} establish positive results for estimable (e.g., computable) discount
 factors and completed reflective-oracle mixtures. Determining the exact structural
 conditions under which a fixed reflective oracle $O$ achieves exact history-wise Bayes
 optimality across all real discount factors $\delta \in [0,1)$---and how off-support
 punishment, measure completion, and self-dominance interact in reflective-oracle
-priors---is a natural direction for a dedicated follow-up study (Section~\ref{sec:open}).
+priors---is a natural direction for a dedicated follow-up study (Section~\ref{sec:open});
+the third paper of this series~\cite{Lee26c} takes a first step for repeated matching
+pennies.
 \end{remark}
 
 \section{Formalization and Auditability in Lean~4}\label{sec:lean}
 
 Every theorem, proposition, and corollary in Sections~\ref{sec:prior}--\ref{sec:boundary}
 is formally verified in Lean~4 (\lean{leanprover/lean4:v4.36.0})~\cite{Lean4} with
-Mathlib (\lean{v4.36.0})~\cite{Mathlib}. The companion baseline repository is available at
+Mathlib (\lean{v4.36.0})~\cite{Mathlib}. The modules for this paper are in the public
+repository of the companion paper~\cite{Lee26a},
 \begin{center}
 \url{https://github.com/jackylee0503/computable-grain-of-truth}
 \end{center}
-and the extension modules for this paper (commit \lean{e3769f4}, verified from a clean
-clone via \lean{lake build} and \lean{lake env lean Verify.lean}) reside under
-\lean{Library/GrainOfTruth/Games/}. Table~\ref{tab:lean-map} gives the exact
+at tag \lean{paper2-v1} (commit \lean{552e813}), under \lean{GrainOfTruth/Games/}; the
+file \lean{VerifyPaper2.lean} prints the axioms of the headline declarations.
+Table~\ref{tab:lean-map} gives the exact
 correspondence between paper statements and formal theorem declarations.
 
 \begin{table}[t]
@@ -611,41 +670,42 @@ Cor.~\ref{cor:b1} (\textbf{H5}) & \lean{br_closed_incompatible} & \lean{H5BRClos
 Prop.~\ref{prop:sampler} (\textbf{H5}) & \lean{almost_sure_sampler_is_computable} & \lean{H5SamplerCollapse.lean} \\
 \bottomrule
 \end{tabularx}
-\caption{Paper-to-Lean correspondence across \lean{Library/GrainOfTruth/Games/}
-(namespaces match the filenames, e.g., \lean{GrainOfTruth.Games.AdjunctionUTM},
+\caption{Paper-to-Lean correspondence across \lean{GrainOfTruth/Games/}
+(each file declares its own namespace, e.g., \lean{GrainOfTruth.Games.AdjunctionUTM},
 \lean{H5Abstract}, \lean{H5Corollaries}, \lean{H5BRClosedIncompatible}). Running
-\lean{lake env lean Verify.lean} checks all 12 headline theorems and prints exclusively
-\lean{[propext, Classical.choice, Quot.sound]} for each.}
+\code{lake env lean VerifyPaper2.lean} checks all 12 headline declarations and prints exclusively
+\code{[propext, Classical.choice, Quot.sound]} for each.}
 \label{tab:lean-map}
 \end{table}
 
 \subsection{Verification guarantees and audit protocol}
-Building the library (\lean{lake build Library}) completes in 6,332 jobs with zero errors
-and zero \lean{sorry}. Rebuilding all nine headline modules from a clean git clone (with
-zero prebuilt library \lean{.olean} files, reusing only the cached Mathlib packages
-directory) completes cleanly in 6,197 jobs. Running \lean{lake env lean Verify.lean}
-checks all 12 headline theorems in Table~\ref{tab:lean-map} and prints exclusively the
-three standard axioms \lean{[propext, Classical.choice, Quot.sound]} for every theorem.
-In addition, all underlying library modules were audited on macOS with the Lean~4
-kernel-level declaration comparator (\lean{lake comparator --paranoid} invoked with
-\lean{--inadvisably-no-sandbox} under macOS), verifying that exported theorem types and
+Building the repository from a fresh clone at tag \lean{paper2-v1} (\code{lake build},
+reusing only the Mathlib package directory) completes in 6,232 jobs with zero errors and
+zero \lean{sorry}. Running \code{lake env lean VerifyPaper2.lean} checks the 12
+headline declarations in Table~\ref{tab:lean-map} and prints exclusively the three
+standard axioms \code{[propext, Classical.choice, Quot.sound]} for every one of them;
+the repository's continuous integration repeats this check and fails on \lean{sorryAx}.
+In addition, during proof search every library module was audited on macOS with the Lean~4
+kernel-level declaration comparator (\code{lake comparator --paranoid} invoked with
+\lean{--inadvisably-no-sandbox}), verifying that exported theorem types and
 their transitive definition closures match locked reference hashes with zero non-standard
 axioms and zero violations.
 
-\subsection{AI-assisted pipeline and human interventions}
+\subsection{AI-assisted pipeline and interventions outside the automated search}
 The proofs were discovered and formalized using an automated multi-model proof-search
 harness (pairing paper-sketching, adversarial review, and Lean~4 proof search gated by
 locked statements and non-vacuity checks), with deterministic event-log replay matching
 final states across all production runs (noting the archived-copy repair exception in
 item~2 below). Scientific trust rests solely on the Lean~4 kernel and paranoid
-comparator audits. For complete transparency, we record the two points where manual
-intervention occurred:
+comparator audits. For complete transparency, we record the two points where the automated search was not
+used end to end. Both steps were carried out in an interactive language-model coding
+session directed by the author, outside the automated loop:
 \begin{enumerate}
 \item \emph{Oracle~$X$ assembly (Theorem~\ref{thm:oracleX}).}
   \lean{Games/OracleXImpossibility.lean} composes \lean{Games/Task3AUniversalMixture.lean}
   with \lean{Games/Task3A.lean}. The automated search proved the bounded-discount node
   and a near-one node whose proof did not use its blueprint's $n \ge 3$ restriction.
-  Those two verified nodes were assembled manually into \lean{Games/Task3A.lean} without
+  Those two verified nodes were assembled into \lean{Games/Task3A.lean} without
   the $n \ge 3$ hypothesis, re-locked against the exact statement of
   Theorem~\ref{thm:oracleX}, and verified by the paranoid comparator and non-vacuity
   checks.
@@ -653,7 +713,7 @@ intervention occurred:
   \lean{Games/H4MeasureImpossibility.lean} composes \lean{Games/H4MeasurePrior.lean} with
   \lean{Games/Task1b2.lean}. A parallel-run rollback race corrupted the archived copy of
   an already gate-verified proof of \lean{Games/H4MeasurePrior.lean}. Two proof lines in
-  the internal witness construction \lean{eval_measure} were repaired manually; the
+  the internal witness construction \lean{eval_measure} were repaired outside the automated loop; the
   locked statement \lean{MeasurePriorExistsStatement} and all definitions in its closure
   remained byte-identical to the original specification, as verified by the paranoid
   comparator and non-vacuity checks. The race condition was subsequently fixed in the
@@ -663,20 +723,31 @@ intervention occurred:
 \section{Related Work}\label{sec:related}
 
 \paragraph{Nachbar, Norman, and measure-valued beliefs.}
-Nachbar~\cite[Prop.~5]{Nac97} established a uniform approximate-optimality obstruction
-for myopic players under measure-valued beliefs and noted in~\cite[Rem.~7]{Nac97} that
-extending to patient randomized players in nongeneric games such as matching pennies was
-open. Subsequent work by Nachbar~\cite{Nac05} studied belief-class incompatibilities for
-patient players, while Norman~\cite{Nor22} established possibility conditions delineating
-when Bayesian learning in repeated games can succeed. Theorem~\ref{thm:t2plus} proves a
-$(\delta, P)$-uniform margin for all positive-security games in $\GameClass$, while
-Theorem~\ref{thm:h4a} shows that under self-dominance, measure-kernel priors remain
+Nachbar~\cite[Prop.~4]{Nac97} showed that if a belief gives weight to all
+Turing-implementable pure strategies, no such strategy is a uniform $\varepsilon$-best
+response, and under his Assumption~M (satisfied by matching pennies and rock--paper--scissors) a single
+$\varepsilon$ works for every discount factor and every such belief.
+In~\cite[Prop.~5]{Nac97} he established the analogous obstruction for myopic players
+whose beliefs give weight to all strategies implementable by randomizing Turing machines,
+and noted in~\cite[Rem.~7]{Nac97} that the extent to which this extends to patient
+players was unknown in general, although it does extend for some nongeneric stage games
+such as matching pennies. Subsequent work by Nachbar~\cite{Nac05} showed that, for a large
+class of stage games and every discount factor, no beliefs are simultaneously learnable,
+sufficiently diverse, and consistent, while Norman~\cite{Nor22} showed that, if only
+optimal play must be learnable, Bayesian learning can succeed in an important class of
+games including coordination games. Theorem~\ref{thm:t2plus} proves, for computable
+\emph{randomized} policies, a single margin uniform in both the discount factor and the
+measure prior on all positive-security games in $\GameClass$. For pure strategies such a
+margin is already in~\cite[Prop.~4(2)]{Nac97}, and for randomizing players in matching
+pennies Nachbar states in~\cite[Rem.~7]{Nac97} that Proposition~5 extends to patient
+players; Theorem~\ref{thm:t2plus} covers every positive-security game in $\GameClass$
+with an explicit $(\delta,P)$-uniform margin. Meanwhile, Theorem~\ref{thm:h4a} shows that under self-dominance, measure-kernel priors remain
 impossible even for zero-security games.
 
 \paragraph{Leike--Hutter and semimeasure semantics.}
-Leike and Hutter~\cite{LH15} demonstrated how dogmatic priors and semimeasure ``hell''
-obstruct exploration, and Wyeth and Hutter~\cite{WH25} compared death and ignorance
-semantics for semimeasures. Theorem~\ref{thm:h4a} shows that in our repeated-game
+Leike and Hutter~\cite{LH15} showed how dogmatic priors that threaten a zero-reward
+``hell'' can prevent exploration, and Wyeth and Hutter~\cite{WH25} compared ``death''
+and ``ignorance'' interpretations of semimeasure loss. Theorem~\ref{thm:h4a} shows that in our repeated-game
 setting, eliminating missing semimeasure mass does not restore a computable grain of
 truth. Leike and Hutter~\cite{LH18} analyzed the arithmetical-hierarchy hardness of
 AIXI; Theorem~\ref{thm:oracleX} complements this by showing that uniform local
@@ -703,8 +774,9 @@ Several questions remain open for future work:
 \item \textbf{Effective machines without (G1) (\textbf{H3}).} Does uniform impossibility
   survive for all-positive payoff games under effective universal machines (where
   $(p, h) \mapsto \eval(p, h)$ is jointly partial recursive)?
-\item \textbf{Intermediate optimality ladder (\textbf{H6}).} Between ex-ante optimality
-  (possible~\cite[Thm.~5.13]{Lei16}) and uniform history-wise optimality (impossible),
+\item \textbf{Intermediate optimality ladder (\textbf{H6}).} Between ex-ante
+  $\varepsilon$-optimality (achievable by computable policies in the single-agent
+  setting~\cite[Thm.~5.13]{Lei16}) and uniform history-wise optimality (impossible),
   where does the boundary lie for intermediate notions such as $\pi$-almost-every-history
   optimality?
 \item \textbf{Non-self-dominating priors and joint l.s.c.\ mixtures.} Does impossibility
@@ -722,7 +794,7 @@ Several questions remain open for future work:
 \section{Core Lean~4 Definitions and Statements}\label{app:lean}
 
 We reproduce the primary formal definitions and statements from
-\lean{Library/GrainOfTruth/Games/} for direct auditability.
+\lean{GrainOfTruth/Games/} for direct auditability.
 
 \begin{footnotesize}
 \begin{verbatim}
@@ -732,7 +804,7 @@ structure FiniteSemimeasurePrior (m n : ℕ) (Index : Type*) where
   weight : Index → ℝ≥0∞
   total_le_one : (∑' i, weight i) ≤ 1
 
--- PositiveSecurityMeasureImpossibility.lean (Theorem 3.4)
+-- PositiveSecurityMeasureImpossibility.lean (Theorem 3.6)
 def IsMeasurePrior {m n : ℕ} {Index : Type}
     (P : FiniteSemimeasurePrior m n Index) : Prop :=
   (∀ i h, (∑ b : Fin n, (P.kernel i).moveMass h b) = 1) ∧ (∑' i, P.weight i) = 1
@@ -833,8 +905,17 @@ theorem br_closed_incompatible :
   J.~Lee,
   \emph{A uniform impossibility theorem for computable Bayesian play under a fixed
   prefix-compiled universal prior},
-  companion preprint, December 2026 (Lean~4 repository:
-  \url{https://github.com/jackylee0503/computable-grain-of-truth}, commit \lean{f9723ba}).
+  preprint, 2026 (Lean~4 code:
+  \url{https://github.com/jackylee0503/computable-grain-of-truth}, tag \lean{paper1-v1},
+  commit \lean{f9723ba}).
+
+\bibitem{Lee26c}
+  J.~Lee,
+  \emph{What does reflective Bayesian play force? Exact mixing, exact ties, the equality
+  boundary, and mutual learning, with a KFG-conditional Lean formalization of an oracle
+  bridge}, preprint, 2026 (Lean~4 code:
+  \url{https://github.com/jackylee0503/reflective-bayesian-play-lean}, tag
+  \lean{paper3-v0.2}).
 
 \bibitem{Lei16}
   J.~Leike,
@@ -881,12 +962,13 @@ theorem br_closed_incompatible :
   I.~Wood, P.~Sunehag, and M.~Hutter,
   \emph{(Non-)Equivalence of universal priors},
   in Algorithmic Probability and Friends (Solomonoff 85th Memorial Conference),
-  LNAI 7070, Springer, 2013, pp.~417--425; arXiv:1111.3854.
+  Lecture Notes in Comput.\ Sci.\ 7070, Springer, 2013, pp.~417--425; arXiv:1111.3854.
 
 \bibitem{WH25}
   C.~Wyeth and M.~Hutter,
   \emph{Value under ignorance in universal artificial intelligence},
-  arXiv:2512.17086, 2025.
+  in Artificial General Intelligence (AGI 2025), Lecture Notes in Comput.\ Sci.,
+  Springer, 2025, pp.~338--349; arXiv:2512.17086.
 
 \bibitem{WHLT25}
   C.~Wyeth, M.~Hutter, J.~Leike, and J.~Taylor,

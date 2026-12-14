@@ -1,15 +1,37 @@
-% Compile with XeLaTeX or Tectonic
+% Compile with pdfLaTeX (arXiv default); also compiles with XeLaTeX/Tectonic
 \documentclass[11pt,a4paper,reqno]{amsart}
 
 \usepackage[margin=1.1in]{geometry}
 \usepackage{amsmath,amssymb,amsthm,mathtools}
 \usepackage{booktabs,tabularx,array,enumitem}
-\usepackage[no-math]{fontspec}
-\IfFontExistsTF{DejaVu Sans Mono}{\setmonofont[Scale=0.86]{DejaVu Sans Mono}}{%
-  \IfFontExistsTF{Menlo}{\setmonofont[Scale=0.86]{Menlo}}{\setmonofont[Scale=0.88]{Latin Modern Mono}}}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{upquote}
+% Unicode in the reproduced Lean code (pdfLaTeX); harmless under XeLaTeX/Tectonic
+\ifdefined\DeclareUnicodeCharacter
+  \DeclareUnicodeCharacter{2200}{\ensuremath{\forall}}
+  \DeclareUnicodeCharacter{2203}{\ensuremath{\exists}}
+  \DeclareUnicodeCharacter{2192}{\ensuremath{\rightarrow}}
+  \DeclareUnicodeCharacter{2227}{\ensuremath{\wedge}}
+  \DeclareUnicodeCharacter{2264}{\ensuremath{\le}}
+  \DeclareUnicodeCharacter{2265}{\ensuremath{\ge}}
+  \DeclareUnicodeCharacter{2211}{\ensuremath{\Sigma}}
+  \DeclareUnicodeCharacter{221E}{\ensuremath{\infty}}
+  \DeclareUnicodeCharacter{2115}{\ensuremath{\mathbb{N}}}
+  \DeclareUnicodeCharacter{211A}{\ensuremath{\mathbb{Q}}}
+  \DeclareUnicodeCharacter{211D}{\ensuremath{\mathbb{R}}}
+  \DeclareUnicodeCharacter{03B4}{\ensuremath{\delta}}
+  \DeclareUnicodeCharacter{03B5}{\ensuremath{\varepsilon}}
+  \DeclareUnicodeCharacter{03C0}{\ensuremath{\pi}}
+  \DeclareUnicodeCharacter{03C1}{\ensuremath{\rho}}
+  \DeclareUnicodeCharacter{00AC}{\ensuremath{\neg}}
+\fi
+\PassOptionsToPackage{obeyspaces,spaces}{url}
 \usepackage{xurl}
 \usepackage{microtype}
 \usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={A Uniform Impossibility Theorem for Computable Bayesian Play under a Fixed Prefix-Compiled Universal Prior},pdfauthor={Junwoo Lee}}
 
 \setlist{topsep=4pt,itemsep=2pt,parsep=0pt}
 \urlstyle{tt}
@@ -30,6 +52,7 @@
 
 % Macros (allow clean line breaks in long Lean identifiers)
 \newcommand{\lean}[1]{\nolinkurl{#1}}
+\newcommand{\code}[1]{\nolinkurl{#1}}% commands with spaces (url option obeyspaces)
 \newcommand{\Hist}{\mathcal{H}}
 \newcommand{\GameClass}{\mathcal{G}_{m,n}}
 \newcommand{\NV}{\overline{V}}
@@ -43,7 +66,7 @@
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 
 \title[Uniform Impossibility for Computable Bayesian Play]{%
-  A Uniform Impossibility Theorem for Computable Bayesian Play\\
+  A Uniform Impossibility Theorem\\ for Computable Bayesian Play\\
   under a Fixed Prefix-Compiled Universal Prior}
 
 \author{Junwoo Lee}
@@ -60,8 +83,8 @@
 \begin{abstract}
 Two Bayesian players in an infinitely repeated game face the grain of truth problem: can
 their beliefs assign positive prior probability to the opponent's actual strategy while
-they best-respond to those beliefs? Nachbar established measure-theoretic impossibility
-results, whereas Leike, Taylor, and Fallenstein obtained a positive solution using
+they best-respond to those beliefs? Nachbar established impossibility results under
+measure-valued beliefs, whereas Leike, Taylor, and Fallenstein obtained a positive solution using
 reflective oracles. We study an oracle-free computational setting in which beliefs are
 given by a fixed prefix-weighted semimeasure mixture over deterministic, possibly
 partial, opponent programs. Let $U$ be a universal machine satisfying prefix-freeness,
@@ -80,6 +103,25 @@ the standard axioms \lean{propext}, \lean{Classical.choice}, and \lean{Quot.soun
 
 \maketitle
 
+\section*{Use of AI and the author's role}
+The Lean proofs, the decomposition of the targets into lemmas, the paper-proof sketches
+and the text of this paper were produced by commercial large-language-model agents;
+adversarial reviews of the paper were also runs of such models, not human referees.
+
+The author designed and built the harness in which the agents ran: a decomposition of
+each target into a directed acyclic graph of sub-goals, fallback between models of
+different providers, splitting of failed nodes, target statements that are locked and
+checked by a comparator, an axiom audit, non-vacuity files, and deterministic replay. The
+author chose the research questions and steered the direction of the work. The author
+did not write the proofs or the text of the paper.
+
+The correctness of every formally verified claim rests on the Lean kernel alone. The
+remarks marked as unformalized, the assurance that each Lean statement says what the
+text says, and the characterization of prior work rest on text written by models and
+checked by other models; readers should weigh them accordingly. The harness is public at
+\url{https://github.com/jackylee0503/AutoResearchHarness-V2}.
+
+
 \section{Introduction}\label{sec:intro}
 
 In the Kalai--Lehrer model of rational learning~\cite{KL93}, each player in an infinitely
@@ -92,10 +134,14 @@ artificial intelligence~\cite{Hut05} is whether this hypothesis can be realized 
 natural class of strategies and beliefs.
 
 Nachbar~\cite{Nac97,Nac05} showed that under measure-valued beliefs, conventional
-belief-class and optimality requirements are incompatible for myopic players and, under
-additional structural hypotheses, for patient players; Foster and Young~\cite{FY01}
-established a related prediction impossibility, while Norman~\cite{Nor22} analyzed
-conditions delineating when Bayesian learning in repeated games remains possible. On the
+belief-class and optimality requirements are incompatible. For Turing-implementable pure
+strategies in games such as matching pennies his impossibility already holds with a single
+$\varepsilon$ for every discount factor~\cite[Prop.~4(2)]{Nac97}; for randomizing players
+he first treated small discount factors~\cite[Prop.~5]{Nac97}, noting that this extends to
+patient players in some nongeneric games such as matching pennies~\cite[Rem.~7]{Nac97},
+and later every fixed discount factor~\cite{Nac05}. Foster and Young~\cite{FY01} established a related
+prediction impossibility, while Norman~\cite{Nor22} identified a weakened learnability
+requirement under which Bayesian learning in repeated games becomes possible. On the
 computational side, Leike, Taylor, and Fallenstein~\cite{LTF16} resolved the grain of
 truth problem positively using reflective oracles~\cite{FTC15}, and Wyeth et
 al.~\cite{WHLT25} extended this positive framework to limit-computable ($\Delta^0_2$)
@@ -116,8 +162,8 @@ Table~\ref{tab:quant} places Theorem~\ref{thm:main} alongside related results in
 literature. The order of quantifiers is crucial. Dogmatic priors~\cite[Thm.~7]{LH15}
 show that if the prior is chosen after fixing a deterministic computable policy $\pi$,
 then $\pi$'s action can be made uniquely optimal along compatible histories whose baseline
-value exceeds a threshold. Conversely, Leike and Hutter~\cite[Thm.~25]{LH18} construct a
-specific universal mixture for which $1/9$-optimal AIXI is $\Sigma^0_1$-hard, while
+value exceeds a threshold. Conversely, Leike and Hutter~\cite[Thm.~25 and its proof]{LH18} construct a
+specific universal machine for which $1/9$-optimal AIXI is $\Sigma^0_1$-hard, while
 extending such hardness bounds to all universal machines remains open~\cite[Sec.~8.2]{LH18}.
 In Theorem~\ref{thm:main}, the machine $U$ and game $G$ are fixed first, and a single
 $\varepsilon > 0$ witnesses local failure of $\varepsilon$-optimality uniformly over all
@@ -131,16 +177,19 @@ lower-bound problem.
 \toprule
 Setting & Relevant result or quantifier order & Reference \\
 \midrule
-Measures, myopic & Uniform approximate-optimality obstruction for sufficiently small discounts
-  & Nachbar~\cite[Prop.~5]{Nac97} \\
-Measures, patient & Belief-class obstructions and possibility boundaries; different model
-  & Nachbar~\cite{Nac05}; Norman~\cite{Nor22} \\
+Measures, computable, pure & $\exists\varepsilon\,\forall\delta$ (under Assumption~M): no
+  Turing-implementable pure strategy is uniformly $\varepsilon$-optimal
+  & Nachbar~\cite[Prop.~4(2)]{Nac97} \\
+Measures, randomized, myopic & Same for randomizing Turing machines, sufficiently small $\delta$
+  & Nachbar~\cite[Prop.~5, Rem.~7]{Nac97} \\
+Measures, randomized, patient & Learnable, diverse belief supports are inconsistent for each
+  fixed $\delta$; different model & Nachbar~\cite{Nac05}; cf.\ Norman~\cite{Nor22} \\
 Reflective oracle & Grain-of-truth possibility
   & \cite{LTF16,WHLT25} \\
 Dogmatic prior & Prior chosen for a deterministic computable policy; conditional optimality
   & Leike--Hutter~\cite[Thm.~7]{LH15} \\
 Designed AIXI prior & $\exists U$: $1/9$-optimal AIXI is $\Sigma^0_1$-hard
-  & Leike--Hutter~\cite[Thm.~25]{LH18} \\
+  & Leike--Hutter~\cite[Thm.~25 and its proof]{LH18} \\
 Fixed prefix-compiled prior & $\forall U\,\forall G\,\exists\varepsilon\,\forall\delta\,\forall\pi$:
   local failure of $\varepsilon$-optimality & Theorem~\ref{thm:main} \\
 \bottomrule
@@ -159,7 +208,13 @@ We make four contributions:
   game $G \in \GameClass$ (Definition~\ref{def:game}), there exists $\varepsilon > 0$
   such that for every $\delta \in [0,1)$ and every computable policy $\pi$, there exist a
   $\pi$-reachable positive-evidence history $h$ and a computable comparator $\rho$
-  beating $\pi$ by more than $\varepsilon$ in normalized subjective value.
+  beating $\pi$ by more than $\varepsilon$ in normalized subjective value. For
+  deterministic computable policies and measure-valued beliefs a $\delta$-uniform margin
+  is already due to Nachbar~\cite[Prop.~4(2)]{Nac97}; what is new here, as far as we
+  know, is a $\delta$-uniform margin for \emph{randomized} computable policies on the
+  whole class $\GameClass$, under a fixed semimeasure prior over possibly partial programs
+  (for matching pennies, Nachbar~\cite[Rem.~7]{Nac97} states that his result for
+  randomizing players extends to patient players).
 \item \textbf{Non-vacuity and sharpness (Proposition~\ref{prop:nv}).}
   We exhibit a concrete machine satisfying Definition~\ref{def:utm} with computable
   program weights, verify that rock--paper--scissors lies in $\mathcal{G}_{3,3}$,
@@ -174,9 +229,9 @@ We make four contributions:
   $\delta \to 1$).
 \item \textbf{Machine-checked formalization (Section~\ref{sec:lean}).}
   Theorem~\ref{thm:main}, Proposition~\ref{prop:nv}, and a ladder of intermediate
-  theorems are formally verified in Lean~4 (v4.36.0) with Mathlib (approximately 18,000
-  lines of Lean code, zero \lean{sorry}, and only the standard axioms \lean{propext},
-  \lean{Classical.choice}, and \lean{Quot.sound}).
+  theorems are formally verified in Lean~4 (v4.36.0) with Mathlib; the development has
+  approximately 18,000 lines of Lean code, zero \lean{sorry}, and uses only the standard
+  axioms \lean{propext}, \lean{Classical.choice}, and \lean{Quot.sound}.
 \end{enumerate}
 
 \noindent\textbf{Scope.}
@@ -186,6 +241,14 @@ not uniform across machines; and the model restricts attention to deterministic 
 programs, the game class $\GameClass$, and the termination-as-zero-reward convention.
 General stochastic opponent kernels and on-path failure against a fixed true opponent are
 outside the scope of this paper.
+
+\emph{Companion papers.} This is the first of three papers. The second~\cite{Lee26b}
+relaxes the hypotheses of Theorem~\ref{thm:main} one at a time (the universal machine,
+deterministic opponents, semimeasure beliefs), extends it to learners with an arbitrary
+deterministic Turing oracle, and isolates deterministic
+estimability of action probabilities as the common mechanism. The third~\cite{Lee26c}
+turns to reflective-oracle players, for which a grain of truth is possible, and asks
+which exact mixing and exact ties near-optimality forces.
 
 \subsection{Organization}
 Section~\ref{sec:setting} defines the repeated-game model, computable policies,
@@ -205,7 +268,9 @@ $(b_t, r_t)$, where $r_t = u(a_t, b_t) \in [0,1] \cap \Q$ is determined by a fix
 rational-valued stage payoff matrix $u : [m] \times [n] \to [0,1] \cap \Q$.
 
 A \emph{history} $h \in \Hist$ is a finite list of completed rounds
-$h = \bigl((a_0, (b_0, r_0)), \dots,\allowbreak (a_{L-1}, (b_{L-1}, r_{L-1}))\bigr)$,
+\[
+h = \bigl((a_0, (b_0, r_0)), \dots, (a_{L-1}, (b_{L-1}, r_{L-1}))\bigr),
+\]
 with $|h| = L$,
 $h_{<t}$ denoting its prefix of length $t$, and $h(a,(b,r))$ the history obtained by
 appending $(a,(b,r))$. A \emph{policy} is a map $\pi : \Hist \to \Delta([m])$, where
@@ -256,10 +321,11 @@ $\eval : \dom \times \Hist \rightharpoonup [n]$ satisfying:
 \end{definition}
 
 \begin{remark}[Axiomatic nature of Definition~\ref{def:utm}]\label{rem:utm-ax}
-Definition~\ref{def:utm} is purely axiomatic: neither recursive enumerability of $\dom$
+(\emph{Unformalized remark.}) Definition~\ref{def:utm} is purely axiomatic: neither recursive enumerability of $\dom$
 nor partial recursiveness of $\eval$ is assumed. Condition~(ii) is modeled on the
-code-level composition property of prefix machines universal by adjunction
-(cf.~\cite[Def.~2]{WSH13}; see also~\cite{LV08}), where for suitable history-independent
+code-level composition property of machines universal by adjunction
+(cf.~\cite[Def.~2]{WSH13}, stated there for monotone machines; the analogous construction
+for prefix machines is standard, see~\cite{LV08}), where for suitable history-independent
 encodings a computable preprocessor $f$ can be prepended as a fixed machine index. We work
 directly with the axiomatic interface of Definition~\ref{def:utm};
 Proposition~\ref{prop:nv}(a) exhibits a concrete instance constructed from
@@ -534,13 +600,13 @@ Mathlib (v4.36.0)~\cite{Mathlib} and is publicly available at
 \begin{center}
 \url{https://github.com/jackylee0503/computable-grain-of-truth}
 \end{center}
-at commit \lean{f9723ba}. Running \lean{lake env lean Verify.lean} checks every headline
+at tag \lean{paper1-v1} (commit \lean{f9723ba}). Running \code{lake env lean Verify.lean} checks every headline
 theorem and prints the axiom dependency list
 \begin{center}
-\lean{[propext, Classical.choice, Quot.sound]}.
+\code{[propext, Classical.choice, Quot.sound]}.
 \end{center}
 No \lean{sorry} or non-standard axioms appear anywhere in the development. Independent
-kernel replay (e.g., via \lean{lean4checker} or \lean{lake comparator}) can be used to
+kernel replay (e.g., via \lean{lean4checker} or \code{lake comparator}) can be used to
 audit the compiled environment directly.
 
 \begin{table}[t]
@@ -551,7 +617,7 @@ Paper result & Lean~4 declaration (namespace \lean{GrainOfTruth.Games}) \\
 \midrule
 Definition~\ref{def:utm} & \lean{Finite.FinitePrefixFreeUTM} \\
 Definition~\ref{def:game} & \lean{Finite.RewardableZeroCounterGame} \\
-Theorem~\ref{thm:main} & \lean{Finite.t3_finite_proof : T3FiniteStatement} \\
+Theorem~\ref{thm:main} & \code{Finite.t3_finite_proof : T3FiniteStatement} \\
 Proposition~\ref{prop:nv} & \lean{Finite.t3_finite_non_vacuity} \\
 Proposition~\ref{prop:wrapper} & \lean{Finite.utm_wrapped_marker_value_lower} \\
 Step~4 dichotomy & \lean{Finite.utm_finite_dichotomy} (\lean{detected_mixture_loss},
@@ -607,21 +673,32 @@ and theorem signature for direct inspection.
 \section{Related Work}\label{sec:related}
 
 \paragraph{Nachbar and Bayesian learning in repeated games.}
-Nachbar~\cite[Prop.~5]{Nac97} established a measure-theoretic obstruction to uniform
-approximate optimality for sufficiently myopic players, and in~\cite[Rem.~7]{Nac97}
-discussed patient players in nongeneric games such as matching pennies. Subsequent work
-by Nachbar~\cite{Nac05} analyzed belief-class incompatibilities for patient players under
-measure-valued beliefs, while Norman~\cite{Nor22} characterized conditions under which
-Bayesian learning in repeated games remains possible. Our result differs in both the
-belief model (a fixed prefix-weighted semimeasure mixture over deterministic programs) and
-the uniformity of the margin across all $\delta \in [0,1)$; we do not claim a general
-strengthening of~\cite{Nac97,Nac05,Nor22}.
+Nachbar~\cite[Prop.~4]{Nac97} showed that if a player's belief gives weight to all
+Turing-implementable pure strategies, no Turing-implementable pure strategy is a uniform
+$\varepsilon$-best response; under his Assumption~M (satisfied by matching pennies and
+rock--paper--scissors) a single $\varepsilon>0$ works for every discount factor
+$\delta\in[0,1)$. For randomizing Turing machines he obtained the analogous conclusion, by
+a computability argument, for sufficiently small $\delta$~\cite[Prop.~5]{Nac97}, and
+remarked that the extent to which this extends to patient players is unknown in general,
+although it does extend for some nongeneric stage games such as matching
+pennies~\cite[Rem.~7]{Nac97}. Nachbar~\cite{Nac05} extended the impossibility to randomizing
+$\varepsilon$-optimizers for every fixed $\delta$ under learnability and diversity
+conditions on belief supports, while Norman~\cite{Nor22} showed that weakening
+learnability to optimal play restores possibility in an important class of games. Our
+result differs in the belief model (a fixed prefix-weighted semimeasure mixture over
+possibly partial deterministic programs) and in obtaining a margin uniform in $\delta$ for
+\emph{randomized} computable policies on every game of $\GameClass$; for deterministic
+policies and measure-valued beliefs, $\delta$-uniformity is already present
+in~\cite[Prop.~4(2)]{Nac97}, and for randomizing players in matching pennies Nachbar
+states in~\cite[Rem.~7]{Nac97} that Proposition~5 extends to patient players. We do not
+claim a general strengthening of~\cite{Nac97,Nac05,Nor22}.
 
 \paragraph{Leike--Hutter and AIXI computability.}
 Leike and Hutter~\cite[Thm.~23]{LH18} proved that exact AIXI optimality is incomputable
 for every universal machine (making the $\varepsilon = 0$, fixed-$\delta$ analogue of
 Proposition~\ref{prop:nv}(d) close to known), and~\cite[Thm.~25]{LH18} constructed a
-universal mixture for which $1/9$-optimal AIXI is $\Sigma^0_1$-hard. Our
+universal machine for which $1/9$-optimal AIXI is $\Sigma^0_1$-hard (the constant $1/9$ is
+chosen in its proof). Our
 Theorem~\ref{thm:main} instead yields a discount- and policy-uniform regret margin for
 every fixed machine $U$ in Definition~\ref{def:utm} within a restricted repeated-game
 model, without establishing an arithmetical-hierarchy classification or covering general
@@ -643,7 +720,9 @@ The technical contribution of this paper is the combination of policy-independen
 fixed-prefix mass transfer, monotone evidence stabilization, and square-marker block
 replay to obtain a single positive margin uniform over all geometric discounts
 $\delta \in [0,1)$ and all computable randomized policies in $\GameClass$, together with
-its end-to-end formalization in Lean~4. Note that computability of a strictly improving
+its end-to-end formalization in Lean~4. The $\delta$-uniformity itself is not new for pure
+strategies~\cite[Prop.~4(2)]{Nac97}; the point is that it survives randomization on all of
+$\GameClass$. Note that computability of a strictly improving
 comparator $\rho$ is not by itself a novelty: at any fixed history and discount, a finite
 deterministic policy tree approximates optimal discounted value to within $\delta^N$ in
 normalized value after $N$ steps.
@@ -677,8 +756,10 @@ These limitations suggest five open problems:
 \item Replace~\textbf{(G1)}--\textbf{(G4)} by a strict minimax-gap condition alone.
 \item Remove~\textbf{(G1)} under alternative readings of the semimeasure defect (e.g.,
   ignorance semantics~\cite{WH25}) or for effective universal machines.
-\item Establish a measure-valued analogue with a margin $\varepsilon$ independent of
-  $\delta$ (and possibly independent of the prior).
+\item Measure-valued analogues are proved in the companion paper~\cite{Lee26b}
+  (Theorems~3.4 and~3.6 there; for pure strategies see~\cite[Prop.~4(2)]{Nac97}). What
+  remains open is a $\delta$-uniform margin for measure priors that cover all computable
+  pure opponents but are not self-dominating, on zero-security games in $\GameClass$.
 \item Obtain on-path failure against the true opponent or quantitative lower bounds on
   the witness probability.
 \item Extend the impossibility theorem to universal mixtures over general
@@ -686,24 +767,26 @@ These limitations suggest five open problems:
   boundary at which reflective oracles restore possibility.
 \end{enumerate}
 
-\section*{Acknowledgments and Provenance}
+\section*{Formalization status}
 
-The proof search, adversarial review, and Lean~4 formalization were conducted with the
-assistance of AI systems. Every theorem and proposition in Sections~\ref{sec:main}
+As stated in the section ``Use of AI and the author's role'', the proofs and the text
+were produced by language-model agents. Every theorem and proposition in Sections~\ref{sec:main}
 and~\ref{sec:proof} (except the informal discussion in Steps~3--4, which summarizes the
 formalized proof) is machine-checked by the Lean~4 kernel with Mathlib. The only
 unformalized mathematical claims in the paper are Remark~\ref{rem:utm-ax} (connection to
 adjunction-universal machines), Remark~\ref{rem:g1} (non-effective counterexample without
-\textbf{(G1)}), and Section~\ref{sec:open}(4) (the $4 \times 2$ game defeating the
-present construction).
+\textbf{(G1)}), item~4 of the list of limitations in Section~\ref{sec:open} (the
+$4 \times 2$ game defeating the present construction), and the policy-tree remark after
+Theorem~\ref{thm:main} (the supremum over computable policies equals the supremum over
+all policies).
 
 \appendix
 \section{Core Lean~4 Definitions and Formal Statement}\label{app:stmt}
 
 For ease of auditing, we reproduce the key structures and formal statement of
 Theorem~\ref{thm:main} from \lean{Games/FiniteGames.lean}. Note that
-\lean{PrefixFreeKraft U.dom} is a \lean{Prop} (proved from \lean{U.prefixFree} by
-\lean{prefixFree_kraft}), so by proof irrelevance the prior \lean{utmPrior U kraft} is
+\code{PrefixFreeKraft U.dom} is a \lean{Prop} (proved from \lean{U.prefixFree} by
+\lean{prefixFree_kraft}), so by proof irrelevance the prior \code{utmPrior U kraft} is
 uniquely determined by \lean{U} alone.
 
 \begin{footnotesize}
@@ -758,7 +841,7 @@ theorem t3_finite_proof : T3FiniteStatement
 
 \bibitem{Hut05}
   M.~Hutter,
-  \emph{Universal Artificial Intelligence},
+  \emph{Universal Artificial Intelligence: Sequential Decisions Based on Algorithmic Probability},
   Springer, Berlin, 2005.
 
 \bibitem{KL93}
@@ -770,6 +853,21 @@ theorem t3_finite_proof : T3FiniteStatement
   L.~de Moura and S.~Ullrich,
   \emph{The Lean~4 theorem prover and programming language},
   in Automated Deduction---CADE 28, LNCS 12699, Springer, 2021, pp.~625--635.
+
+\bibitem{Lee26b}
+  J.~Lee,
+  \emph{Where oracles are needed for a computable grain of truth: prior relaxations,
+  Turing relativization, and the deterministic-estimability boundary}, preprint, 2026
+  (Lean~4 code: \url{https://github.com/jackylee0503/computable-grain-of-truth}, tag
+  \lean{paper2-v1}).
+
+\bibitem{Lee26c}
+  J.~Lee,
+  \emph{What does reflective Bayesian play force? Exact mixing, exact ties, the equality
+  boundary, and mutual learning, with a KFG-conditional Lean formalization of an oracle
+  bridge}, preprint, 2026 (Lean~4 code:
+  \url{https://github.com/jackylee0503/reflective-bayesian-play-lean}, tag
+  \lean{paper3-v0.2}).
 
 \bibitem{LH15}
   J.~Leike and M.~Hutter,
@@ -822,13 +920,14 @@ theorem t3_finite_proof : T3FiniteStatement
   I.~Wood, P.~Sunehag, and M.~Hutter,
   \emph{(Non-)Equivalence of universal priors},
   in Algorithmic Probability and Friends: Bayesian Prediction and Artificial Intelligence
-  (Solomonoff 85th Memorial Conference), LNAI 7070, Springer, 2013, pp.~417--425;
+  (Solomonoff 85th Memorial Conference), Lecture Notes in Comput.\ Sci.\ 7070, Springer, 2013, pp.~417--425;
   arXiv:1111.3854.
 
 \bibitem{WH25}
   C.~Wyeth and M.~Hutter,
   \emph{Value under ignorance in universal artificial intelligence},
-  arXiv:2512.17086, 2025.
+  in Artificial General Intelligence (AGI 2025), Lecture Notes in Comput.\ Sci.,
+  Springer, 2025, pp.~338--349; arXiv:2512.17086.
 
 \bibitem{WHLT25}
   C.~Wyeth, M.~Hutter, J.~Leike, and J.~Taylor,

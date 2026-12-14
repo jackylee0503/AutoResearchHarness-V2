@@ -6,11 +6,13 @@
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage{lmodern}
+\PassOptionsToPackage{obeyspaces,spaces}{url}
 \usepackage{xurl}
 \usepackage{microtype}
 \usepackage{tikz}
 \usetikzlibrary{positioning,arrows.meta}
 \usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={What Does Reflective Bayesian Play Force? Exact Mixing, Exact Ties, the Equality Boundary, and Mutual Learning, with a KFG-Conditional Lean Formalization of an Oracle Bridge},pdfauthor={Junwoo Lee}}
 
 \setlist{topsep=4pt,itemsep=2pt,parsep=0pt}
 \urlstyle{tt}
@@ -61,10 +63,9 @@
 \address{Friedrich-Alexander-Universit\"at Erlangen-N\"urnberg (FAU), Erlangen, Germany}
 \email{junwoo.lee@fau.de}
 
-\date{December 2026 (v1; status of every claim in
-\S\ref{sec:intro} and \S\ref{sec:lean}, open items in \S\ref{sec:status})}
+\date{December 2026}
 
-\subjclass[2020]{Primary 91A20, 91A26; Secondary 68T05, 03D80}
+\subjclass[2020]{Primary 91A20, 91A26; Secondary 68T05, 03D80, 68V20}
 \keywords{Grain of truth, reflective oracles, Bayesian learning in games, forced mixing,
 exact indifference, matching pennies, constant-sum games, Lean 4}
 
@@ -123,8 +124,9 @@ declaration with KFG as a hypothesis, or a paper-only proof.
 \section*{Use of AI and the author's role}
 The Lean proofs, the decomposition of the targets into lemmas, the paper-proof sketches
 and the text of this paper were produced by large-language-model agents. Proof search
-used OpenAI GPT-6.2 through the Codex CLI and Anthropic Claude Opus through Claude Code.
-Drafting, statement audits and adversarial reviews used Claude Opus and Claude Fable.
+used OpenAI GPT-6.2 through the Codex CLI and Anthropic Claude Opus and Claude Haiku
+through Claude Code; the runs that produced the earliest declarations also used Google
+Gemini and Claude Opus through a second agent command-line tool. Drafting, statement audits and adversarial reviews used Claude Opus and Claude Fable.
 
 Every ``statement audit'', ``reviewer'', ``adversarial review'' and ``prior-work audit''
 mentioned in this paper was a run of one of these models. None was a human referee.
@@ -136,7 +138,9 @@ checked by a comparator, an axiom audit, non-vacuity files, and deterministic re
 author chose the research questions and steered the direction of the work. The author
 did not write the proofs or the text of the paper.
 
-The correctness of every claim tagged \stL\ or \stK\ rests on the Lean kernel alone. The
+The correctness of every claim tagged \stL\ rests on the Lean kernel alone, and of every
+claim tagged \stK\ on the Lean kernel together with the classical Kakutani--Fan--Glicksberg
+theorem. The
 claims tagged \stP\ rest on arguments that were written by models and checked only by
 other models; readers should weigh them accordingly. The same holds for the assurance
 that each Lean statement says what the text says, and for the prior-work verdicts of
@@ -163,6 +167,13 @@ the values of two actions in matching pennies can be made exactly equal''
 corresponding \emph{necessity}: if a reflective Bayesian player is (nearly) optimal and
 its prior contains the natural threshold opponents, which exact probabilities and which
 exact indifferences can it not avoid?
+
+This is the third paper of a series. The first two~\cite{Lee26a,Lee26b} show that
+computable players, and more generally players whose action probabilities are
+deterministically estimable relative to any Turing oracle, cannot be uniformly
+$\varepsilon$-Bayes-optimal under rich priors, and that exact history-wise Bayes
+optimality forces a break of deterministic estimability. The present paper studies the
+reflective-oracle side, where a grain of truth is possible.
 
 \subsection*{Contributions}
 We work in repeated binary matching pennies (the row player is rewarded for matching the
@@ -196,8 +207,10 @@ order of weight, the paper contributes the following.
   Corollary~\ref{cor:fairas}) and for the realized saddle gap of two mutually dominating
   Bayesian players in a finite constant-sum game (Theorem~\ref{thm:G1}), with a lower
   family (Theorem~\ref{thm:G3}). These are partially known. The proof structure
-  (dominance, the chain rule for relative entropy, Pinsker's inequality) is that of
-  \cite[Lemmas~3--5]{Gos11}, and the square-sum form is that of \cite[Thm.~4(i)]{Hut03}.
+  (dominance and the chain rule for relative entropy, followed by Pinsker's inequality)
+  follows \cite[Lemmas~3--5]{Gos11}, and the square-sum form is that of
+  \cite[Thm.~1(i), Thm.~4(i)]{Hut03} (for predictive probabilities and instantaneous
+  losses, respectively).
   What we add is the constant $1/(2b)$ in Theorem~\ref{thm:fair}(i), the statement that
   the opponent is pulled to a fair coin (Theorem~\ref{thm:fair}(ii),(iii)), and the
   two-sided form for constant-sum games, for which we found no prior statement.
@@ -240,8 +253,10 @@ The closest prior work was audited theorem by theorem, by AI models
 (Section~\ref{sec:related}, Table~\ref{tab:audit}). The verdicts are as follows.
 \begin{itemize}
 \item \emph{New, as far as we know.} The exact-value, every-subtree and explicit-depth
-  form of Theorems~\ref{thm:A1} and~\ref{thm:A2}, which makes precise an informal
-  argument in \cite[\S8]{WHLT25}. It is not a consequence of merging, which is
+  form of Theorems~\ref{thm:A1} and~\ref{thm:A2}, which turns into a necessity
+  statement the informal discussion in \cite[\S8]{WHLT25} (there, a restatement of the
+  argument of \cite{FY01} together with the observation that exact equality of values is
+  possible). It is not a consequence of merging, which is
   asymptotic, on-path and approximate. It is a statement about the optimal strategy
   itself, not about a belief class, so it neither implies nor is implied by the failure
   of Nachbar's purity condition. Also new: the boundary results
@@ -294,10 +309,11 @@ repository at its commit \lean{d427735}, for Lean \lean{v4.36.0} and Mathlib
 \lean{lake env lean VerifyPaper3.lean}. The build and verification logs, the statement
 audits, the prior-work audits, the adversarial review reports and a numerical check of
 the construction of Theorem~\ref{thm:E2} are at
-\url{https://github.com/jackylee0503/AutoResearchHarness-V2}, branch
-\lean{phase2-walking-skeleton}, directory \lean{research/got/paper3/}. Every path of the
+\url{https://github.com/jackylee0503/AutoResearchHarness-V2}, tag
+\lean{paper-series-v1}, directory \lean{research/got/paper3/}. Every path of the
 form \lean{checks/...} in this paper is relative to that directory. Commit names such as
-\lean{d427735} refer to the formalization repository.
+\lean{d427735} refer to the private development repository of which the public Lean
+repository is a snapshot.
 
 \section{Model}\label{sec:model}
 
@@ -352,7 +368,7 @@ Global optimality is needed for forced mixing because the history at which the
 contradiction is found may lie off $\pi$'s own path. The Bayes strategy of
 \cite[Thm.~18]{WHLT25} is constructed history by history from the optimal action values
 (optimal policies exist by \cite{LH14}, as used there),
-and by the Bellman equation (cf.\ the remark after \cite[Def.~17]{WHLT25}) it is optimal
+and by the Bellman equation (cf.\ the remark in \cite[Def.~17]{WHLT25}) it is optimal
 at every positive-evidence history; this all-history reading is our derivation, not a
 stated theorem of \cite{WHLT25}. For the agent of Section~\ref{sec:oracle} global
 optimality is proved in Lean (Theorem~\ref{thm:S2F}).
@@ -368,7 +384,7 @@ $p(h)<t$, and with probability $1-p(h)<1-t$ when $p(h)>t$. Its stage payoff is t
 at most $\max(t,1-t)$, while a deterministic row that predicts the column earns $1$.
 $C_t$ is the column program that queries the oracle once about $\pi$'s next action at
 threshold $t$. In the reflective setting it is a member of the class over which the
-universal prior mixes~\cite{FTC15,WHLT25}.
+universal prior mixes~\cite{LTF16,WHLT25}.
 
 \section{Forced exact mixing}\label{sec:forced}
 
@@ -523,8 +539,7 @@ $\pi\times C_{1/2}$ only finitely many $n$ have $\pi(1\mid H_n)\ne\tfrac12$.
 \end{corollary}
 The law of infinite play is the Ionescu--Tulcea measure (see \cite{Kal21}; Mathlib's
 \lean{Kernel.trajMeasure}); the true opponent is given there as a policy $\sigma$ valued in
-probability mass functions, which is the same as a measure kernel. In v0.1 this corollary
-was on paper only.
+probability mass functions, which is the same as a measure kernel.
 
 \begin{remark}[Corollary status of the qualitative statement; \stP]\label{rem:corollary}
 Corollary~\ref{cor:as} also follows from known results. Grain-of-truth merging
@@ -534,8 +549,7 @@ non-tie costs at least $b/2$ in normalized value by (L1)--(L2). So for
 $\varepsilon<b/2$ non-ties eventually stop.
 
 The count bound of Theorem~\ref{thm:A3} is partially known as well. The technique
-(dominance $\Rightarrow$ chain-rule KL bound $\Rightarrow$ Pinsker) is standard
-\cite{BD62,Hut03,Hut05}, and it is explicit in the reputation literature:
+(dominance $\Rightarrow$ chain-rule KL bound $\Rightarrow$ Pinsker) is standard \cite{Hut03,Hut05}; the qualitative merging statement is \cite{BD62}, and it is explicit in the reputation literature:
 \cite[Lemmas~3--5]{Gos11} bounds the total and the discounted relative entropy of
 one-step predictions by the log of the prior weight, and bounds on the number of
 periods of misprediction go back to \cite{FL92} (see the comparison in
@@ -547,7 +561,7 @@ Section~\ref{sec:sharp} is new.
 \end{remark}
 
 \subsection{Fair response and the patience constant}\label{sec:fair}
-Theorem~\ref{thm:A3} is about the row player's ties. Open problem~2 of v0.1 asked what
+Theorem~\ref{thm:A3} is about the row player's ties. A natural further question is what
 the \emph{opponent} is forced to do: does its randomization approach a fair coin along
 actual play? Let $z(h):=|\nu(1\mid h)-\tfrac12|$ and let $D(h)$ be as in the proof above.
 
@@ -572,11 +586,11 @@ declaration \lean{fair_response} states (ii) and (iii) with the older constants
 $b^2+b^{-2}$ and $1+b^{-4}$; \lean{stopping_energy} states (i)--(iii) as above. Both rest on
 an energy form of the counting step (\stL\ \lean{Paper3.EnergyBound.energy_bound}). For
 $\varepsilon<0$ on-path $\varepsilon$-optimality is unsatisfiable, so the statements have
-content only for $\varepsilon\ge0$. Part (iii) answers open problem~2 of v0.1 as an
-energy bound.
+content only for $\varepsilon\ge0$. Part (iii) answers this question in the form
+of an energy bound.
 
 Theorem~\ref{thm:fair} is partially known. Part (i) is a discounted-value form of
-standard chain-rule bounds: the square-sum form is \cite[Thm.~4(i)]{Hut03}, for passive
+standard chain-rule bounds: the square-sum form is \cite[Thm.~1(i), Thm.~4(i)]{Hut03}, for passive
 prediction, and the proof structure is that of \cite[Lemmas~3--5]{Gos11}, for discounted
 one-step prediction errors. A bound of value differences by the total variation of
 future trajectories is \cite[Lemma~4.17]{Lei16}, and \cite[Thm.~4.19, Cor.~4.20]{Lei16}
@@ -653,7 +667,7 @@ Corollary~\ref{cor:as} in Lean, although in this construction non-ties occur at
 deterministic depths.
 
 \subsection{On the boundary}
-In v0.1 the case $\varepsilon=b/2$ was open. It splits according to the dominance constant.
+The case $\varepsilon=b/2$ splits according to the dominance constant.
 
 \begin{theorem}[Equality boundary, correct prior; \stL]\label{thm:E1}
 \leanline{\lean{Paper3.EqualityBoundary.equality_w_one}\,(iii)}
@@ -908,7 +922,7 @@ including the caller.
 \begin{definition}[Reflective and step reflective oracles]\label{def:ro}
 $O$ is \emph{reflective} if $O\in[0,1]$ and for every query $(T,x,q)$:
 $q<\lambda^O_T(1\mid x)$ implies $O(T,x,q)=1$, and $1-q<\lambda^O_T(0\mid x)$ implies
-$O(T,x,q)=0$ \cite{FTC15}. $O$ is \emph{step reflective} if $O\in[0,1]$ and for every
+$O(T,x,q)=0$ (\cite[Def.~2]{LTF16}; for almost surely halting machines this is the definition of \cite{FTC15}). $O$ is \emph{step reflective} if $O\in[0,1]$ and for every
 $(T,x)$ there is a \emph{crossing point} $\theta\in[\lambda^O_T(1\mid x),\,1-\lambda^O_T(0\mid x)]$
 with $O(T,x,q)=1$ for rational $q<\theta$ and $O(T,x,q)=0$ for rational $q>\theta$
 (cf.\ \cite[Def.~7]{WHLT25}). The crossing point is written $\bar\lambda^O_T(1\mid x)$, the
@@ -1187,7 +1201,7 @@ is not covered. Both parts are stated on their own copies of the machine model
 (Remark~\ref{rem:copies}), so the oracles of (a) cannot be passed to
 Theorem~\ref{thm:S2F} without a transfer lemma that is not in Lean. The freedom of the
 crossing point of a non-halting machine is noted in \cite[\S4 and App.~C]{WHLT25}: the
-oracle ``can be completed arbitrarily with appropriate choice of $r_O$''.
+oracle ``can be completed arbitrarily with appropriate choice of rO'' (rO: reflective oracle).
 
 \medskip\noindent\emph{Assumptions.} Figure~\ref{fig:assumptions} summarizes which results of this
 section depend on the premise $\KFG$ and how they feed one another.
@@ -1280,7 +1294,7 @@ local inequality that uses the constant-sum structure.
 
 Theorem~\ref{thm:G1} is partially known. Applied to one player, the relative-entropy
 step is \cite[Lemma~4]{Gos11}, where the opponent is a fixed commitment type, and the
-square-sum form is \cite[Thm.~4(i)]{Hut03}. We found no statement in which both players
+square-sum form is \cite[Thm.~1(i), Thm.~4(i)]{Hut03}. We found no statement in which both players
 learn, with the product $w_1w_2$ of the dominance constants and the realized saddle gap.
 
 \begin{corollary}[Counts and almost sure convergence; \stL]\label{cor:G1}
@@ -1346,8 +1360,8 @@ the verdict. The audit was carried out by AI models. The full audit, with deriva
 attempts and quotations, is available (files \lean{PRIOR_WORK_AUDIT.md} and
 \lean{PRIOR_WORK_AUDIT_V02.md}; see ``Code and data availability''). ``Partially known'' means that the technique and the form
 of the statement exist in the cited work and that we name the part we could not find.
-The sources were not all read to the same depth: \cite{Hut03,Gos11,Lei16,Nac97} were
-read in the original; \cite{San98} in its working-paper version; \cite{FL92} is known to
+The sources were not all read to the same depth: \cite{Hut03,Gos11,Lei16} were
+read in the original; \cite{Nac97} and \cite{San98} in their working-paper versions; \cite{FL92} is known to
 us through \cite{Gos11}; \cite{KL94,GT08,FK93,Har73} through abstracts or metadata; and
 the full text of \cite{Jor93} was not available to us.
 
@@ -1358,19 +1372,19 @@ the full text of \cite{Jor93} was not available to us.
 Result & Closest prior statement & Verdict\\
 \midrule
 Lemma~\ref{lem:detcap} & Deterministic-environment mistake bounds \cite{Hut05} & standard\\
-Thm.~\ref{thm:A1} & Informal argument in \cite[\S8]{WHLT25}: if agents do not randomize they
+Thm.~\ref{thm:A1} & The argument of \cite{FY01} as restated in \cite[\S8]{WHLT25}: if agents do not randomize they
   either fail to learn or fail to exploit a deterministic opponent; possibility of exact
   equal values \cite[\S8]{WHLT25} & new\\
 Cor.~\ref{cor:grid} & --- & corollary of Thm.~\ref{thm:A1}\\
 Thm.~\ref{thm:A2} & none found & new (generalizes Thm.~\ref{thm:A1})\\
 Cor.~\ref{cor:as} & Merging \cite{KL93}; \cite[\S4.3, Lemma~21]{LTF16}; \cite[\S7]{WHLT25} & corollary\\
 Thm.~\ref{thm:A3} & Counts of mispredicted periods \cite{FL92}, \cite[Lemmas~3--5]{Gos11};
-  KL bounds under dominance \cite[Thm.~1, 4]{Hut03} & partially known (explicit-constant
+  KL and loss bounds under dominance \cite[Thm.~1(i), 4(i)]{Hut03} & partially known (explicit-constant
   instance for a discounted active learner)\\
 Thm.~\ref{thm:sharp} & Dogmatic-prior failure \cite[Ex.~27]{LTF16} (different cause) & new, elementary\\
 Thm.~\ref{thm:olcond} & \cite[Thm.~3.1, 4.1]{FTC15}; \cite[App.~C, Thm.~18, 20]{WHLT25} & corollary of Thms.~\ref{thm:A1}, \ref{thm:A3}\\
 \addlinespace
-Thm.~\ref{thm:fair} & \cite[Thm.~4(i)]{Hut03}; \cite[Lemmas~3--5]{Gos11};
+Thm.~\ref{thm:fair} & \cite[Thm.~1(i), 4(i)]{Hut03}; \cite[Lemmas~3--5]{Gos11};
   \cite[Lemma~4.17, Cor.~4.20]{Lei16} & partially known (new: constant $1/(2b)$ in (i);
   fair-coin pull in (ii), (iii))\\
 Cor.~\ref{cor:fairas} & Merging \cite{KL93,BD62} & implied (with the local inequality)\\
@@ -1403,9 +1417,10 @@ perturbations exact indifference has probability zero. They attribute the first 
 of this kind to Jordan~\cite{Jor93}, for myopic players; we rely on that attribution and
 cite no specific statement of \cite{Jor93}. Payoff perturbations are also the setting of
 Harsanyi's purification \cite{Har73} and of the convergence results of Fudenberg and
-Kreps \cite{FK93}. In Nachbar's matching-pennies example \cite[p.~285]{Nac97}, a player
-strictly prefers one of the pure actions to the fifty-fifty mixture unless the prior
-happens to put exactly equal weight on the two; exact indifference is a knife-edge case
+Kreps \cite{FK93}. In Nachbar's matching-pennies example (\cite[\S1.3]{Nac97}, numbering of the 1996
+working-paper version), a player restricted to the strategies ``always H'', ``always T''
+and ``50:50'' strictly prefers one of the two pure strategies to 50:50 unless the prior
+puts exactly equal weight on them; exact indifference is a knife-edge case
 of the prior. Our results are the other side of the same coin. With an unperturbed countable reflective prior,
 exact indifference is not merely possible \cite[\S8]{WHLT25} but forced, under the
 dominance hypotheses of Theorems~\ref{thm:A1} and~\ref{thm:A3}. There is no
@@ -1427,8 +1442,9 @@ learning Bayesian in a repeated game being driven to $\tfrac12$, and does not fo
 from it.
 
 \emph{Approximate optimality.} Noguchi~\cite{Nog15} escapes \cite{FY01} by smooth
-approximate optimality, which never needs exact ties. Norman~\cite{Nor22} argues that
-rational learning is possible in many games. Our tolerance $\varepsilon<b/2$ is
+approximate optimality, which never needs exact ties. Norman~\cite{Nor22} argues that, if
+only optimal play must be learnable, rational learning of equilibrium is possible in an
+important class of games including coordination games. Our tolerance $\varepsilon<b/2$ is
 the regime in which approximate optimality still forces exact ties, and
 Section~\ref{sec:sharp} shows what happens at and above $b/2$.
 
@@ -1457,8 +1473,9 @@ Lean and claims nothing more.
 
 \emph{Later work.} \cite{WHLT25} exists in a single version (checked December 2026).
 Among its citations, \cite{Kus26} treats prediction only, and \cite{MNW25} treats
-embedded multi-agent prediction under a shared reflective structure; neither contains
-statements on exact ranges or forced ties.
+embedded multi-agent prediction under a shared reflective structure; we found no
+statements on exact ranges or forced ties in either (\cite{MNW25} was checked by search,
+not read in full).
 
 \section{Lean verification}\label{sec:lean}
 
@@ -1468,7 +1485,8 @@ that prints the axioms of each. Toolchain: Lean~4.36.0 \cite{dMU21} with Mathlib
 commit \lean{fc4f59e5}. At commit \lean{d427735} of the formalization repository the file
 contains 57 \texttt{\#print axioms} commands, and every report is
 \lean{[propext, Classical.choice, Quot.sound]} (log \lean{checks/cleanreplay_d427735_verify.log}). Eleven of
-the 57 are the declarations of v0.1 and forty-six are new in v0.2.
+the 57 come from an earlier, unpublished draft of this paper; forty-six were added for
+the present version.
 Table~\ref{tab:lean} names all of them.
 
 A clean-clone replay at \lean{d427735} passed. It starts from a fresh clone of the
@@ -1480,8 +1498,8 @@ reports the 57 declarations with the three standard axioms only (logs
 same replay (Appendix~\ref{app:artifact}).
 
 \subsection{Declarations}
-Declarations of v0.1 live in the namespace \lean{GrainOfTruth.Games}, which we omit;
-those of v0.2 mostly live in \lean{Paper3}, which we show. ``KFG'' in the last column
+The eleven earlier declarations live in the namespace \lean{GrainOfTruth.Games}, which we
+omit; the others mostly live in \lean{Paper3}, which we show. ``KFG'' in the last column
 means that $\KFG$ is a hypothesis in the statement.
 
 {\small
@@ -1623,7 +1641,7 @@ deviations.
 
 \section{Limitations and open problems}\label{sec:status}
 
-\subsection{What happened to the open problems of v0.1}
+\subsection{Questions from an earlier draft}
 \begin{itemize}
 \item \emph{The boundary case $\varepsilon=b/2$.} Resolved for abstract priors
   (Theorems~\ref{thm:E1}--\ref{thm:Eplus}, Table~\ref{tab:truth}).
@@ -1753,8 +1771,8 @@ the rigidity above isolates the oracle. We have neither.
 
 \emph{Who did what.} As stated in the section ``Use of AI and the author's role'', the
 proofs, the lemma decompositions, the paper-proof sketches and the text were produced by
-LLM agents (OpenAI GPT-6.2 through the Codex CLI and Anthropic Claude Opus through
-Claude Code for proof search; Claude Opus and Claude Fable for drafting, statement
+LLM agents (OpenAI GPT-6.2, Anthropic Claude Opus and Claude Haiku, and in the earliest
+runs Google Gemini, for proof search; Claude Opus and Claude Fable for drafting, statement
 audits and adversarial reviews). Every audit and review named below was a run of one of
 these models, not a human referee. The author built the harness, chose the questions
 and steered the work, and did not write the proofs or the text. The harness, the logs
@@ -1791,8 +1809,8 @@ For these seven the evidence is the axiom report of the verification file and th
 clean-clone replay.
 
 \emph{Statement audits.} All of the following were runs of AI models. Three rounds of
-statement comparison, separate from the proof search, covered the eleven declarations of
-v0.1 and two batches of v0.2. An adversarial review of the full list of claims followed,
+statement comparison, separate from the proof search, covered the eleven earlier declarations
+and two later batches. An adversarial review of the full list of claims followed,
 and then a second adversarial review of the draft, which compared every cited
 declaration with the text. The second review found one theorem quoted more strongly
 than its declaration (the set equality in Theorem~\ref{thm:T}); the declaration
@@ -1849,7 +1867,7 @@ commands.
   \emph{Reflective oracles: A foundation for game theory in artificial intelligence},
   in LORI 2015, LNCS 9394, Springer, 2015, pp.~411--415
   (extended preprint: \emph{Reflective oracles: A foundation for classical game theory},
-  arXiv:1508.04145).
+  arXiv:1508.04145; theorem numbers refer to its v1).
 
 \bibitem{Fan52}
   K.~Fan,
@@ -1894,7 +1912,7 @@ commands.
 \bibitem{Hut03}
   M.~Hutter,
   \emph{Convergence and loss bounds for Bayesian sequence prediction},
-  IEEE Trans.\ Inform.\ Theory \textbf{49} (2003), no.~8, 2061--2067 (arXiv:cs/0301014).
+  IEEE Trans.\ Inform.\ Theory \textbf{49} (2003), no.~8, 2061--2067 (arXiv:cs/0301014; theorem numbers refer to the arXiv version).
 
 \bibitem{Hut05}
   M.~Hutter,
@@ -1930,6 +1948,20 @@ commands.
   D.~Kusum,
   \emph{Solomonoff induction with reflective oracles},
   arXiv:2611.14454, 2026.
+
+\bibitem{Lee26a}
+  J.~Lee,
+  \emph{A uniform impossibility theorem for computable Bayesian play under a fixed
+  prefix-compiled universal prior}, preprint, 2026 (Lean~4 code:
+  \url{https://github.com/jackylee0503/computable-grain-of-truth}, tag \lean{paper1-v1},
+  commit \lean{f9723ba}).
+
+\bibitem{Lee26b}
+  J.~Lee,
+  \emph{Where oracles are needed for a computable grain of truth: prior relaxations,
+  Turing relativization, and the deterministic-estimability boundary}, preprint, 2026
+  (Lean~4 code: \url{https://github.com/jackylee0503/computable-grain-of-truth}, tag
+  \lean{paper2-v1}).
 
 \bibitem{LH14}
   T.~Lattimore and M.~Hutter,
