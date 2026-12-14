@@ -115,7 +115,9 @@ oracle. In the same model we also prove that a single machine completes to a dom
 prior with the same evidence, under which an agent code is optimal. Estimability and
 limit-computability of the oracle, as in the construction of Wyeth, Hutter, Leike and
 Taylor, are not treated, so the bridge to that construction as a whole remains open. The
-qualitative part of (ii) is a corollary of known merging results. Every
+qualitative part of (ii) is a corollary of known merging results, and the count bound
+of (ii) and the energy bounds of (iv) are explicit-constant analogues of known
+relative-entropy bounds for one-sided learning. Every
 displayed result is tagged as a Lean~4 declaration (three standard axioms only), a Lean
 declaration with KFG as a hypothesis, or a paper-only proof.
 \end{abstract}
@@ -130,8 +132,8 @@ A Bayes-optimal player randomizes only when indifferent. This simple fact is at 
 heart of the classical impossibility results for rational learning in repeated games.
 Foster and Young~\cite{FY01} perturb payoffs so that exact indifference has probability
 zero; then no player ever mixes, and with probability one someone never learns to
-predict. Jordan~\cite{Jor93} used the same tension to show that Bayesian learners cannot
-settle into a mixed equilibrium. Nachbar~\cite{Nac97,Nac05} turned the tension into a
+predict. They credit Jordan~\cite{Jor93} with the first argument of this kind, for
+myopic players and mixed equilibria. Nachbar~\cite{Nac97,Nac05} turned the tension into a
 theorem about belief classes: learnability, caution and symmetry, purity and consistency
 cannot hold together.
 
@@ -155,15 +157,22 @@ In order of weight, the paper contributes the following.
   not about a belief class, and it is not a consequence of merging, which is asymptotic,
   on-path and approximate.
 \item \emph{The tolerance $b/2$} (Sections~\ref{sec:ties} and~\ref{sec:sharp}). Against
-  the threshold-$\tfrac12$ opponent, an explicit horizon-uniform bound on the expected
-  number of non-tie rounds for $\varepsilon<b/2$ (Theorem~\ref{thm:A3}), and a complete
-  truth table at and above $\varepsilon=b/2$ (Table~\ref{tab:truth}): the answer at the
-  boundary depends on whether the dominance constant is $1$.
+  the threshold-$\tfrac12$ opponent, a complete truth table at and above
+  $\varepsilon=b/2$ (Table~\ref{tab:truth}): the answer at the boundary depends on whether
+  the dominance constant is $1$. We found no prior statement about this boundary. Below
+  it, the expected number of non-tie rounds has an explicit horizon-uniform bound
+  (Theorem~\ref{thm:A3}). That bound is partially known: it is an explicit-constant
+  instance, for a discounted active learner, of the bounds on periods of misprediction
+  in the reputation literature \cite{FL92,Gos11}.
 \item \emph{Energy bounds} for the opponent's own mixing (Theorem~\ref{thm:fair}) and for
   the realized saddle gap of two mutually dominating Bayesian players in a finite
   constant-sum game (Theorem~\ref{thm:G1}), with a lower family (Theorem~\ref{thm:G3}).
-  The technique, dominance followed by a relative-entropy bound and Pinsker's inequality,
-  is standard.
+  These are partially known. The proof structure (dominance, the chain rule for relative
+  entropy, Pinsker's inequality) is that of \cite[Lemmas~3--5]{Gos11}, and the square-sum
+  form is that of \cite[Thm.~4(i)]{Hut03}. What we add is the constant $1/(2b)$ in
+  Theorem~\ref{thm:fair}(i), the statement that the opponent is pulled to a fair coin
+  (Theorem~\ref{thm:fair}(ii),(iii)), and the two-sided form for constant-sum games, for
+  which we found no prior statement.
 \item \emph{A Lean~4 development} of the statements above, and of a machine-level
   instance that is conditional on the Kakutani--Fan--Glicksberg theorem (KFG) as an
   explicit premise (Section~\ref{sec:oracle}). The instance matters for (1). The Lean
@@ -178,7 +187,7 @@ In order of weight, the paper contributes the following.
 \subsection*{Status tags}
 Every numbered result carries one of four tags.
 \begin{itemize}
-\item \stL: a Lean~4 declaration, named in the statement, whose axiom report is
+\item \stL: a Lean~4 \cite{dMU21} declaration, named in the statement, whose axiom report is
   \lean{propext}, \lean{Classical.choice}, \lean{Quot.sound} only.
 \item \stK: a Lean declaration of the same kind whose \emph{statement} has the proposition
   $\KFG$ (Definition~\ref{def:kfg}) as a hypothesis. KFG is a classical theorem
@@ -235,21 +244,29 @@ normalized geometric discount $\delta\in[0,1)$ and write $b:=1-\delta$.
 \end{itemize}
 
 \subsection*{What is and is not new}
-We audited the closest prior work theorem by theorem for the results of v0.1
-(Section~\ref{sec:related}). The qualitative half of Theorem~\ref{thm:A3} is a corollary
-of grain-of-truth merging \cite{KL93,LTF16,WHLT25} combined with an elementary loss gap.
-We present it as a corollary and claim only the explicit occupation-count bound and the
-boundary analysis. Theorem~\ref{thm:A1} makes precise an informal argument in
-\cite[\S8]{WHLT25}. As far as we know, its exact-value, every-subtree and explicit-depth
-form is new. It is not a consequence of merging, which is asymptotic, on-path and
-approximate. Theorem~\ref{thm:A1} is a statement about the optimal strategy itself, not
-about a belief class, so it neither implies nor is implied by the failure of Nachbar's
-purity condition.
-% TODO-PRIORWORK: update the next sentence once PRIOR_WORK_AUDIT_V02.md is available.
-The results added in v0.2 (fair response, the equality boundary,
-mutual learning) use the standard dominance--KL--Pinsker technique; the audit has
-\emph{not} yet been extended to them, and we make no novelty claim for them beyond the
-explicit statements.
+We audited the closest prior work theorem by theorem (Section~\ref{sec:related},
+Table~\ref{tab:audit}). The verdicts are as follows.
+\begin{itemize}
+\item \emph{New, as far as we know.} The exact-value, every-subtree and explicit-depth
+  form of Theorems~\ref{thm:A1} and~\ref{thm:A2}, which makes precise an informal
+  argument in \cite[\S8]{WHLT25}. It is not a consequence of merging, which is
+  asymptotic, on-path and approximate. It is a statement about the optimal strategy
+  itself, not about a belief class, so it neither implies nor is implied by the failure
+  of Nachbar's purity condition. Also new: the boundary results
+  (Theorems~\ref{thm:E2}, \ref{thm:Eplus}, Proposition~\ref{prop:E2mono},
+  Table~\ref{tab:truth}), and, as elementary constructions or observations,
+  Theorems~\ref{thm:sharp}, \ref{thm:E1} and~\ref{thm:G3}.
+\item \emph{Partially known.} The count bound of Theorem~\ref{thm:A3}, the energy bounds
+  of Theorem~\ref{thm:fair}, Proposition~\ref{prop:tilt} and Theorem~\ref{thm:G1}. Their
+  technique and the form of the bounds are in \cite{FL92,Hut03,Gos11}. In particular we
+  do \emph{not} claim that bounding the expected \emph{number} of exceptional rounds is
+  new. The new parts are named where the results are stated.
+\item \emph{Corollaries of known results.} The almost sure statements
+  (Corollaries~\ref{cor:as}, \ref{cor:fairas} and~\ref{cor:G1}(ii)) follow from
+  grain-of-truth merging \cite{KL93,LTF16,WHLT25} combined with the local inequalities
+  proved here. Corollary~\ref{cor:improved} is implied by Theorem~\ref{thm:fair}(ii).
+\end{itemize}
+The audit has limits, stated in (O10) of Section~\ref{sec:status}.
 
 \subsection*{Provenance and limits}
 The Lean proofs were found by automated proof search against target statements fixed in
@@ -329,7 +346,8 @@ The witnesses of Theorems~\ref{thm:sharp}, \ref{thm:E2}, \ref{thm:Eplus} and~\re
 are \emph{shown} to be globally optimal; this is a conclusion there, not a hypothesis.
 Global optimality is needed for forced mixing because the history at which the
 contradiction is found may lie off $\pi$'s own path. The Bayes strategy of
-\cite[Thm.~18]{WHLT25} is constructed history by history from the optimal action values,
+\cite[Thm.~18]{WHLT25} is constructed history by history from the optimal action values
+(optimal policies exist by \cite{LH14}, as used there),
 and by the Bellman equation (cf.\ the remark after \cite[Def.~17]{WHLT25}) it is optimal
 at every positive-evidence history; this all-history reading is our derivation, not a
 stated theorem of \cite{WHLT25}. For the agent of Section~\ref{sec:oracle} global
@@ -484,8 +502,9 @@ $\pi$'s continuation value under $P$ and under the truth. Write $g:=b/2-\varepsi
   afterwards is worth at least $b(1-d)+\delta/2$ under $P$. On-path
   $\varepsilon$-optimality then gives $g\,\mathrm{NT}(h)\le b\,d(h)+D(h)$.
 \item By dominance and the chain rule, the expected sum of
-  $\KL(\nu(\cdot\mid h)\,\|\,P(\cdot\mid h))$ along play is at most $\log(1/w)$. By binary
-  Pinsker, $\E\sum d^2\le\log(1/w)/2$.
+  $\KL(\nu(\cdot\mid h)\,\|\,P(\cdot\mid h))$ along play is at most $\log(1/w)$
+  (cf.\ \cite[Thm.~1]{Hut03}, \cite[Lemmas~3--4]{Gos11}). By binary Pinsker
+  \cite{Pin64,CK11}, $\E\sum d^2\le\log(1/w)/2$.
 \item On $\nu$-consistent positive-evidence histories a simulation recursion gives
   $D(h)\le d(h)+\delta\,\E[D(\text{child})]$. Hence $\E\sum D^2\le\log(1/w)/(2b^2)$.
 \end{enumerate}
@@ -501,7 +520,7 @@ own binary Pinsker inequality.
 Under the hypotheses of Theorem~\ref{thm:A3}, almost surely under the law of infinite play
 $\pi\times C_{1/2}$ only finitely many $n$ have $\pi(1\mid H_n)\ne\tfrac12$.
 \end{corollary}
-The law of infinite play is the Ionescu--Tulcea measure (Mathlib's
+The law of infinite play is the Ionescu--Tulcea measure (see \cite{Kal21}; Mathlib's
 \lean{Kernel.trajMeasure}); the true opponent is given there as a policy $\sigma$ valued in
 probability mass functions, which is the same as a measure kernel. In v0.1 this corollary
 was on paper only.
@@ -511,11 +530,19 @@ Corollary~\ref{cor:as} also follows from known results. Grain-of-truth merging
 \cite{KL93}, in the form used by \cite[\S4.3]{LTF16} and \cite[\S7]{WHLT25}, makes $\pi$
 eventually a true $\varepsilon'$-best response almost surely. Against $C_{1/2}$ every
 non-tie costs at least $b/2$ in normalized value by (L1)--(L2). So for
-$\varepsilon<b/2$ non-ties eventually stop. We therefore claim as new only the
-explicit occupation-count bound of Theorem~\ref{thm:A3}, which bounds the expected
-\emph{number} of non-ties rather than a last-error time, and the boundary analysis of
-Section~\ref{sec:sharp}. The technique (dominance $\Rightarrow$ KL bound $\Rightarrow$
-Pinsker) is standard \cite{BD62,Hut03,Hut05}.
+$\varepsilon<b/2$ non-ties eventually stop.
+
+The count bound of Theorem~\ref{thm:A3} is partially known as well. The technique
+(dominance $\Rightarrow$ chain-rule KL bound $\Rightarrow$ Pinsker) is standard
+\cite{BD62,Hut03,Hut05}, and it is explicit in the reputation literature:
+\cite[Lemmas~3--5]{Gos11} bounds the total and the discounted relative entropy of
+one-step predictions by the log of the prior weight, and bounds on the number of
+periods of misprediction go back to \cite{FL92} (see the comparison in
+\cite[\S3.2.1]{Gos11}). So a bound on the expected \emph{number} of exceptional rounds is
+not new in form. What Theorem~\ref{thm:A3} adds is the passage through the discounted
+value of an active learner, with the resulting explicit constant, and the observation
+that in this game a non-tie carries the local loss gap $b/2$. The boundary analysis of
+Section~\ref{sec:sharp} is new.
 \end{remark}
 
 \subsection{Fair response and the patience constant}\label{sec:fair}
@@ -547,6 +574,16 @@ $\varepsilon<0$ on-path $\varepsilon$-optimality is unsatisfiable, so the statem
 content only for $\varepsilon\ge0$. Part (iii) answers open problem~2 of v0.1 as an
 energy bound.
 
+Theorem~\ref{thm:fair} is partially known. Part (i) is a discounted-value form of
+standard chain-rule bounds: the square-sum form is \cite[Thm.~4(i)]{Hut03}, for passive
+prediction, and the proof structure is that of \cite[Lemmas~3--5]{Gos11}, for discounted
+one-step prediction errors. A bound of value differences by the total variation of
+future trajectories is \cite[Lemma~4.17]{Lei16}, and \cite[Thm.~4.19, Cor.~4.20]{Lei16}
+gives on-policy value convergence almost surely, without a rate. We found no prior
+statement of the constant $1/(2b)$ in (i), nor of (ii) and (iii), which say that the
+opponent is pulled to a fair coin; these rest on a local inequality specific to the
+threshold opponent.
+
 \begin{corollary}[Almost sure fair response; \stL]\label{cor:fairas}
 \leanline{\lean{Paper3.PathMeasure.path_measure_corollaries}\,(b),(c)}
 Under the hypotheses of Theorem~\ref{thm:fair}(ii), almost surely
@@ -554,7 +591,9 @@ $[b\,z(H_n)-\varepsilon]_+\to0$. If $\varepsilon=0$, almost surely
 $\nu(1\mid H_n)\to\tfrac12$.
 \end{corollary}
 These are convergence statements. Eventual exact equality of $\nu(1\mid H_n)$ with
-$\tfrac12$ is not claimed and need not hold.
+$\tfrac12$ is not claimed and need not hold. Like Corollary~\ref{cor:as}, the corollary
+also follows from merging \cite{KL93,BD62} together with the local inequality behind
+Theorem~\ref{thm:fair}(ii); the Lean path-measure statement is what we add.
 
 \begin{corollary}[Improved constant for Theorem~\ref{thm:A3}; \stP]\label{cor:improved}
 Under the hypotheses of Theorem~\ref{thm:A3}, for every $k$,
@@ -568,7 +607,8 @@ At a non-tie the true column is deterministic, so $z(h)=\tfrac12$
 $(b/2-\varepsilon)^2\,\mathrm{NT}(h)\le[b\,z(h)-\varepsilon]_+^2$ at every $h$. Sum along play
 and apply Theorem~\ref{thm:fair}(ii).
 \end{proof}
-This two-line combination is \emph{not} a Lean declaration. The Lean statement of
+This two-line combination is \emph{not} a Lean declaration, and it is implied by
+Theorem~\ref{thm:fair}(ii); we claim nothing beyond the constant. The Lean statement of
 Theorem~\ref{thm:A3} has the constant $b^2+b^{-2}$, and so do the oracle-level headlines
 of Section~\ref{sec:oracle}.
 
@@ -623,7 +663,10 @@ $\varepsilon=b/2$, suppose the dominance constant is $w=1$. Then $\pi(1\mid h)=\
 every history $h$ that is reachable under $\pi$ and has positive $\nu$-mass, and $S_k=0$
 for every $k$.
 \end{theorem}
-The hypotheses are jointly satisfiable
+The theorem is elementary: it follows in one line from
+Proposition~\ref{prop:tilt}(i) below, whose right-hand side vanishes at $w=1$ while each
+non-tie contributes $(b\,|p-\tfrac12|)^2>0$. We found no prior statement of it. The
+hypotheses are jointly satisfiable
 (\stL\ \lean{Paper3.EqualityBoundaryNV.equality_w_one_nonvacuity}): the point prior on the
 fair-coin kernel ($\nu(1\mid h)=\tfrac12$ at every history), $\pi\equiv\tfrac12$,
 $\delta=\tfrac12$, $\varepsilon=\tfrac14$ and $w=1$. In this instance every policy has the
@@ -647,6 +690,9 @@ Consequently, at $\varepsilon=b/2$, almost surely $\pi(1\mid H_n)\to\tfrac12$
 \end{proposition}
 So on the boundary the \emph{size} of the tilts is square-summable in expectation for
 every $w$, even though, as the next theorem shows, their \emph{number} need not be bounded.
+The proposition uses the same known technique as Theorem~\ref{thm:A3}
+(Remark~\ref{rem:corollary}); what we found no precedent for is this contrast between
+size and number.
 
 \begin{theorem}[Equality boundary, $w<1$; \stL]\label{thm:E2}
 \leanline{\lean{Paper3.ForcedEndpoint.forced_endpoint}}
@@ -1231,7 +1277,13 @@ pennies. Earlier versions with the constant $2(b^2+b^{-2})$ are
 \lean{Paper3.MutualGeneral.mutual_general}, \lean{Paper3.MutualTwo.mutual_two}, and, for a
 narrower library class of games, \lean{Paper3.MutualFinite.mutual_finite}. The proof
 applies the energy bound of Section~\ref{sec:fair} to each player, with the $n$-outcome
-Pinsker and merging lemma (\stL\ \lean{MergeN.kl_merge_n}).
+Pinsker and merging lemma (\stL\ \lean{MergeN.kl_merge_n}), and adds the two sides by a
+local inequality that uses the constant-sum structure.
+
+Theorem~\ref{thm:G1} is partially known. Applied to one player, the relative-entropy
+step is \cite[Lemma~4]{Gos11}, where the opponent is a fixed commitment type, and the
+square-sum form is \cite[Thm.~4(i)]{Hut03}. We found no statement in which both players
+learn, with the product $w_1w_2$ of the dominance constants and the realized saddle gap.
 
 \begin{corollary}[Counts and almost sure convergence; \stL]\label{cor:G1}
 \leanline{\lean{Paper3.FgCorollaries.fg_corollaries}\,(b)--(d)}
@@ -1243,7 +1295,11 @@ Let $\varepsilon_1=\varepsilon_2=0$ and $\eta>0$.
 \item In matching pennies, $g(H_n)\to0$ almost surely under the law of actual play.
 \end{enumerate}
 \end{corollary}
-No deterministic last-error time is claimed.
+No deterministic last-error time is claimed. Part (i) has the same form as the count
+bounds of \cite{FL92,Gos11}. Part (ii) also follows from merging \cite{KL93} together with
+the local inequality of Theorem~\ref{thm:G1}; that inequality is needed, because closeness
+to $\varepsilon$-Nash play of the repeated game does not by itself give a vanishing stage
+saddle gap.
 
 \begin{theorem}[Lower family; \stL]\label{thm:G3}
 \leanline{\lean{Paper3.MutualLower.mutual_lower}, \lean{Paper3.MutualLowerPinned.mutual_lower_pinned}}
@@ -1289,10 +1345,11 @@ patience is not sharp.
 
 Table~\ref{tab:audit} records, for each result, the closest prior statement we found
 and our verdict. The full audit, with derivation attempts and verbatim quotations, is
-kept with the formalization. It covers the results of v0.1. For the results added in
-v0.2 the audit has not been carried out; those rows are marked accordingly.
-% TODO-PRIORWORK: revise this paragraph and the "not yet audited" rows of the table from
-% PRIOR_WORK_AUDIT_V02.md (MINOR-13).
+kept with the formalization. ``Partially known'' means that the technique and the form
+of the statement exist in the cited work and that we name the part we could not find.
+The sources were not all read to the same depth: \cite{Hut03,Gos11,Lei16,Nac97} were
+read in the original; \cite{FL92} is known to us through \cite{Gos11}; \cite{KL94,GT08}
+through abstracts; and the full text of \cite{Jor93} was not available to us.
 
 \begin{table}[ht]
 \centering\small
@@ -1306,14 +1363,29 @@ Thm.~\ref{thm:A1} & Informal argument in \cite[\S8]{WHLT25}: if agents do not ra
 Cor.~\ref{cor:grid} & --- & corollary of Thm.~\ref{thm:A1}\\
 Thm.~\ref{thm:A2} & none found & new (generalizes Thm.~\ref{thm:A1})\\
 Cor.~\ref{cor:as} & Merging \cite{KL93}; \cite[\S4.3, Lemma~21]{LTF16}; \cite[\S7]{WHLT25} & corollary\\
-Thm.~\ref{thm:A3} & Mistake and KL bounds under dominance \cite{Hut03,Hut05}; Pinsker & quantitative strengthening\\
+Thm.~\ref{thm:A3} & Counts of mispredicted periods \cite{FL92}, \cite[Lemmas~4--5]{Gos11};
+  KL bounds under dominance \cite[Thm.~1, 4]{Hut03} & partially known (explicit-constant
+  instance for a discounted active learner)\\
 Thm.~\ref{thm:sharp} & Dogmatic-prior failure \cite[Ex.~27]{LTF16} (different cause) & new, elementary\\
 Thm.~\ref{thm:olcond} & \cite[Thm.~3.1, 4.1]{FTC15}; \cite[App.~C, Thm.~18, 20]{WHLT25} & corollary of Thms.~\ref{thm:A1}, \ref{thm:A3}\\
 Lemma~\ref{lem:detcap} & Deterministic-environment mistake bounds \cite{Hut05} & standard\\
 \addlinespace
-Thms.~\ref{thm:E1}--\ref{thm:Eplus} & none found for the equality case & not yet audited\\
-Thm.~\ref{thm:fair}, Thm.~\ref{thm:G1} & Merging \cite{KL93}; approximate optimality
-  \cite{Nog15}; dominance and KL bounds \cite{Hut03,Hut05} & standard technique; not yet audited\\
+Thm.~\ref{thm:fair} & \cite[Thm.~4(i)]{Hut03}; \cite[Lemmas~3--5]{Gos11};
+  \cite[Lemma~4.17, Cor.~4.20]{Lei16} & partially known (new: constant $1/(2b)$ in (i);
+  fair-coin pull in (ii), (iii))\\
+Cor.~\ref{cor:fairas} & Merging \cite{KL93,BD62} & implied (with the local inequality)\\
+Cor.~\ref{cor:improved} & Thm.~\ref{thm:fair}(ii); count form of \cite{FL92,Gos11} &
+  implied by Thm.~\ref{thm:fair}(ii)\\
+Thm.~\ref{thm:E1} & none found & new, elementary (one line from Prop.~\ref{prop:tilt}(i))\\
+Prop.~\ref{prop:tilt} & same technique as Thm.~\ref{thm:A3} & partially known (new:
+  size versus number)\\
+Thms.~\ref{thm:E2}, \ref{thm:Eplus}, Prop.~\ref{prop:E2mono}, Table~\ref{tab:truth} &
+  none found & new\\
+Thm.~\ref{thm:G1} & Qualitative: \cite{KL93,KL94,San98}; technique:
+  \cite{Hut03,Gos11}; \cite{GT08} (abstract only) & partially known\\
+Cor.~\ref{cor:G1} & (i) Thm.~\ref{thm:G1}, form of \cite{FL92,Gos11}; (ii) merging
+  \cite{KL93} & (i) internal corollary; (ii) implied (with the local inequality)\\
+Thm.~\ref{thm:G3} & General tightness remark in \cite{Hut03} & new, elementary\\
 Thms.~\ref{thm:S1}--\ref{thm:zeta} & \cite{FTC15}; \cite[App.~C, Thm.~18, 20]{WHLT25} &
   formalization of a variant\\
 Prop.~\ref{prop:BA} & Free crossing points of non-halting machines \cite[\S4, App.~C]{WHLT25} &
@@ -1323,10 +1395,16 @@ Prop.~\ref{prop:BA} & Free crossing points of non-halting machines \cite[\S4, Ap
 \caption{Closest prior statements and verdicts.}\label{tab:audit}
 \end{table}
 
-\emph{Indifference as obstacle versus as necessity.} Foster and Young~\cite{FY01} and
-Jordan~\cite{Jor93} use ``a rational player mixes only when exactly indifferent'' as an
-obstacle: under payoff perturbations exact indifference has probability zero. Our results
-are the other side of the same coin. With an unperturbed countable reflective prior,
+\emph{Indifference as obstacle versus as necessity.} Foster and Young~\cite{FY01} use
+``a rational player mixes only when exactly indifferent'' as an obstacle: under payoff
+perturbations exact indifference has probability zero. They attribute the first argument
+of this kind to Jordan~\cite{Jor93}, for myopic players; we rely on that attribution and
+cite no specific statement of \cite{Jor93}. Payoff perturbations are also the setting of
+Harsanyi's purification \cite{Har73} and of the convergence results of Fudenberg and
+Kreps \cite{FK93}. In Nachbar's matching-pennies example \cite[p.~285]{Nac97}, a player
+strictly prefers one of the pure actions to the fifty-fifty mixture unless the prior
+happens to put exactly equal weight on the two; exact indifference is a knife-edge case
+of the prior. Our results are the other side of the same coin. With an unperturbed countable reflective prior,
 exact indifference is not merely possible \cite[\S8]{WHLT25} but forced, under the
 dominance hypotheses of Theorems~\ref{thm:A1} and~\ref{thm:A3}. There is no
 contradiction; the hypotheses differ (no perturbation, countable prior containing the
@@ -1355,14 +1433,20 @@ Section~\ref{sec:sharp} shows what happens at and above $b/2$.
 \emph{Merging and mutual learning.} Kalai and Lehrer~\cite{KL93} obtain, from a grain of
 truth, that play is eventually close to $\varepsilon$-Nash play almost surely, and
 \cite{Nog15} obtains convergence to $\varepsilon$-Nash equilibrium for smooth approximately
-optimal behaviour. Theorems~\ref{thm:fair} and~\ref{thm:G1} are statements of a different
-form for a narrower setting: explicit horizon-uniform energy bounds, in terms of the
-dominance constants, on the opponent's deviation from a fair coin and on the realized
-stage saddle gap in finite constant-sum games under mutual dominance. We have not checked
-them against the literature on merging and its rates, for instance
-\cite{KL94,San98}, and make no priority claim.
-% TODO-PRIORWORK: extend with the forwarded audit (Hutter loss bounds, Kalai--Lehrer 1994,
-% Sandroni 1998, Ryabko--Hutter line; full texts of Nachbar 1997 and Jordan 1993).
+optimal behaviour; \cite{KL94} studies weak and strong merging. Sandroni~\cite{San98}
+shows that absolute continuity is not necessary and gives a necessary and sufficient
+condition, almost absolute continuity. These results are qualitative. Our dominance
+hypothesis is stronger than absolute continuity, and in exchange
+Theorems~\ref{thm:fair} and~\ref{thm:G1} give explicit horizon-uniform energy bounds in
+terms of the dominance constants. Explicit bounds of this kind exist for one-sided
+learning in reputation models \cite{FL92,Gos11} and for passive prediction \cite{Hut03};
+the proofs here follow the same pattern (Remark~\ref{rem:corollary}). Entropy bounds on
+Bayesian learning with an application to the cost of learning in sequential decisions
+are the subject of \cite{GT08}, which we know from its abstract only and which may be
+the closest statement to Theorem~\ref{thm:fair}(i). We found no two-sided statement for
+constant-sum games. For general environment classes, convergence of Bayesian agents can
+fail \cite{LH15} (see also \cite[\S7]{WHLT25}); our bounds concern the on-path saddle gap
+in a constant-sum game and do not contradict this.
 
 \emph{Non-uniqueness.} That reflective oracles are not unique is implicit in the
 fixed-point construction and in the freedom at non-halting machines noted in
@@ -1380,7 +1464,7 @@ statements on exact ranges or forced ties.
 
 \subsection{Sources and logs}
 The declarations are collected in a single verification file, \lean{VerifyPaper3.lean},
-that prints the axioms of each. Toolchain: Lean~4.36.0 with Mathlib~\cite{Mathlib} at
+that prints the axioms of each. Toolchain: Lean~4.36.0 \cite{dMU21} with Mathlib~\cite{Mathlib} at
 commit \lean{fc4f59e5}. At commit \lean{d427735} of the formalization repository the file
 contains 57 \texttt{\#print axioms} commands, and every report is
 \lean{[propext, Classical.choice, Quot.sound]} (log \lean{checks/cleanreplay_d427735_verify.log}). Eleven of
@@ -1588,11 +1672,13 @@ deviations.
   $L^2$ triangle-inequality form of the constant was not attempted); a literal two-agent
   instance with reflective-oracle players, including the coordinate conversion and
   cross-dominance; and whether cross-coverage holds on some distinct-oracle instances.
-% TODO-PRIORWORK: update (O10) from PRIOR_WORK_AUDIT_V02.md.
-\item \emph{Prior work.} The audit has not been extended to the results added in v0.2. In
-  the v0.1 audit, the full texts of \cite{Nac97} and \cite{Jor93} were not checked
-  (abstracts and secondary summaries only), and the economics literature on error counts
-  in Bayesian learning was sampled only.
+\item \emph{Prior work.} The audit of Section~\ref{sec:related} has gaps. The paper
+  \cite{GT08} was not read in full (abstract only); it is the most likely place for a
+  statement close to Theorems~\ref{thm:fair}(i) and~\ref{thm:G1}. The full text of
+  \cite{Jor93} is unread; what we say about it rests on \cite{FY01} and \cite{Nac97}. The
+  papers \cite{FL92} and \cite{KL94} are known to us through abstracts or secondary
+  accounts. The economics literature on rates of Bayesian learning in zero-sum repeated
+  games was sampled only.
 \item \emph{Packaging.} One shared module for the machine model and the interfaces; a
   halting clause for the threshold codes in $\LB(\delta)$.
 \end{enumerate}
@@ -1714,8 +1800,19 @@ part of \lean{VerifyPaper3.lean}, which then had 56 and 59 commands.
 \bibitem{Car19}
   M.~Carneiro,
   \emph{Formalizing computability theory via partial recursive functions},
-  in ITP 2019.
-  % TODO-PRIORWORK: author initial and proceedings details to be confirmed.
+  in 10th International Conference on Interactive Theorem Proving (ITP 2019),
+  Leibniz Int.\ Proc.\ Inform.\ (LIPIcs) \textbf{141} (2019), 12:1--12:17.
+
+\bibitem{CK11}
+  I.~Csisz\'ar and J.~K\"orner,
+  \emph{Information Theory: Coding Theorems for Discrete Memoryless Systems}, 2nd ed.,
+  Cambridge University Press, 2011.
+
+\bibitem{dMU21}
+  L.~de~Moura and S.~Ullrich,
+  \emph{The Lean 4 theorem prover and programming language},
+  in Automated Deduction -- CADE 28, Lecture Notes in Comput.\ Sci., Springer, 2021,
+  pp.~625--635.
 
 \bibitem{FTC15}
   B.~Fallenstein, J.~Taylor, and P.~Christiano,
@@ -1734,15 +1831,40 @@ part of \lean{VerifyPaper3.lean}, which then had 56 and 59 commands.
   \emph{On the impossibility of predicting the behavior of rational agents},
   Proc.\ Natl.\ Acad.\ Sci.\ USA \textbf{98} (2001), no.~22, 12848--12853.
 
+\bibitem{FK93}
+  D.~Fudenberg and D.~M. Kreps,
+  \emph{Learning mixed equilibria},
+  Games Econom.\ Behav.\ \textbf{5} (1993), no.~3, 320--367.
+
+\bibitem{FL92}
+  D.~Fudenberg and D.~K. Levine,
+  \emph{Maintaining a reputation when strategies are imperfectly observed},
+  Rev.\ Econom.\ Stud.\ \textbf{59} (1992), no.~3, 561--579.
+
 \bibitem{Gli52}
   I.~L. Glicksberg,
   \emph{A further generalization of the Kakutani fixed point theorem, with application to
   Nash equilibrium points}, Proc.\ Amer.\ Math.\ Soc.\ \textbf{3} (1952), 170--174.
 
+\bibitem{Gos11}
+  O.~Gossner,
+  \emph{Simple bounds on the value of a reputation},
+  Econometrica \textbf{79} (2011), no.~5, 1627--1641.
+
+\bibitem{GT08}
+  O.~Gossner and T.~Tomala,
+  \emph{Entropy bounds on Bayesian learning},
+  J.\ Math.\ Econom.\ \textbf{44} (2008), no.~1, 24--32.
+
+\bibitem{Har73}
+  J.~C. Harsanyi,
+  \emph{Games with randomly disturbed payoffs: A new rationale for mixed-strategy
+  equilibrium points}, Internat.\ J.\ Game Theory \textbf{2} (1973), no.~1, 1--23.
+
 \bibitem{Hut03}
   M.~Hutter,
   \emph{Convergence and loss bounds for Bayesian sequence prediction},
-  IEEE Trans.\ Inform.\ Theory \textbf{49} (2003), 2061--2067 (arXiv:cs/0301014).
+  IEEE Trans.\ Inform.\ Theory \textbf{49} (2003), no.~8, 2061--2067 (arXiv:cs/0301014).
 
 \bibitem{Hut05}
   M.~Hutter,
@@ -1767,13 +1889,33 @@ part of \lean{VerifyPaper3.lean}, which then had 56 and 59 commands.
 \bibitem{KL94}
   E.~Kalai and E.~Lehrer,
   \emph{Weak and strong merging of opinions},
-  J.\ Math.\ Econ.\ \textbf{23} (1994).
-  % TODO-PRIORWORK: pages to be added from the audit.
+  J.\ Math.\ Econom.\ \textbf{23} (1994), no.~1, 73--86.
+
+\bibitem{Kal21}
+  O.~Kallenberg,
+  \emph{Foundations of Modern Probability}, 3rd ed., Probability Theory and Stochastic
+  Modelling, Springer, 2021.
 
 \bibitem{Kus26}
   D.~Kusum,
   \emph{Solomonoff induction with reflective oracles},
   arXiv:2611.14454, 2026.
+
+\bibitem{LH14}
+  T.~Lattimore and M.~Hutter,
+  \emph{General time consistent discounting},
+  Theoret.\ Comput.\ Sci.\ \textbf{519} (2014), 140--154.
+
+\bibitem{LH15}
+  J.~Leike and M.~Hutter,
+  \emph{Bad universal priors and notions of optimality},
+  in Proc.\ 28th Conf.\ on Learning Theory (COLT 2015), Proc.\ Mach.\ Learn.\ Res.\
+  \textbf{40} (2015), 1244--1259.
+
+\bibitem{Lei16}
+  J.~Leike,
+  \emph{Nonparametric General Reinforcement Learning},
+  PhD thesis, Australian National University, 2016; arXiv:1611.08944.
 
 \bibitem{LTF16}
   J.~Leike, J.~Taylor, and B.~Fallenstein,
@@ -1809,26 +1951,24 @@ part of \lean{VerifyPaper3.lean}, which then had 56 and 59 commands.
 \bibitem{Nor22}
   T.~W.~L. Norman,
   \emph{The possibility of Bayesian learning in repeated games},
-  Games Econom.\ Behav., 2022.
-  % TODO-PRIORWORK: volume and pages not verified (NIT-6); not invented here.
+  Games Econom.\ Behav.\ \textbf{136} (2022), 142--152.
+
+\bibitem{Pin64}
+  M.~S. Pinsker,
+  \emph{Information and Information Stability of Random Variables and Processes},
+  Holden-Day, San Francisco, 1964.
 
 \bibitem{San98}
   A.~Sandroni,
-  \emph{Necessary and sufficient conditions for convergence to Nash equilibrium: the
+  \emph{Necessary and sufficient conditions for convergence to Nash equilibrium: The
   almost absolute continuity hypothesis},
-  Games Econom.\ Behav.\ \textbf{22} (1998).
-  % TODO-PRIORWORK: author initial and pages to be confirmed; content not yet checked.
+  Games Econom.\ Behav.\ \textbf{22} (1998), no.~1, 121--147.
 
 \bibitem{WHLT25}
   C.~Wyeth, M.~Hutter, J.~Leike, and J.~Taylor,
   \emph{Limit-computable grains of truth for arbitrary computable extensive-form
   (un)known games},
   arXiv:2508.16245v1, 2025.
-
-% TODO-PRIORWORK (MINOR-9), deferred because REDTEAM_OPUS_V02.md gives no full details:
-% Kallenberg, Foundations of Modern Probability (Ionescu-Tulcea path measure);
-% Pinsker 1964 or Csiszar--Korner (Pinsker's inequality); de Moura and Ullrich, CADE 2021
-% (Lean 4); Leike--Hutter 2014/15 (existence of optimal policies); Harsanyi 1973 (optional).
 
 \end{thebibliography}
 

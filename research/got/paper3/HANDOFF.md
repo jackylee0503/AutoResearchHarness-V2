@@ -141,16 +141,21 @@ Full report: `REDTEAM_FABLE_HIGH.md`. No false, vacuous or nonstandard-axiom the
 - Order items not addressed: E1/E2/Thm 4.1/Thm 5.1 truth table, G1-lemma reuse note, prior-work audit extension.
 
 ## 7. Submission readiness vs progress
-**Progress (what the continuation order asked for).** Closed in Lean: E1, E2, E+, F, G1 (MP and finite constant-sum,
-with caveats), G2, G3, T (sampler level and end-to-end on the literal instance, KFG), S1 (KFG), S2 mixture-prior
-variant (KFG) and S2 single-component ζ, R1 (two clean-clone replays, last at `a459ac4`), R2 audits. B-a, B-L proved.
-OPEN: S2 as ordered beyond the single-component part (estimability, App D); B1 (next obstruction §6); order items
-listed in §6b. 59 Lean declarations, standard axioms only.
+**Progress (continuation order).** Closed in Lean: E1 (with Lean NV), E2 (and every ε≥b/2), E+, F, G1 (MP and finite
+constant-sum, caveats), G2, G3, T (sampler level; end-to-end on the literal instance for both TSAMP conclusions at
+ε=0 and TEPS ε≥0, KFG), S1 (KFG), S2 mixture-prior variant (KFG, rational 0≤δ<1) and S2 single-component ζ, R1
+(clean-clone replays, final at `d427735`), R2 + AUDIT4 statement audits. B-a, B-L proved.
+OPEN: S2 as ordered beyond the single-component part (estimability, App D); B1 (next obstruction §6).
+Final Lean state `d427735`: `VerifyPaper3.lean` 57 declarations, `VerifyKnifeEdge.lean` 7, standard axioms only.
 
-**Submission readiness (paper).** Draft `paper3_v0_2.tex` (Fable medium) → red-team `REDTEAM_OPUS_V02.md`
-(Opus): 0 BLOCKER, 4 MAJOR, 13 MINOR, 11 NIT; verdict "ready after minor fixes" as a preprint, not yet for a journal.
-Applied: all 4 MAJOR (title, abstract (v), Thm 6.15 restricted to the hit clause, KFG citations) and the two false
-sentences (δ=0 now stated as holding, `checks/OlcondZero.lean`; Thm 5.2 non-vacuity uses the fair-coin kernel).
-Remaining before a preprint release: the other MINOR/NIT items of REDTEAM_OPUS_V02.md, and a statement audit of the
-three late declarations beyond the red-team's comparison. Before a journal: restructure contributions, extend the
-prior-work audit to the v0.2 results.
+**Submission readiness (paper `paper3_v0_2.tex`, 27 pp., builds clean).**
+- Fable-high red-team on the ledger (REDTEAM_FABLE_HIGH.md): all MAJOR items acted on.
+- Opus red-team on the paper (REDTEAM_OPUS_V02.md, 0 BLOCKER / 4 MAJOR / 13 MINOR / 11 NIT): ALL items applied;
+  three [P] steps upgraded to Lean (δ=0 headlines, TSAMP set equality for the literal agent, E1 NV, Table 1 cell).
+- Independent statement audit of the 8 late declarations (AUDIT4_LATE_DECLS.md): none misstated or vacuous; the one
+  dropped-conjunct caveat fixed in Lean (`d427735`).
+- Prior-work audit extended to v0.2 (PRIOR_WORK_AUDIT_V02.md): no result KNOWN; Thm 4.4, Prop 5.3, Thm 7.1 PARTIALLY
+  KNOWN; Thm 4.1 count-bound novelty DOWNGRADED (Fudenberg–Levine 1992, Gossner 2011); paper updated accordingly.
+- Verdict: ready as an arXiv preprint. Residual risks: Gossner–Tomala 2008 and Jordan 1993 not read in full;
+  two bibliographic details unverified and omitted; notation `t` (threshold/target) overloaded. Journal submission
+  would still benefit from condensing §6 (oracle layer) relative to §3.

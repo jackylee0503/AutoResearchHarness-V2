@@ -3,7 +3,7 @@
 Updated 2026-12-14 (after REDTEAM_OPUS_V02.md and the declarations of 57953b6/d427735). §1 is the history of the first v0.2
 draft; §1b lists what changed since; §2 and §3 describe the current state.
 
-Files: `paper3_v0_2.tex`, `paper3_v0_2.pdf` (25 pages, builds with `/opt/homebrew/bin/tectonic paper3_v0_2.tex`,
+Files: `paper3_v0_2.tex`, `paper3_v0_2.pdf` (27 pages, builds with `/opt/homebrew/bin/tectonic paper3_v0_2.tex`,
 no errors, no overfull boxes, no undefined references). Baseline `forced_mixing_preprint.tex` is untouched.
 Lean state described: experiment-workspace `d427735`, 57 `#print axioms` in `VerifyPaper3.lean`
 (`checks/cleanreplay_d427735_verify.log`); the 7 knife-edge declarations are in `VerifyKnifeEdge.lean` (`checks/verify_knifeedge.log`).
@@ -52,6 +52,20 @@ Theorem numbers shift by one in §5 after Thm 5.5 (new Prop 5.6); §6 and §7 nu
 | §10 | "Release gates" bullet, contract paragraph and "Release status" subsection deleted; O6 no longer asks for an E1 instance; §10.3 states construction facts (F1)–(F3) and covers δ=0 | MINOR-8, MINOR-11 |
 | App. A (new) | Artifact and provenance: acceptance checks, deviations, audits, replay history, the seven unrelated declarations | MINOR-8 |
 | Bibliography | Sorted by author. `Hut05` split into `Hut03` (IEEE paper) and `Hut05` (book). Added `Car19`, `KL94`, `San98` with only the details given in the red-team report. KFG entries (`Kak41`, `Fan52`, `Gli52`, `AB06`) were added earlier | NIT-6, MINOR-9 |
+
+## 1c. Prior-work integration (PRIOR_WORK_AUDIT_V02.md), 2026-12-14
+
+| Where | Change |
+|---|---|
+| Abstract | count bound of (ii) and energy bounds of (iv) called explicit-constant analogues of known one-sided bounds |
+| §1 | Jordan restricted to myopic players (attribution via FY01). Contributions (2), (3) say "partially known" and credit FL92, Gos11 Lemmas 3–5, Hut03 Thm 4(i). "What is and is not new" is now a three-way list (new / partially known / corollaries); the occupation-count novelty claim is withdrawn |
+| §2 | LH14 (Lattimore–Hutter) cited for existence of optimal policies |
+| §4 | (L3) cites Hut03 Thm 1, Gos11 Lemmas 3–4, Pin64, CK11; Kal21 for Ionescu–Tulcea (no theorem number); Rem 4.3 rewritten (Thm 4.1 partially known); credit paragraph after Thm 4.4 (Hut03, Gos11, Lei16; new: 1/(2b), fair-coin pull); Cor 4.5 implied by merging + local inequality; Cor 4.6 implied by Thm 4.4(ii) |
+| §5 | Thm 5.2: one line from Prop 5.3(i), elementary; Prop 5.3: known technique, new contrast size vs number |
+| §7 | Thm 7.1 partially known (Gos11 Lemma 4 one-sided, Hut03); Cor 7.2(i) same form as FL92/Gos11, (ii) implied by KL93 + local inequality |
+| §8 | Reading depth of the sources stated; Table 2 rows rewritten with the audit's verdicts; Indifference paragraph: Jordan "myopic", Nac97 p.285 knife-edge example, Har73, FK93; Merging paragraph: KL94, San98, FL92, Gos11, Hut03, GT08 (abstract only), LH15 |
+| §10 | O10: GT08 not read in full, Jor93 full text unread, FL92/KL94 abstract or secondary |
+| Bibliography | 35 entries. Added Gos11, FL92, Har73, FK93, Kal21, Pin64, CK11, dMU21 (no LNCS volume), LH14, LH15, Lei16, GT08; Car19, KL94, San98, Nor22, Hut03 completed from the audit. Not added: Sor99, RH08 (optional; content second-hand or abstract only) |
 
 ## 2. Claims, status, Lean names
 
@@ -113,18 +127,15 @@ agent; the App. C attribution.
 
 Still open:
 
-1. **Prior-work audit for the v0.2 results (MINOR-13).** `PRIOR_WORK_AUDIT_V02.md` had not arrived when this was
-   written. The places to update are marked `% TODO-PRIORWORK` in the tex (§1 novelty paragraph, §8 intro and
-   merging paragraph, Table 2 "not yet audited" rows, O10).
-2. **References deferred (MINOR-9)**, because the red-team report gives no full details and none were to be invented:
-   Kallenberg (path measure), Pinsker 1964 or Csiszár–Körner, de Moura–Ullrich CADE 2021 (Lean 4), Leike–Hutter
-   2014/15, Harsanyi 1973. `Nor22` still lacks volume and pages. `Car19`, `KL94`, `San98` have no pages; author
-   initials of Carneiro and Sandroni are from memory and should be confirmed.
+1. **Prior work**: Gossner–Tomala 2008 body unread (medium risk for Thm 4.4(i), 7.1); Jordan 1993 full text
+   unread; FL92, KL94 abstract or secondary only. Stated in O10 and §8.
+2. **Unverified bibliographic details left out on purpose**: Ionescu–Tulcea theorem number in Kal21; LNCS volume of
+   dMU21.
 3. **AB06 corollary number** (Cor. 17.55 in the red-team's copy) is not confirmed; the paper cites Ch. 17 only.
-4. **AUDIT4 was read from disk**, not from a forwarded message. If the file changes, §9.3 and Appendix A need a
-   second look.
-5. **Notation (NIT-4)**: `c` is still the column action in §2 and §7 (`min_c`), and `t` is both a threshold and a
-   target function `t(h)`; the other clashes are removed.
+4. **Thm 5.2 is still called a theorem** although the audit suggests demoting it to a corollary of Prop 5.3(i);
+   the text says it follows in one line.
+5. **Notation (NIT-4)**: left as is. `c` now only means the column action (the cap is `γ`, the rate constant `c₀`,
+   the crossing point `θ`), and the target function `t(h)` deliberately generalizes the threshold `t`.
 6. **Restructuring for a journal** (red-team §6): §6 is still about twice as long as §3; only the intro, §9.3 and
    §10 were condensed.
 7. **Order items not in the paper**: Paper-4 reuse of the G1 lemma (internal). The L² triangle form and
