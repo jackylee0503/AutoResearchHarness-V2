@@ -1,9 +1,14 @@
 # Paper 3 v0.2 — draft notes
 
-Files: `paper3_v0_2.tex` (new), `paper3_v0_2.pdf` (23 pages, builds with `/opt/homebrew/bin/tectonic paper3_v0_2.tex`,
+Updated 2026-12-14 (after REDTEAM_OPUS_V02.md and the 57953b6 declarations). §1 is the history of the first v0.2
+draft; §1b lists what changed since; §2 and §3 describe the current state.
+
+Files: `paper3_v0_2.tex`, `paper3_v0_2.pdf` (25 pages, builds with `/opt/homebrew/bin/tectonic paper3_v0_2.tex`,
 no errors, no overfull boxes, no undefined references). Baseline `forced_mixing_preprint.tex` is untouched.
-Lean state described: experiment-workspace `a459ac4`, 59 `#print axioms` (`checks/verify59.log`); clean-clone replay
-only at `e3b4a56` (56 declarations).
+Lean state described: experiment-workspace `57953b6`, 57 `#print axioms` in `VerifyPaper3.lean`
+(`checks/verify57.log`); the 7 knife-edge declarations are in `VerifyKnifeEdge.lean` (`checks/verify_knifeedge.log`).
+Clean-clone replay at `57953b6`: PASS, 6439 jobs, 57 + 7 reports, 174 s (`checks/cleanreplay_57953b6_*.log`);
+earlier replays at `e3b4a56` and `a459ac4`.
 
 Status tags used in the paper: `[L]` Lean declaration, standard axioms; `[L|KFG]` Lean declaration with KFG as a
 hypothesis in the statement; `[P]` paper only; `[O]` open.
@@ -28,6 +33,26 @@ unchanged. A new §7 (mutual learning) is inserted, so baseline §7/§8/§9 are 
 | §10 (was §9) | Fate of the four v0.1 open problems; open list O1–O11; §10.3 next obstruction with the ruled-out generic-O route | HANDOFF §4 (§9), §6; red-team MAJOR-3 |
 | Bibliography | Unchanged (same 15 entries as the baseline) | no new references allowed |
 
+## 1b. Changes on 2026-12-14 (Opus red-team MINOR-3..13, NIT-1..11; new declarations)
+
+Theorem numbers shift by one in §5 after Thm 5.5 (new Prop 5.6); §6 and §7 numbers are unchanged. Appendix A is new.
+
+| Where | Change | Source |
+|---|---|---|
+| Abstract | "rooted at"; witnesses (plural) and `c₀·k/log(k+2)`; item (v) rational 0≤δ<1; "as a whole remains open" | NIT-1,2,3; §1.2; `literal_headlines_nonneg` |
+| §1 | New "Contributions" paragraph (four items by weight; says non-degenerate satisfiability of Thm 3.2 rests on the KFG-conditional literal instance). Tag legend shortened; "weaker theorem never closes…" removed. "Verification" replaced by "Provenance and limits" | MINOR-8, MINOR-10 |
+| §2 | pathSum / path-measure agreement stated as a proof fact of `path_measure_corollaries` | MINOR-5 |
+| §3 | cap is `γ` (was `c`); remark after Cor 3.4 now says the literal agent gives the *conclusion* (paper one-liner) | NIT-4, MINOR-4 |
+| §4 | Rem 4.7 quotes the Lean conjunct ρ(1\|[])≠½ | NIT-8 |
+| §5 | `S_k ≥ …` for k≥1; Thm 5.2 non-vacuity is Lean (`equality_w_one_nonvacuity`, degenerate); rate constant `c₀`; new Prop 5.6 (`forced_endpoint_mono`), with the two dropped conjuncts stated; Table 1 bottom-right is [L], top-left arithmetic marked [P]; threshold paragraph rewritten | NIT-7, MINOR-2, NIT-1, new decls, red-team §2.1 |
+| §6 | Thm 6.3 and Thm 6.11(II) for 0≤δ<1 (`oracle_conditional_nonneg`, `literal_headlines_nonneg`); Rem 6.13(9) deleted; "uniform positive floor" reworded; uniform-strategy claim tagged [P] with a proof sentence; output bit `i`, crossing point `θ`; "need not commute", fn. 9 quoted; Thm 6.15 has parts (i) TEPS hit for ε≥0 and (ii) both TSAMP conclusions at ε=0 (`sampler_literal_tsamp`), stated as two existentials on two interface copies; Rem 6.16(4),(6) extended (abstract S; ½ ∈ S_O); Prop 6.17(a) "with probability 1"; App. C attribution also cites WHLT §4; Fig. 1 boxes updated | MINOR-1,3,12; NIT-4,5,6,10; new decls; AUDIT4 |
+| §7 | round index `j` (was `t`); G3 parameter `J` (was `N`) | NIT-4 |
+| §8 | "forced, under the dominance hypotheses of Thms 3.2 and 4.1"; merging paragraph cites KL94, San98 as unchecked; `% TODO-PRIORWORK` markers | NIT-9, MINOR-9, MINOR-13 |
+| §9 | 57 declarations at `57953b6` (11 from v0.1, 46 new), replay sentence with Mathlib-reuse disclosure; Table 3 has the five new declarations; §9.3 is a short "What was checked, and by whom" with the AUDIT4 outcome; C1 and C9 updated | MINOR-6,7,8; new decls |
+| §10 | "Release gates" bullet, contract paragraph and "Release status" subsection deleted; O6 no longer asks for an E1 instance; §10.3 states construction facts (F1)–(F3) and covers δ=0 | MINOR-8, MINOR-11 |
+| App. A (new) | Artifact and provenance: acceptance checks, deviations, audits, replay history, the seven unrelated declarations | MINOR-8 |
+| Bibliography | Sorted by author. `Hut05` split into `Hut03` (IEEE paper) and `Hut05` (book). Added `Car19`, `KL94`, `San98` with only the details given in the red-team report. KFG entries (`Kak41`, `Fan52`, `Gli52`, `AB06`) were added earlier | NIT-6, MINOR-9 |
+
 ## 2. Claims, status, Lean names
 
 Lean names were read in the sources (`lean_proj/VerifyPaper3.lean` and the modules under `Library/GrainOfTruth/Games/`).
@@ -48,21 +73,22 @@ Baseline declarations are in namespace `GrainOfTruth.Games`.
 | Cor 4.6 | Thm 4.1 with b²+b⁻¹ | P (from two Lean statements) | none; uses `stopping_energy` (ii), `Paper3.FgCorollaries.fg_corollaries` (a) |
 | Remark 4.7 | NV for 4.1, incl. forced non-tie | L | `Paper3.TieNonVacuity.tie_nonvacuity`, `Paper3.TieForcedNV.tie_forced_nonvacuity` |
 | Thm 5.1 | ε>b/2: unbounded expected count at w=1 | L (explicit lower bound P) | `ActualPlaySharp.actual_play_sharp` |
-| Thm 5.2 | E1 | L (no Lean NV) | `Paper3.EqualityBoundary.equality_w_one` (iii) |
+| Thm 5.2 | E1 | L; NV in Lean (degenerate) | `Paper3.EqualityBoundary.equality_w_one` (iii); `Paper3.EqualityBoundaryNV.equality_w_one_nonvacuity` |
 | Prop 5.3 | TILT, E1+; a.s. p→½ | L | `equality_w_one` (i),(ii); `path_measure_corollaries` (d) |
 | Thm 5.4 | E2 (abstract witness) | L | `Paper3.ForcedEndpoint.forced_endpoint` |
 | Thm 5.5 | E+ rate Ω(k/log k) | L | `Paper3.EndpointRate.endpoint_rate` |
-| Table 1 | truth table | L cells + two P monotonicity steps | as cited in the cells |
+| Prop 5.6 | E2 for every ε ≥ b/2 (without "best constant < 1" and full support of π) | L | `Paper3.ForcedEndpointMono.forced_endpoint_mono` |
+| Table 1 | truth table | L cells; top-left arithmetic P | as cited in the cells |
 | Prop 6.2 | interface consistency | L | `OracleLayer.semantic_interface_consistent` |
-| Thm 6.3 | headlines under a threshold semantics (0<δ) | L | `OracleConditional.oracle_conditional`; existential form `conditional_headlines` |
+| Thm 6.3 | headlines under a threshold semantics (0≤δ<1) | L | `OracleConditional.oracle_conditional_nonneg`; with 0<δ `oracle_conditional`; existential form `conditional_headlines` |
 | Thm 6.6 | S1: KFG ⇒ SB(δ), real δ | L\|KFG | `Paper3.SemanticBridge.semantic_bridge_of_kfg` |
 | Prop 6.8 | S2A, S2B, S2C, S2E | L; existence parts L\|KFG | `Paper3.LiteralS2A.reflective_oracle_exists`, `Paper3.LiteralS2B.step_reflective_exists`, `Paper3.LiteralS2C.completion_sampler`, `Paper3.LiteralS2E.mixture_sampler` |
 | Thm 6.10 | S2F optimal agent, mixture prior, rational δ, every step RO | L | `Paper3.LiteralS2F.optimal_agent` |
-| Thm 6.11 | literal bridge + literal headlines, MIXTURE-PRIOR VARIANT | L\|KFG | `Paper3.LiteralBridgeFinal.literal_bridge` (via `Paper3.LiteralS2H.literal_bridge_of_agent`, `s2f_for_s2h`), `Paper3.LiteralEndToEnd.literal_headlines` |
+| Thm 6.11 | literal bridge + literal headlines, MIXTURE-PRIOR VARIANT | L\|KFG | `Paper3.LiteralBridgeFinal.literal_bridge` (via `Paper3.LiteralS2H.literal_bridge_of_agent`, `s2f_for_s2h`), `Paper3.LiteralEndToEnd.literal_headlines_nonneg` (rational 0≤δ<1; `literal_headlines` is the 0<δ form) |
 | Thm 6.12 | single-component prior λ̄_Q with mixture evidence; optimal agent | L (no premise) | `Paper3.LiteralS2Zeta.single_component_zeta` |
 | — | S2 as ordered: estimability, App D | O | — |
 | Thm 6.14 | T for every sampler algebra (ε=0 with set equality; ε≥0) | L | `Paper3.SamplerTarget.sampler_moving_target`, `Paper3.SamplerTargetEps.sampler_moving_target_eps`; interface `Paper3.SamplerInterface.sampler_interface_inhabited` |
-| Thm 6.15 | T end to end on the literal instance | L\|KFG | `Paper3.LiteralEndToEnd.sampler_literal_teps` (via `Paper3.SamplerLiteral.sampler_literal_of_agent`, `Paper3.LiteralBridgeFinal.{s2f_for_tlit, sampler_literal}`) |
+| Thm 6.15 | T end to end on the literal instance: (i) hit for ε≥0; (ii) hit and set equality at ε=0 | L\|KFG | (i) `Paper3.LiteralEndToEnd.sampler_literal_teps`, (ii) `Paper3.LiteralEndToEnd.sampler_literal_tsamp` (via `Paper3.SamplerLiteral.sampler_literal_of_agent`, `Paper3.LiteralBridgeFinal.{s2f_for_tlit, sampler_literal}`) |
 | Prop 6.17 | B-a two distinct step ROs; B-L local modification | L\|KFG | `Paper3.OracleNonUnique.two_distinct_oracles`, `Paper3.OracleLocalMod.local_modification` |
 | Thm 7.1 | G1, constant 2(b²+b⁻¹) | L | `Paper3.MutualGeneralBinv.mutual_general_binv`, `Paper3.MutualTwoBinv.mutual_two_binv`; b⁻²: `Paper3.MutualGeneral.mutual_general`, `Paper3.MutualTwo.mutual_two`, `Paper3.MutualFinite.mutual_finite`; `MergeN.kl_merge_n` |
 | Cor 7.2 | exceedance counts (MP, library class), a.s. g→0 (MP only) | L | `Paper3.FgCorollaries.fg_corollaries` (b)–(d) |
@@ -75,33 +101,32 @@ C2 (the clause is omitted from the paper statements and this is said). LitBridge
 halt → Remark 6.13(5), C3. G1 finite-game restrictions → Remark 7.4, C4. B-a claims only distinct oracles → text after
 Prop 6.17, C5. Model copies not linked (MAJOR-2c) → Remark 6.9, C6. Existential `conditional_headlines` (MAJOR-2b) → §6.1, C7.
 
-## 3. Not resolved, or decided on my own judgement
+## 3. Open points (current)
 
-1. **S2ZETA came in mid-task** (coordinator message). I read `LiteralS2Zeta.lean`, `checks/verify59.log` and the updated
-   HANDOFF §1 before adding Thm 6.12. The paper says: single-component part proved in this model; estimability and
-   App D open; S2 as ordered still open (partial). It also says three things I could not find as declarations:
-   composition with KFG existence, headlines/T restated for the single-component prior, identification of `Q` with
-   WHLT's machine. Please confirm these three are really absent.
-2. **No reference for KFG.** The rule allowed only references from the baseline or PRIOR_WORK_AUDIT, and neither cites
-   Fan/Glicksberg/Kakutani. The theorem is named in prose with no bibliography entry. A citation should be added by
-   the author.
-3. **"No record of a statement audit" for the three late declarations** (`sampler_literal_teps`, `literal_headlines`,
-   `single_component_zeta`). I found no audit file covering them; if one exists, §9.3 should be corrected.
-4. **No clean-clone replay at `a459ac4`.** The paper states that the replay is at `e3b4a56` (56 declarations) and that the
-   three later declarations are covered only by `verify58.log` / `verify59.log`.
-5. **Table 1, bottom-right cell** (ε>b/2, w<1): I filled it with a paper-level monotonicity step (the E2 witness is
-   globally (b/2)-optimal, hence ε-optimal for ε>b/2). This is not a Lean declaration and is marked `[P]`.
-6. **§10.3 "for every step reflective oracle"**: the red-team's argument that forced ½-ties occur for every step RO
-   uses the proof of the literal headlines, while the Lean statement is existential in `O`. The paper marks this
-   extension as paper-level.
-7. **Description of the S2F agent as "one query (D, enc h, ½)"** is taken from the private lemma `agent_code` in
-   `LiteralS2F.lean` and the red-team report; the paper says it is a fact about the proof, not the statement.
-8. **Related work for the new results** is written cautiously ("not yet audited", no priority claim). My description of
-   KL93 and Nog15 there is at abstract level only, as in PRIOR_WORK_AUDIT.
-9. **Prop 6.17 vs WHLT App. C**: the sentence that the free crossing point of a non-halting machine "is noted in
-   WHLT App. C" rests on B_BRANCH.md / B0_CONTRACT.md, not on my own reading of WHLT.
-10. **Order items not addressed in the paper** (listed as open in §10): Paper-4 reuse of the G1 lemma, the L² triangle
-    form of the constant, cross-coverage on distinct-oracle instances, extension of the prior-work audit.
-11. **Line counts** of the baseline Lean table were dropped; Table 3 has a premise column instead.
-12. **The seven frozen-baseline declarations** (knife-edge draft) are mentioned only as "not used here".
-13. Author name, affiliation and e-mail were copied from the baseline.
+Resolved since the first draft: KFG is cited (Kak41, Fan52, Gli52, AB06); the clean replay exists at the final
+commit; Thm 6.15's set equality, Thm 6.3/6.11 at δ=0, the Thm 5.2 instance and the Table 1 bottom-right cell are
+Lean declarations; the late declarations have a statement audit (`AUDIT4_LATE_DECLS.md`: none misstated or vacuous;
+three caveats, all stated in the paper); the seven knife-edge declarations are out of `VerifyPaper3.lean`.
+The red-team confirmed: the three S2ZETA absences (composition with KFG existence, headlines/T for the
+single-component prior, identification of Q with WHLT's machine); the §10.3 argument; the one-query form of the S2F
+agent; the App. C attribution.
+
+Still open:
+
+1. **Prior-work audit for the v0.2 results (MINOR-13).** `PRIOR_WORK_AUDIT_V02.md` had not arrived when this was
+   written. The places to update are marked `% TODO-PRIORWORK` in the tex (§1 novelty paragraph, §8 intro and
+   merging paragraph, Table 2 "not yet audited" rows, O10).
+2. **References deferred (MINOR-9)**, because the red-team report gives no full details and none were to be invented:
+   Kallenberg (path measure), Pinsker 1964 or Csiszár–Körner, de Moura–Ullrich CADE 2021 (Lean 4), Leike–Hutter
+   2014/15, Harsanyi 1973. `Nor22` still lacks volume and pages. `Car19`, `KL94`, `San98` have no pages; author
+   initials of Carneiro and Sandroni are from memory and should be confirmed.
+3. **AB06 corollary number** (Cor. 17.55 in the red-team's copy) is not confirmed; the paper cites Ch. 17 only.
+4. **AUDIT4 was read from disk**, not from a forwarded message. If the file changes, §9.3 and Appendix A need a
+   second look.
+5. **Notation (NIT-4)**: `c` is still the column action in §2 and §7 (`min_c`), and `t` is both a threshold and a
+   target function `t(h)`; the other clashes are removed.
+6. **Restructuring for a journal** (red-team §6): §6 is still about twice as long as §3; only the intro, §9.3 and
+   §10 were condensed.
+7. **Order items not in the paper**: Paper-4 reuse of the G1 lemma (internal). The L² triangle form and
+   cross-coverage are in O9.
+8. Author name, affiliation and e-mail are copied from the baseline.
