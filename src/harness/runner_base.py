@@ -47,6 +47,7 @@ class RunnerConfig:
     stop: StopConditions = field(default_factory=StopConditions)
     max_cycles: int = 50  # safety net; the §8 conditions in `stop` are the real limits
     call_timeout_s: float = 3600.0  # per agent call (v1: 30 min)
+    pool_wait_max_s: float = 0.0  # per call: how long to wait for a cooling pool (0 = don't)
 
 
 class RunnerBase:
@@ -71,7 +72,8 @@ class RunnerBase:
         self.dram = DRAMStore(cfg.run_dir)
         self.caller = AgentCaller(run_id=cfg.run_id, harness_sha=cfg.harness_sha, archive=self.archive,
                                   router=router, prompts_dir=cfg.prompts_dir, lean_proj=cfg.lean_proj,
-                                  timeout_s=cfg.call_timeout_s)
+                                  timeout_s=cfg.call_timeout_s,
+                                  pool_wait_max_s=cfg.pool_wait_max_s)
 
     @staticmethod
     def _open_pids(state: SSDState) -> list[str]:

@@ -1,0 +1,19 @@
+{
+  "_note": "Paper 4 waves (2026-12-14). Split depth is uncapped: the prover may go as deep as a problem needs. Node count and the no-progress window are raised to match, since deep trees take more cycles to assemble upward; they remain as runaway guards.",
+  "k_max_outline_steps": 5,
+  "node": {
+    "max_lean_attempts": 12,
+    "max_gap_loops": 5
+  },
+  "problem": {
+    "max_split_depth": null,
+    "max_nodes": 300,
+    "max_budget_tokens": 40000000,
+    "max_no_progress_cycles": 60
+  },
+  "run": {
+    "max_total_budget_tokens": 150000000,
+    "max_wall_clock_seconds": 172800
+  },
+  "failure_default_expires_after_cycles": 20
+}

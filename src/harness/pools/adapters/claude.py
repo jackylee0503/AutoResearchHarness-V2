@@ -42,14 +42,26 @@ def _is_rate_limited(data: dict[str, Any], proc: ProcessResult) -> bool:
     )
 
 
-def _extract_model(data: dict[str, Any]) -> str:
+def _extract_model(data: dict[str, Any], requested: str = "") -> str:
+    """The model that did the work. The CLI also lists its auxiliary small-model request, often
+    first and, on short calls, with more output than the main model. So: ignore Haiku entries unless
+    Haiku was requested or nothing else is listed, then take the entry with the most output."""
     model_usage = data.get("modelUsage")
     if isinstance(model_usage, dict) and model_usage:
-        first_key = next(iter(model_usage))
-        entry = model_usage.get(first_key)
+        keys = list(model_usage)
+        if "haiku" not in requested.lower():
+            keys = [k for k in keys if "haiku" not in k.lower()] or keys
+
+        def out(key: str) -> int:
+            entry = model_usage[key]
+            n = entry.get("outputTokens") if isinstance(entry, dict) else None
+            return n if isinstance(n, int) else 0
+
+        key = max(keys, key=out)  # ties keep the first key
+        entry = model_usage[key]
         if isinstance(entry, dict) and isinstance(entry.get("canonicalModel"), str):
             return entry["canonicalModel"]
-        return str(first_key)
+        return str(key)
     model = data.get("model")
     return model if isinstance(model, str) else ""
 
@@ -102,7 +114,7 @@ def parse_result(proc: ProcessResult, *, default_model: str = "") -> AdapterResu
             stdout="", exit_kind=exit_kind, tokens=NULL_TOKENS, raw_log=raw_log, model=default_model
         )
 
-    model = _extract_model(parsed) or default_model
+    model = _extract_model(parsed, default_model) or default_model
     tokens = _extract_tokens(parsed)
     result_text = parsed.get("result")
     stdout = result_text if isinstance(result_text, str) else ""

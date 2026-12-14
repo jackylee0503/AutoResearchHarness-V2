@@ -57,6 +57,7 @@ class QuotaPolicy:
     personal_pools: frozenset[str] = frozenset()
     backoff_initial_s: float = 60.0
     backoff_max_s: float = 3600.0
+    hard_failure_threshold: int = 3
 
     def floor_for(self, pool: str) -> float:
         if pool in self.personal_pools:
@@ -127,6 +128,7 @@ class Router:
     _quota_remaining: dict[str, float] = field(init=False, repr=False, default_factory=dict)
     _cooldown_until: dict[str, float] = field(init=False, repr=False, default_factory=dict)
     _consecutive_limits: dict[str, int] = field(init=False, repr=False, default_factory=dict)
+    _consecutive_hard: dict[str, int] = field(init=False, repr=False, default_factory=dict)
     _lock: threading.RLock = field(init=False, repr=False, default_factory=threading.RLock)
 
     def __post_init__(self) -> None:
@@ -165,6 +167,7 @@ class Router:
         self._quota_remaining = {}
         self._cooldown_until = {}
         self._consecutive_limits = {}
+        self._consecutive_hard = {}
 
     def begin_cycle(self) -> None:
         """Reset per-cycle role→pool assignments."""
@@ -186,9 +189,23 @@ class Router:
                 wait = min(self.quota.backoff_max_s, self.quota.backoff_initial_s * (2 ** (count - 1)))
             self._cooldown_until[pool] = max(self._cooldown_until.get(pool, 0.0), now + wait)
 
+    def report_hard_failure(self, pool: str) -> bool:
+        """A call died without usable output for a reason other than a rate limit or a timeout
+        (CLI crash, expired login, retired model). After `hard_failure_threshold` in a row the pool
+        is treated as down: it cools off like a rate-limited pool, so the next call falls back.
+        Returns whether the pool tripped."""
+        with self._lock:
+            count = self._consecutive_hard.get(pool, 0) + 1
+            self._consecutive_hard[pool] = count
+            if count < self.quota.hard_failure_threshold:
+                return False
+        self.report_rate_limited(pool)
+        return True
+
     def report_ok(self, pool: str) -> None:
         with self._lock:
             self._consecutive_limits[pool] = 0
+            self._consecutive_hard[pool] = 0
             self._cooldown_until.pop(pool, None)
 
     def _quota_ok(self, pool: str) -> bool:

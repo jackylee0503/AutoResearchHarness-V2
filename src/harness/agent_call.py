@@ -29,7 +29,7 @@ from harness.core.schemas import (
     ViolationRecord,
 )
 from harness.memory.archive import ArchiveStore, load_prompt_template
-from harness.pools.router import Router
+from harness.pools.router import NoPoolAvailable, Router
 from harness.roles.common import AgentCall, AgentCallError
 
 T = TypeVar("T")
@@ -55,6 +55,8 @@ class AgentCaller:
         prompts_dir: Path,
         lean_proj: Path,
         timeout_s: float = 1800.0,
+        pool_wait_max_s: float = 0.0,
+        sleep: Callable[[float], None] = time.sleep,
     ) -> None:
         self.run_id = run_id
         self.harness_sha = harness_sha
@@ -63,6 +65,9 @@ class AgentCaller:
         self.prompts_dir = prompts_dir
         self.lean_proj = lean_proj
         self.timeout_s = timeout_s
+        # How long one call may sit waiting for a cooling pool before giving up (0 = never wait).
+        self.pool_wait_max_s = pool_wait_max_s
+        self._sleep = sleep
         self.last_call_id: str | None = None
         self._active_lock = threading.Lock()
         self._active_calls: dict[str, dict[str, Any]] = {}
@@ -101,8 +106,19 @@ class AgentCaller:
         prompt = render_prompt(template, input_layer, payload)
         input_sha = canonical_sha256(payload)
 
+        waited = 0.0
         while True:
-            pool, adapter = self.router.adapter_for(role)
+            try:
+                pool, adapter = self.router.adapter_for(role)
+            except NoPoolAvailable as exc:
+                # Every candidate is cooling down. Sleep until the earliest one is due instead of
+                # burning the cycle: an idle runner ends the run after 10 no-op cycles.
+                if exc.wait_s is None or waited >= self.pool_wait_max_s:
+                    raise
+                nap = min(max(exc.wait_s, 1.0) + 1.0, self.pool_wait_max_s - waited)
+                self._sleep(nap)
+                waited += nap
+                continue
             call_id = self.archive.next_call_id()
             self.last_call_id = call_id
             prompt_path, prompt_sha = self.archive.write_call_prompt(call_id, prompt)
@@ -154,6 +170,8 @@ class AgentCaller:
             ))
             if exit_kind == CallExit.RATE_LIMITED:
                 continue
+            if result.exit_kind == CallExit.SCHEMA_ERROR and self.router.report_hard_failure(pool):
+                continue  # pool is down; same prompt on the next candidate
             if error is not None:
                 self.archive.append_violation(ViolationRecord(
                     ts=utc_now(), call_id=call_id, role=role.value,

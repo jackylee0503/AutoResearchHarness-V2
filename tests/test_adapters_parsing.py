@@ -252,3 +252,18 @@ def test_pool_file_rejects_real_adapter_without_model(tmp_path: Path) -> None:
     (tmp_path / "pools.json").write_text(json.dumps(pools))
     with pytest.raises(PoolConfigError, match="model"):
         load_router(tmp_path / "pools.json")
+
+
+def test_claude_model_is_the_one_that_wrote_the_output_not_the_first_listed() -> None:
+    from harness.pools.adapters.claude import parse_result
+
+    data = _claude_sample()
+    data["modelUsage"] = {
+        "claude-haiku-5-5": {"outputTokens": 40, "canonicalModel": "claude-haiku-5-5"},
+        "claude-opus-5-5": {"outputTokens": 4000, "canonicalModel": "claude-opus-5-5"},
+    }
+    assert parse_result(ProcessResult(0, json.dumps(data), "")).model == "claude-opus-5-5"
+    # On a short call the auxiliary request can out-write the main model.
+    data["modelUsage"]["claude-opus-5-5"]["outputTokens"] = 4
+    assert parse_result(ProcessResult(0, json.dumps(data), ""), default_model="opus").model == "claude-opus-5-5"
+    assert parse_result(ProcessResult(0, json.dumps(data), ""), default_model="haiku").model == "claude-haiku-5-5"

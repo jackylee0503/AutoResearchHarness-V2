@@ -314,3 +314,84 @@ def test_agent_caller_propagates_no_pool_available(tmp_path: Path) -> None:
     call(RoleKind.PAPER_SKETCH_A, "paper_sketch", InputLayer.DRAM, {}, str)
     with pytest.raises(R.NoPoolAvailable):
         call(RoleKind.PAPER_SKETCH_B, "paper_sketch", InputLayer.DRAM, {}, str)
+
+
+# ---------------------------------------------------------------- unattended survival
+
+def test_agent_caller_waits_out_a_cooldown_when_allowed(tmp_path: Path) -> None:
+    from harness.agent_call import AgentCaller
+
+    clock = Clock()
+    pools = {
+        "a": MockAdapter("a", {"paper.sketchA": ["s"]}),
+        "b": MockAdapter("b", {"paper.sketchB": [{"exit": "rate_limited"}, "late sketch"]}),
+        "c": MockAdapter("c", {}),
+        "d": MockAdapter("d", {}),
+    }
+    router = Router(roles(paper_sketchB=["b", "a"]), pools, clock=clock)
+    naps: list[float] = []
+
+    def sleep(seconds: float) -> None:
+        naps.append(seconds)
+        clock.t += seconds
+
+    lean_proj = tmp_path / "lean_proj"
+    lean_proj.mkdir()
+    caller = AgentCaller(run_id="r", harness_sha="test", archive=ArchiveStore(tmp_path / "run"),
+                         router=router, prompts_dir=PROMPTS, lean_proj=lean_proj,
+                         pool_wait_max_s=600.0, sleep=sleep)
+    router.begin_cycle()
+    call = caller.bind(cycle=1, pid="P1", node="P1.root")
+    call(RoleKind.PAPER_SKETCH_A, "paper_sketch", InputLayer.DRAM, {}, str)
+    assert call(RoleKind.PAPER_SKETCH_B, "paper_sketch", InputLayer.DRAM, {}, str) == "late sketch"
+    assert naps and sum(naps) <= 600.0
+
+
+def test_agent_caller_gives_up_waiting_at_the_cap(tmp_path: Path) -> None:
+    from harness.agent_call import AgentCaller
+
+    clock = Clock()
+    pools = {
+        "a": MockAdapter("a", {"paper.sketchA": ["s"]}),
+        "b": MockAdapter("b", {"paper.sketchB": [{"exit": "rate_limited"}] * 20}),
+        "c": MockAdapter("c", {}),
+        "d": MockAdapter("d", {}),
+    }
+    router = Router(roles(paper_sketchB=["b", "a"]), pools, clock=clock)
+
+    def sleep(seconds: float) -> None:
+        clock.t += seconds
+
+    lean_proj = tmp_path / "lean_proj"
+    lean_proj.mkdir()
+    caller = AgentCaller(run_id="r", harness_sha="test", archive=ArchiveStore(tmp_path / "run"),
+                         router=router, prompts_dir=PROMPTS, lean_proj=lean_proj,
+                         pool_wait_max_s=300.0, sleep=sleep)
+    router.begin_cycle()
+    call = caller.bind(cycle=1, pid="P1", node="P1.root")
+    call(RoleKind.PAPER_SKETCH_A, "paper_sketch", InputLayer.DRAM, {}, str)
+    with pytest.raises(R.NoPoolAvailable):
+        call(RoleKind.PAPER_SKETCH_B, "paper_sketch", InputLayer.DRAM, {}, str)
+
+
+def test_dead_pool_trips_after_repeated_hard_failures_and_falls_back(tmp_path: Path) -> None:
+    from harness.roles.common import AgentCallError
+
+    dead = {"exit": "schema_error", "stdout": ""}
+    pools = {
+        "a": MockAdapter("a", {"paper.sketchB": ["sketch from a"]}),
+        "b": MockAdapter("b", {"paper.sketchB": [dead, dead, dead]}),
+        "c": MockAdapter("c", {}),
+        "d": MockAdapter("d", {}),
+    }
+    router = Router(roles(), pools, clock=Clock())
+    caller = _caller(tmp_path, router)
+    for cycle in (1, 2):  # below the threshold a hard failure still fails the call
+        router.begin_cycle()
+        with pytest.raises(AgentCallError):
+            caller.bind(cycle=cycle, pid="P1", node="P1.root")(
+                RoleKind.PAPER_SKETCH_B, "paper_sketch", InputLayer.DRAM, {}, str)
+    router.begin_cycle()
+    out = caller.bind(cycle=3, pid="P1", node="P1.root")(
+        RoleKind.PAPER_SKETCH_B, "paper_sketch", InputLayer.DRAM, {}, str)
+    assert out == "sketch from a"

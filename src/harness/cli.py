@@ -94,6 +94,7 @@ def cmd_run(args: argparse.Namespace) -> int:
         stop=stop,
         max_cycles=args.max_cycles,
         call_timeout_s=args.call_timeout,
+        pool_wait_max_s=args.pool_wait_max,
     )
     checker = FakeLeanChecker() if args.lean_check == "fake" else LeanFileChecker(cfg.lean_proj)
     gate = GateClient(shlex.split(args.gate_cmd), gate_repo=gate_repo, expected_sha=expected_gate_sha)
@@ -242,6 +243,8 @@ def main(argv: list[str] | None = None) -> int:
                      help="§8 stop conditions JSON (ignored when run_config.json is present)")
     run.add_argument("--max-cycles", type=int, default=10_000, help="safety net only")
     run.add_argument("--call-timeout", type=float, default=3600.0, help="seconds per agent call")
+    run.add_argument("--pool-wait-max", type=float, default=21600.0,
+                     help="seconds one call may wait for a rate-limited pool to come back (0 = fail at once)")
     run.add_argument("--lean-check", choices=["lean", "fake"], default="lean",
                      help="assembly checks with the real Lean toolchain (default) or a text stand-in")
     run.add_argument("--auto-commit", action=argparse.BooleanOptionalAction, default=None,
