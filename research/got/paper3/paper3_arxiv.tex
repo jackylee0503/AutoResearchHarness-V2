@@ -122,10 +122,12 @@ declaration with KFG as a hypothesis, or a paper-only proof.
 
 \section*{Use of AI and the author's role}
 The Lean proofs, the decomposition of the targets into lemmas, the paper-proof sketches
-and the text of this paper were produced by large-language-model agents. Proof search
-used OpenAI GPT-6.2 through the Codex CLI and Anthropic Claude Opus and Claude Haiku
-through Claude Code; the runs that produced the earliest declarations also used Google
-Gemini and Claude Opus through a second agent command-line tool. Drafting, statement audits and adversarial reviews used Claude Opus and Claude Fable.
+and the text of this paper were produced by large-language-model agents. Inside the
+automated harness, every accepted Lean proof was written by OpenAI GPT-6.2 through the
+Codex CLI; Anthropic Claude Opus through Claude Code (and, in the earliest runs, Google
+Gemini and Claude Opus through a second agent command-line tool) wrote the proof
+sketches, the decompositions and the reviews. Composition modules and repairs outside
+the loop were written by Claude Opus in interactive Claude Code sessions. Drafting, statement audits and adversarial reviews used Claude Opus and Claude Fable.
 
 Every ``statement audit'', ``reviewer'', ``adversarial review'' and ``prior-work audit''
 mentioned in this paper was a run of one of these models. None was a human referee.
@@ -1784,8 +1786,8 @@ the rigidity above isolates the oracle. We have neither.
 
 \emph{Who did what.} As stated in the section ``Use of AI and the author's role'', the
 proofs, the lemma decompositions, the paper-proof sketches and the text were produced by
-LLM agents (OpenAI GPT-6.2, Anthropic Claude Opus and Claude Haiku, and in the earliest
-runs Google Gemini, for proof search; Claude Opus and Claude Fable for drafting, statement
+LLM agents (OpenAI GPT-6.2 for the Lean proofs found by the harness; Anthropic Claude
+Opus, and in the earliest runs Google Gemini, for sketches, decompositions and reviews; Claude Opus and Claude Fable for drafting, statement
 audits and adversarial reviews). Every audit and review named below was a run of one of
 these models, not a human referee. The author built the harness, chose the questions
 and steered the work, and did not write the proofs or the text. The harness, the logs

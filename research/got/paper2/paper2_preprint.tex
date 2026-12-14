@@ -110,10 +110,12 @@ formally verified in Lean~4.
 
 \section*{Use of AI and the author's role}
 The Lean proofs, the decomposition of the targets into lemmas, the paper-proof sketches
-and the text of this paper were produced by large-language-model agents: OpenAI GPT
-models (GPT-6.2) through the Codex CLI, Anthropic Claude models (Claude Opus, Claude
-Haiku) through Claude Code and a second agent command-line tool, and Google Gemini
-models. Every ``adversarial review'' mentioned in this paper was a run of one of
+and the text of this paper were produced by large-language-model agents. Inside the automated harness, every
+accepted Lean proof was written by OpenAI GPT-6.2 through the Codex CLI; Anthropic
+Claude Opus (through Claude Code and a second agent command-line tool) and Google Gemini
+wrote the proof sketches, the decompositions and the reviews. Outside the loop, Claude
+Opus in interactive Claude Code sessions composed the headline modules and made the
+repairs described in Section~\ref{sec:lean}. Every ``adversarial review'' mentioned in this paper was a run of one of
 these models, not a human referee.
 
 The author designed and built the harness in which the agents ran: a decomposition of
