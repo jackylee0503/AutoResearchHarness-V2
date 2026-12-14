@@ -679,15 +679,13 @@ their witnesses need not coincide.
 \begin{proposition}[At and above the boundary, $w<1$; \stL]\label{prop:E2mono}
 \leanline{\lean{Paper3.ForcedEndpointMono.forced_endpoint_mono}}
 For every $0\le\delta<1$, every $0<w<1$ and every $\varepsilon\ge b/2$ there are a row
-strategy $\pi$, a full-support measure kernel $\mu$, and a measure kernel $\nu=C_{1/2}$
-for $\pi$, such that the point prior on $\mu$ dominates $\nu$ with constant $w$, $\pi$ is
-globally $\varepsilon$-optimal under that prior, and \textup{(c)} and \textup{(d)} of
-Theorem~\ref{thm:E2} hold.
+strategy $\pi$ with full support, a full-support measure kernel $\mu$, and a measure
+kernel $\nu=C_{1/2}$ for $\pi$, such that \textup{(a)}, \textup{(c)} and \textup{(d)} of
+Theorem~\ref{thm:E2} hold and $\pi$ is globally $\varepsilon$-optimal under the point prior
+on $\mu$.
 \end{proposition}
-This is Theorem~\ref{thm:E2} with $b/2$ relaxed to any larger tolerance. The Lean
-statement does not repeat the clause of Theorem~\ref{thm:E2}(a) that the best dominance
-constant is below $1$, nor the full support of $\pi$; both hold for the witness, which is
-the one of Theorem~\ref{thm:E2}, but that is a fact about the proof.
+This is Theorem~\ref{thm:E2} with $b/2$ relaxed to any larger tolerance; every other
+conjunct is kept, including that the best dominance constant is below $1$.
 
 \subsection{Truth table}
 Table~\ref{tab:truth} combines Theorems~\ref{thm:A3}, \ref{thm:sharp}, \ref{thm:E1},
@@ -719,8 +717,8 @@ $\varepsilon=b/2$ &
 $\varepsilon>b/2$ &
   $\exists$: $\sup_kS_k=\infty$ under a correct prior and global optimality
   (Thm.~\ref{thm:sharp}). &
-  $\exists$ for every $w$: $\sup_kS_k=\infty$ under dominance with constant $w$ and
-  global $\varepsilon$-optimality (Prop.~\ref{prop:E2mono}).\\
+  $\exists$ for every $w$: $\sup_kS_k=\infty$ under dominance with constant $w$, best
+  constant below $1$, and global $\varepsilon$-optimality (Prop.~\ref{prop:E2mono}).\\
 \bottomrule
 \end{tabularx}
 \caption{Non-tie counts against $C_{1/2}$ by tolerance and dominance constant. All
@@ -736,9 +734,8 @@ $w=1$ the threshold is also $b/2$, but there the boundary falls on the bounded s
 (Theorem~\ref{thm:E1}). Second, ``$w=1$'' in the table means that dominance holds with
 constant $1$. Dominance with constant $1$ implies dominance with every smaller constant,
 so the $\exists$ entry of the bottom-left cell also serves formally in the bottom-right
-one. The entry shown there comes from a different witness, that of
-Theorem~\ref{thm:E2}, whose best dominance constant is below $1$
-(Theorem~\ref{thm:E2}(a); see the comment after Proposition~\ref{prop:E2mono}).
+one. The entry shown there is a different one: its witness has best dominance constant
+below $1$, which is a conjunct of Proposition~\ref{prop:E2mono}.
 
 All witnesses in this section are explicit external objects. Sharpness among strategies
 computable from the same reflective oracle is \stO.
@@ -1384,20 +1381,18 @@ statements on exact ranges or forced ties.
 \subsection{Sources and logs}
 The declarations are collected in a single verification file, \lean{VerifyPaper3.lean},
 that prints the axioms of each. Toolchain: Lean~4.36.0 with Mathlib~\cite{Mathlib} at
-commit \lean{fc4f59e5}. At commit \lean{57953b6} of the formalization repository the file
+commit \lean{fc4f59e5}. At commit \lean{d427735} of the formalization repository the file
 contains 57 \texttt{\#print axioms} commands, and every report is
-\lean{[propext, Classical.choice, Quot.sound]} (log \lean{checks/verify57.log}). Eleven of
+\lean{[propext, Classical.choice, Quot.sound]} (log \lean{checks/cleanreplay_d427735_verify.log}). Eleven of
 the 57 are the declarations of v0.1 and forty-six are new in v0.2.
 Table~\ref{tab:lean} names all of them.
 
-% REPLAY-PENDING (filled from the coordinator's replay report; logs checked: 6439 jobs,
-% 57 + 7 reports, no sorryAx, 174s)
-A clean-clone replay at \lean{57953b6} passed. It starts from a fresh clone of the
+A clean-clone replay at \lean{d427735} passed. It starts from a fresh clone of the
 repository and rebuilds every project module (6439 build jobs); Mathlib and the other
 external packages are reused prebuilt and are not rebuilt. The verification file then
 reports the 57 declarations with the three standard axioms only (logs
-\lean{checks/cleanreplay_57953b6_build.log}, \lean{checks/cleanreplay_57953b6_verify.log},
-\lean{checks/cleanreplay_57953b6_time.log}). Earlier states of the development passed the
+\lean{checks/cleanreplay_d427735_build.log}, \lean{checks/cleanreplay_d427735_verify.log},
+\lean{checks/cleanreplay_d427735_time.log}). Earlier states of the development passed the
 same replay (Appendix~\ref{app:artifact}).
 
 \subsection{Declarations}
@@ -1490,14 +1485,15 @@ every cited declaration with its theorem in the text. The five declarations adde
 response to that review (\lean{oracle_conditional_nonneg}, \lean{literal_headlines_nonneg},
 \lean{sampler_literal_tsamp}, \lean{equality_w_one_nonvacuity}, \lean{forced_endpoint_mono})
 are short compositions or instances of earlier ones.
-% Source: AUDIT4_LATE_DECLS.md (read from disk at 57953b6; update if the audit changes).
+% Source: AUDIT4_LATE_DECLS.md; its third caveat (forced_endpoint_mono) was resolved at d427735.
 A separate statement audit covered these five and the three declarations added just
 before them (\lean{sampler_literal_teps}, \lean{literal_headlines},
 \lean{single_component_zeta}). It found none misstated or vacuous, and recorded three
-caveats that the text states where they apply: the sampler algebra of
-Theorem~\ref{thm:T} is an abstract witness (Remark~\ref{rem:Tlimits}(4)); the instance
-for Theorem~\ref{thm:E1} is degenerate; and \lean{forced_endpoint_mono} omits two
-conjuncts of Theorem~\ref{thm:E2} (comment after Proposition~\ref{prop:E2mono}). The
+caveats. Two are stated in the text where they apply: the sampler algebra of
+Theorem~\ref{thm:T} is an abstract witness (Remark~\ref{rem:Tlimits}(4)), and the
+instance for Theorem~\ref{thm:E1} is degenerate. The third, that
+\lean{forced_endpoint_mono} omitted two conjuncts of Theorem~\ref{thm:E2}, was resolved by
+restoring them in the declaration (Proposition~\ref{prop:E2mono}). The
 non-vacuity instance for the
 oracle-level Theorem~\ref{thm:olcond} is Theorem~\ref{thm:lit} and is therefore
 conditional on KFG. Appendix~\ref{app:artifact} describes the production process and its
@@ -1678,7 +1674,7 @@ batches of runs were resumed under a revision of the tooling that differed from 
 recorded at their start; the difference was in documents, not in code. Seven
 declarations are short compositions or instances written in response to the two
 adversarial reviews: \lean{sampler_literal_teps} and \lean{literal_headlines} (commit
-\lean{4151aa5}), and the five declarations of commit \lean{57953b6} named in
+\lean{4151aa5}), and the five declarations of the final commit \lean{d427735} named in
 Section~\ref{sec:lean}. For these seven the evidence is the axiom report of the
 verification file and the clean-clone replay.
 
@@ -1691,7 +1687,7 @@ Theorem~\ref{thm:T}); the declaration \lean{sampler_literal_tsamp} now states it
 final statement audit covered the eight declarations added after the third round
 (Section~\ref{sec:lean}).
 
-\emph{Replays.} Besides the replay at \lean{57953b6} reported in Section~\ref{sec:lean},
+\emph{Replays.} Besides the replay at \lean{d427735} reported in Section~\ref{sec:lean},
 the same clean-clone replay passed at two earlier commits: \lean{e3b4a56} (6425 build
 jobs) and \lean{a459ac4} (6431 build jobs). In all three, Mathlib and the other external
 packages were reused prebuilt and only the project modules were rebuilt. The logs are in

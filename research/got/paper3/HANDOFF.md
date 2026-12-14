@@ -108,11 +108,12 @@ Abstract priors (no oracle): Thms 3.2/3.3/4.1/5.1, E1/E2/E+, F, G1/G2/G3, path c
   56 declarations, all `[propext, Classical.choice, Quot.sound]`, no sorry (2026-12-13, 1m34s). Logs: `checks/cleanreplay_{build,verify,time}.log`.
 - `4151aa5` adds `LiteralEndToEndT.sampler_literal_teps` and `LiteralEndToEndHeadlines.literal_headlines`
   (red-team compositions; the T and headline statements now hold on ONE literal instance).
-- `57953b6` (final Lean state): red-team upgrades — `OracleConditional.oracle_conditional_nonneg` and
+- `57953b6`: red-team upgrades — `OracleConditional.oracle_conditional_nonneg` and
   `LiteralEndToEnd.literal_headlines_nonneg` (headlines at 0≤δ), `LiteralEndToEnd.sampler_literal_tsamp` (ε=0 set
   equality for the literal agent, KFG), `EqualityBoundaryNV.equality_w_one_nonvacuity` (Lean NV for E1),
   `ForcedEndpointMono.forced_endpoint_mono` (Table 1 cell ε≥b/2, w<1). The 7 knife-edge declarations moved to
   `VerifyKnifeEdge.lean`. `VerifyPaper3.lean`: 57 declarations; `VerifyKnifeEdge.lean`: 7; all standard axioms.
+- `d427735` (FINAL Lean state): `forced_endpoint_mono` keeps full support of π and non-unit dominance (AUDIT4 caveat). Clean-clone replay #4: PASS at `d427735` (6439 jobs, 96 s; logs `checks/cleanreplay_d427735_*.log`).
 - Clean-clone replay #3: PASS at `57953b6` (6439 jobs, 174 s; Mathlib packages reused, project modules rebuilt). Logs:
   `checks/cleanreplay_57953b6_*.log`.
 - Clean-clone replay #2: PASS at `a459ac4` (59 decls, 6431 jobs, 96 s, all standard axioms, no sorry). Logs:

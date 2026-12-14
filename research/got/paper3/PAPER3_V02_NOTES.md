@@ -1,13 +1,13 @@
 # Paper 3 v0.2 — draft notes
 
-Updated 2026-12-14 (after REDTEAM_OPUS_V02.md and the 57953b6 declarations). §1 is the history of the first v0.2
+Updated 2026-12-14 (after REDTEAM_OPUS_V02.md and the declarations of 57953b6/d427735). §1 is the history of the first v0.2
 draft; §1b lists what changed since; §2 and §3 describe the current state.
 
 Files: `paper3_v0_2.tex`, `paper3_v0_2.pdf` (25 pages, builds with `/opt/homebrew/bin/tectonic paper3_v0_2.tex`,
 no errors, no overfull boxes, no undefined references). Baseline `forced_mixing_preprint.tex` is untouched.
-Lean state described: experiment-workspace `57953b6`, 57 `#print axioms` in `VerifyPaper3.lean`
-(`checks/verify57.log`); the 7 knife-edge declarations are in `VerifyKnifeEdge.lean` (`checks/verify_knifeedge.log`).
-Clean-clone replay at `57953b6`: PASS, 6439 jobs, 57 + 7 reports, 174 s (`checks/cleanreplay_57953b6_*.log`);
+Lean state described: experiment-workspace `d427735`, 57 `#print axioms` in `VerifyPaper3.lean`
+(`checks/cleanreplay_d427735_verify.log`); the 7 knife-edge declarations are in `VerifyKnifeEdge.lean` (`checks/verify_knifeedge.log`).
+Clean-clone replay at `d427735`: PASS, 6439 jobs, 57 + 7 reports, 96 s (`checks/cleanreplay_d427735_*.log`);
 earlier replays at `e3b4a56` and `a459ac4`.
 
 Status tags used in the paper: `[L]` Lean declaration, standard axioms; `[L|KFG]` Lean declaration with KFG as a
@@ -44,11 +44,11 @@ Theorem numbers shift by one in §5 after Thm 5.5 (new Prop 5.6); §6 and §7 nu
 | §2 | pathSum / path-measure agreement stated as a proof fact of `path_measure_corollaries` | MINOR-5 |
 | §3 | cap is `γ` (was `c`); remark after Cor 3.4 now says the literal agent gives the *conclusion* (paper one-liner) | NIT-4, MINOR-4 |
 | §4 | Rem 4.7 quotes the Lean conjunct ρ(1\|[])≠½ | NIT-8 |
-| §5 | `S_k ≥ …` for k≥1; Thm 5.2 non-vacuity is Lean (`equality_w_one_nonvacuity`, degenerate); rate constant `c₀`; new Prop 5.6 (`forced_endpoint_mono`), with the two dropped conjuncts stated; Table 1 bottom-right is [L], top-left arithmetic marked [P]; threshold paragraph rewritten | NIT-7, MINOR-2, NIT-1, new decls, red-team §2.1 |
+| §5 | `S_k ≥ …` for k≥1; Thm 5.2 non-vacuity is Lean (`equality_w_one_nonvacuity`, degenerate); rate constant `c₀`; new Prop 5.6 (`forced_endpoint_mono`; at d427735 it keeps every conjunct of Thm 5.4); Table 1 bottom-right is [L], top-left arithmetic marked [P]; threshold paragraph rewritten | NIT-7, MINOR-2, NIT-1, new decls, red-team §2.1 |
 | §6 | Thm 6.3 and Thm 6.11(II) for 0≤δ<1 (`oracle_conditional_nonneg`, `literal_headlines_nonneg`); Rem 6.13(9) deleted; "uniform positive floor" reworded; uniform-strategy claim tagged [P] with a proof sentence; output bit `i`, crossing point `θ`; "need not commute", fn. 9 quoted; Thm 6.15 has parts (i) TEPS hit for ε≥0 and (ii) both TSAMP conclusions at ε=0 (`sampler_literal_tsamp`), stated as two existentials on two interface copies; Rem 6.16(4),(6) extended (abstract S; ½ ∈ S_O); Prop 6.17(a) "with probability 1"; App. C attribution also cites WHLT §4; Fig. 1 boxes updated | MINOR-1,3,12; NIT-4,5,6,10; new decls; AUDIT4 |
 | §7 | round index `j` (was `t`); G3 parameter `J` (was `N`) | NIT-4 |
 | §8 | "forced, under the dominance hypotheses of Thms 3.2 and 4.1"; merging paragraph cites KL94, San98 as unchecked; `% TODO-PRIORWORK` markers | NIT-9, MINOR-9, MINOR-13 |
-| §9 | 57 declarations at `57953b6` (11 from v0.1, 46 new), replay sentence with Mathlib-reuse disclosure; Table 3 has the five new declarations; §9.3 is a short "What was checked, and by whom" with the AUDIT4 outcome; C1 and C9 updated | MINOR-6,7,8; new decls |
+| §9 | 57 declarations at `d427735` (11 from v0.1, 46 new), replay sentence with Mathlib-reuse disclosure; Table 3 has the five new declarations; §9.3 is a short "What was checked, and by whom" with the AUDIT4 outcome; C1 and C9 updated | MINOR-6,7,8; new decls |
 | §10 | "Release gates" bullet, contract paragraph and "Release status" subsection deleted; O6 no longer asks for an E1 instance; §10.3 states construction facts (F1)–(F3) and covers δ=0 | MINOR-8, MINOR-11 |
 | App. A (new) | Artifact and provenance: acceptance checks, deviations, audits, replay history, the seven unrelated declarations | MINOR-8 |
 | Bibliography | Sorted by author. `Hut05` split into `Hut03` (IEEE paper) and `Hut05` (book). Added `Car19`, `KL94`, `San98` with only the details given in the red-team report. KFG entries (`Kak41`, `Fan52`, `Gli52`, `AB06`) were added earlier | NIT-6, MINOR-9 |
@@ -77,7 +77,7 @@ Baseline declarations are in namespace `GrainOfTruth.Games`.
 | Prop 5.3 | TILT, E1+; a.s. p→½ | L | `equality_w_one` (i),(ii); `path_measure_corollaries` (d) |
 | Thm 5.4 | E2 (abstract witness) | L | `Paper3.ForcedEndpoint.forced_endpoint` |
 | Thm 5.5 | E+ rate Ω(k/log k) | L | `Paper3.EndpointRate.endpoint_rate` |
-| Prop 5.6 | E2 for every ε ≥ b/2 (without "best constant < 1" and full support of π) | L | `Paper3.ForcedEndpointMono.forced_endpoint_mono` |
+| Prop 5.6 | E2 for every ε ≥ b/2 (all conjuncts of Thm 5.4 kept) | L | `Paper3.ForcedEndpointMono.forced_endpoint_mono` |
 | Table 1 | truth table | L cells; top-left arithmetic P | as cited in the cells |
 | Prop 6.2 | interface consistency | L | `OracleLayer.semantic_interface_consistent` |
 | Thm 6.3 | headlines under a threshold semantics (0≤δ<1) | L | `OracleConditional.oracle_conditional_nonneg`; with 0<δ `oracle_conditional`; existential form `conditional_headlines` |
@@ -106,7 +106,7 @@ Prop 6.17, C5. Model copies not linked (MAJOR-2c) → Remark 6.9, C6. Existentia
 Resolved since the first draft: KFG is cited (Kak41, Fan52, Gli52, AB06); the clean replay exists at the final
 commit; Thm 6.15's set equality, Thm 6.3/6.11 at δ=0, the Thm 5.2 instance and the Table 1 bottom-right cell are
 Lean declarations; the late declarations have a statement audit (`AUDIT4_LATE_DECLS.md`: none misstated or vacuous;
-three caveats, all stated in the paper); the seven knife-edge declarations are out of `VerifyPaper3.lean`.
+three caveats; two stated in the paper, the third resolved in Lean at d427735); the seven knife-edge declarations are out of `VerifyPaper3.lean`.
 The red-team confirmed: the three S2ZETA absences (composition with KFG existence, headlines/T for the
 single-component prior, identification of Q with WHLT's machine); the §10.3 argument; the one-query form of the S2F
 agent; the App. C attribution.
