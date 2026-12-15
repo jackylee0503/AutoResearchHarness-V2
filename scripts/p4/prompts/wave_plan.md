@@ -9,6 +9,13 @@ Read first:
 - Frozen definitions and target types: `{{CLONE}}/Library/P4/Definitions.lean`, `Targets.lean`
 - What exists already: `{{CLONE}}/Library/P4/` (proved modules from earlier waves),
   `{{TREE}}/waves/*/REPORT.md` (earlier wave reports), `{{TREE}}/phase0/GRAPH.md`.
+- Inbox: `{{TREE}}/inbox/` (may be empty or absent). Files there were supplied from outside this
+  run by the sponsor. Read every one. Each is a proposal with the provenance stated in its header:
+  not evidence, not an audit, and it closes nothing. Check it against the contract and the frozen
+  definitions, then either schedule it (a Lean problem with an honest `Negation.lean`, or a task
+  whose brief asks for a refutation as seriously as for a proof) or record in `rationale` why
+  not. Whatever uses it must name the inbox file as its source, in `informal.md`, in the task
+  brief and in the wave report.
 - Waves in a row that closed no row so far: {{DRY_WAVES}}. If that is 2 or more, the current routes
   are not working: change the reduction, representation, construction or proof strategy for the
   stuck rows, as contract §10 requires. Do not resubmit a renamed version of a failed problem.
