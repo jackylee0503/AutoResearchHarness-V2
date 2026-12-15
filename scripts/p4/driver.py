@@ -41,6 +41,8 @@ AGENT_TOOLS = "Read,Edit,Write,Bash,WebSearch,WebFetch"
 PID_RE = re.compile(r"^P4[A-Z0-9]{1,10}$")
 ID_RE = re.compile(r"^[A-Za-z0-9_.-]+$")
 BANNED_LEAN = re.compile(r"^\s*(axiom|#eval|initialize|run_cmd|unsafe|@\[implemented_by|@\[extern)\b", re.M)
+# "separate-verdict": rows with their own verdict (the token test T); never scheduled, never counted.
+TRACKS = ("mandatory", "stretch", "separate-verdict")
 ROW_STATES = {"OPEN", "IN_PROGRESS", "DISCHARGED", "REFUTED", "BLOCKED"}
 
 
@@ -304,7 +306,7 @@ class Driver:
             rid = row.get("id")
             if not isinstance(rid, str) or not ID_RE.match(rid) or rid in rows:
                 raise RuntimeError(f"ledger row id invalid or duplicated: {rid!r}")
-            if row.get("state") not in ROW_STATES or row.get("track") not in ("mandatory", "stretch"):
+            if row.get("state") not in ROW_STATES or row.get("track") not in TRACKS:
                 raise RuntimeError(f"ledger row {rid}: bad state or track")
             rows[rid] = row
         changed = False
