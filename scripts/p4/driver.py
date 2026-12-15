@@ -103,9 +103,11 @@ class Driver:
             return
         self.check_integrity()
         self.log(f"STEP {key} start")
+        self.current_step = key
         fn()
         self.check_integrity()
         self.state["done"].append(key)
+        self.state.pop("last_crash", None)
         self.save()
         self.log(f"STEP {key} done")
 
@@ -648,6 +650,27 @@ class Driver:
                  f"    {REPO}/scripts/p4/launch.sh", ""]
         (self.tree / "RESUME.md").write_text("\n".join(lines), encoding="utf-8")
 
+    def crashed(self, exc: BaseException) -> bool:
+        """Record an uncaught error. True when the same step failed the same way before:
+        retrying will not help, so the caller stops for good instead of letting the launcher loop."""
+        sig = f"{getattr(self, 'current_step', 'startup')}: {type(exc).__name__}: {exc}"[:2000]
+        last = self.state.get("last_crash") or {}
+        count = last.get("count", 0) + 1 if last.get("sig") == sig else 1
+        self.state["last_crash"] = {"sig": sig, "count": count, "at": now()}
+        self.log(f"CRASH #{count} {sig}")
+        if count < 2:
+            self.save()
+            return False
+        self.state["status"] = f"BLOCKED: same error twice, not retrying. {sig}"
+        self.save()
+        self.log(self.state["status"])
+        try:
+            if self.ledger_path.is_file():
+                self.write_resume(self.state["status"])
+        except Exception as inner:  # noqa: BLE001 - the stop itself must not fail
+            self.log(f"could not write RESUME.md: {inner}")
+        return True
+
     # ---- main ---------------------------------------------------------------
     def main(self) -> int:
         self.check_integrity()
@@ -726,6 +749,10 @@ def main() -> int:
         if d.ledger_path.is_file():
             d.write_resume(d.state["status"])
         return 3
+    except Exception as exc:
+        if d.crashed(exc):
+            return 3
+        raise
     finally:
         pidfile.unlink(missing_ok=True)
 

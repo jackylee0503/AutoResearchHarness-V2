@@ -226,3 +226,19 @@ def test_restart_resumes_at_the_unfinished_step(tmp_path: Path) -> None:
     assert d2.main() == 0
     assert [t for _, t in d2.calls if t.startswith("phase0")] == []  # phase 0 is not redone
     assert json.loads((d2.tree / "STATE.json").read_text())["wave"] == 1
+
+
+def test_same_error_twice_stops_for_good(tmp_path):
+    import pytest
+    d = p4.Driver.__new__(p4.Driver)
+    d.tree, d.state_path, d.ledger_path = tmp_path, tmp_path / "STATE.json", tmp_path / "ledger.json"
+    d.state, d._log_lock, d.current_step = {"done": []}, __import__("threading").Lock(), "phase0.freeze"
+    assert d.crashed(RuntimeError("ledger row T.1: bad state or track")) is False
+    assert d.crashed(RuntimeError("something else")) is False  # a different error starts over
+    assert d.crashed(RuntimeError("something else")) is True
+    assert d.state["status"].startswith("BLOCKED: same error twice")
+    d.check_integrity = lambda: None
+    d.step("ok", lambda: None)  # a step that succeeds clears the record
+    assert "last_crash" not in d.state
+    with pytest.raises(KeyError):
+        d.state["last_crash"]
