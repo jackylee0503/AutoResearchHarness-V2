@@ -242,3 +242,12 @@ def test_same_error_twice_stops_for_good(tmp_path):
     assert "last_crash" not in d.state
     with pytest.raises(KeyError):
         d.state["last_crash"]
+
+
+def test_wrap_closes_scopes_the_file_left_open():
+    body = "import A\nopen B\n\n/-- doc -/\nnoncomputable section\nnamespace X\ndef a := 1\nend X\nmutual\ndef f := 1\nend\ntheorem t : True := trivial\n"
+    out = p4.wrap_in_namespace(body, "P4.W03_P4Z")
+    assert out.startswith("import A\nopen B\n\n\nnamespace P4.W03_P4Z\n")
+    assert out.rstrip().endswith("theorem t : True := trivial\n\nend\nend P4.W03_P4Z")
+    plain = p4.wrap_in_namespace("import A\ntheorem t : True := trivial\n", "W01_P4Y")
+    assert plain.rstrip().endswith("trivial\n\nend W01_P4Y")

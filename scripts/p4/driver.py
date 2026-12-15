@@ -46,6 +46,25 @@ TRACKS = ("mandatory", "stretch", "separate-verdict")
 ROW_STATES = {"OPEN", "IN_PROGRESS", "DISCHARGED", "REFUTED", "BLOCKED"}
 
 
+def wrap_in_namespace(body: str, ns: str) -> str:
+    """`body` with everything after its leading imports placed in `namespace ns`. Scopes the file
+    leaves open at its end (Lean allows an unclosed `noncomputable section`) are closed first."""
+    lines = body.splitlines()
+    i = 0
+    while i < len(lines) and (lines[i].startswith(("import", "open")) or not lines[i].strip()):
+        i += 1
+    stack: list[str] = []
+    for line in lines[i:]:
+        m = re.match(r"(?:(?:public|private|noncomputable|meta)\s+)*(section|namespace|mutual)\b\s*(\S*)", line)
+        if m:
+            stack.append("" if m.group(1) == "mutual" else m.group(2))
+        elif re.match(r"end\b", line) and stack:
+            stack.pop()
+    closing = [f"end {name}".rstrip() for name in reversed(stack)]
+    return ("\n".join(lines[:i]) + f"\n\nnamespace {ns}\n\n" + "\n".join(lines[i:]).rstrip()
+            + "\n\n" + "\n".join([*closing, f"end {ns}"]) + "\n")
+
+
 class Blocked(RuntimeError):
     """Integrity failure. The driver stops and does not restart."""
 
@@ -559,31 +578,43 @@ class Driver:
             except Exception as exc:  # one task must not sink the wave
                 self.log(f"task {tid} failed: {exc}")
 
+    def package(self, wave: int, pid: str, log_to: Path) -> str | None:
+        """Put a SOLVED root proof into Library/P4 as module W<NN>_<PID>. Returns a description when
+        this call added the module, None when it already exists or cannot be built."""
+        src = self.runs / f"p4-w{wave:02d}" / "ssd" / "results" / pid / f"{pid}.root.lean"
+        mod = f"W{wave:02d}_{pid}"
+        dst = self.clone / "Library" / "P4" / f"{mod}.lean"
+        if dst.is_file() or not src.is_file():
+            return None
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        body = re.sub(r"^theorem target\b", f"theorem {pid.lower()}_target", src.read_text(encoding="utf-8"), flags=re.M)
+        # Under `P4.` first (short names for importers). A proof that opens sibling P4 namespaces by
+        # relative name can become ambiguous there, so the fallback is a root-level namespace, which
+        # resolves names exactly as the harness saw them.
+        for ns in (f"P4.{mod}", mod):
+            dst.write_text(wrap_in_namespace(body, ns), encoding="utf-8")
+            if not self.build_modules({f"Library.P4.{mod}"}, log_to):
+                return f"Library.P4.{mod} (theorem {ns}.{pid.lower()}_target)"
+        dst.unlink()
+        self.log(f"packaging {pid} (w{wave:02d}) failed to build; result stays in {src}")
+        return None
+
     def wave_harvest(self) -> None:
         wd = self.wave_dir()
         run = self.runs / f"p4-{wd.name}"
         outcomes = (read_json(run / "final_state.json") or {}).get("outcomes", {})
         packaged = {}
-        for p in self.plan().get("problems", []):
-            pid = str(p["pid"])
-            src = run / "ssd" / "results" / pid / f"{pid}.root.lean"
-            if outcomes.get(pid) != "SOLVED" or not src.is_file():
-                continue
-            mod = f"W{self.state['wave']:02d}_{pid}"
-            dst = self.clone / "Library" / "P4" / f"{mod}.lean"
-            dst.parent.mkdir(parents=True, exist_ok=True)
-            body = re.sub(r"^theorem target\b", f"theorem {pid.lower()}_target", src.read_text(encoding="utf-8"), flags=re.M)
-            lines = body.splitlines()
-            i = 0
-            while i < len(lines) and (lines[i].startswith(("import", "open")) or not lines[i].strip()):
-                i += 1
-            dst.write_text("\n".join(lines[:i]) + f"\n\nnamespace P4.{mod}\n\n" + "\n".join(lines[i:]).rstrip()
-                           + f"\n\nend P4.{mod}\n", encoding="utf-8")
-            if self.build_modules({f"Library.P4.{mod}"}, wd / "package.log"):
-                dst.unlink()
-                self.log(f"packaging {pid} failed to build; result stays in {src}")
-            else:
-                packaged[pid] = f"Library.P4.{mod} (theorem P4.{mod}.{pid.lower()}_target)"
+        # Earlier waves first: a proof whose packaging failed then is retried with the current wrapper.
+        for wave in range(1, self.state["wave"] + 1):
+            plan = read_json(self.tree / "waves" / f"w{wave:02d}" / "plan.json") or {}
+            done = (read_json(self.runs / f"p4-w{wave:02d}" / "final_state.json") or {}).get("outcomes", {})
+            for p in plan.get("problems", []):
+                pid = str(p["pid"])
+                if done.get(pid) != "SOLVED":
+                    continue
+                name = self.package(wave, pid, wd / "package.log")
+                if name:
+                    packaged[pid] = name
         write_json(wd / "harvest_input.json", {"run": run.name, "outcomes": outcomes, "packaged": packaged,
                                                "dropped": self.plan().get("dropped", {})})
         if packaged:
