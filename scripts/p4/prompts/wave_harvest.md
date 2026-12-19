@@ -37,3 +37,10 @@ Do three things.
 3. Write `{{WAVE_DIR}}/REPORT.md`: what closed, what was refuted, what is stuck and why, which
    classification now looks most likely for each open question and on what evidence, and what the
    next wave should attack first. This report is the next planning session's memory.
+
+4. When a mandatory item requires external authority under §8, finish every local prerequisite
+   first. If only the external action remains, record BLOCKED with the exact missing action,
+   evidence paths and intended recipient role in next_attack. Never use BLOCKED for a hard proof,
+   an unresolved objection or an unfinished deliverable. When only external dependencies remain,
+   write a handoff checklist in the wave report and list all blocked IDs. Do not assign external
+   reviewers, issue a verdict or send anything yourself.
