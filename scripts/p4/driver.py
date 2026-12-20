@@ -23,6 +23,8 @@ import hashlib
 import json
 import os
 import re
+import signal
+import shlex
 import shutil
 import subprocess
 import sys
@@ -30,6 +32,8 @@ import threading
 import time
 from datetime import UTC, datetime
 from pathlib import Path
+
+from harness.pools.adapters.codex import _parse_json_or_jsonl
 
 REPO = Path(__file__).resolve().parents[2]
 PROMPTS = Path(__file__).resolve().parent / "prompts"
@@ -88,6 +92,37 @@ def write_json(path: Path, data) -> None:
     tmp = path.with_suffix(path.suffix + ".tmp")
     tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     tmp.replace(path)
+
+
+def run_agent_process(argv, cwd, prompt, timeout, codex, startup=180, idle=1200):
+    """Bound startup and JSON event silence separately from the total proof budget."""
+    proc = subprocess.Popen(argv, cwd=cwd, stdin=subprocess.PIPE if prompt is not None else subprocess.DEVNULL,
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True)
+    deadline = time.monotonic() + timeout
+    data = prompt.encode() if prompt is not None else None
+    size = 0
+    while True:
+        remaining = max(0, deadline - time.monotonic())
+        window = min(remaining, idle if size else startup) if codex else remaining
+        try:
+            out, err = proc.communicate(data, timeout=window)
+            rc = proc.returncode
+            break
+        except subprocess.TimeoutExpired as exc:
+            data = None
+            if codex and time.monotonic() < deadline and len(exc.output or b"") > size:
+                size = len(exc.output)
+                continue
+            reason = "total" if time.monotonic() >= deadline else ("idle" if size else "startup")
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            out, err = proc.communicate()
+            err += f"\n{reason} timeout after {window:g}s".encode()
+            rc = 124
+            break
+    return out.decode(errors="replace"), err.decode(errors="replace"), rc
 
 
 class Driver:
@@ -156,12 +191,37 @@ class Driver:
         self.state["frozen"][str(path)] = sha_file(path)
 
     # ---- agents -------------------------------------------------------------
-    def agent(self, kind: str, prompt: str, *, cwd: Path, tag: str, timeout: float,
-              expect: Path | None = None) -> str:
-        """One headless agent session. kind: director | worker | auditor_a | auditor_b.
-        `expect` is a file the session must leave behind; without it the call counts as failed.
-        Retries with backoff while the provider is down; the last resort is always Opus."""
-        self.tree.joinpath("agents").mkdir(exist_ok=True)
+    def agent_routes(self, kind: str, prompt: str) -> list[tuple[str, list[str], bool]]:
+        def gemini(model: str) -> tuple[str, list[str], bool]:
+            return (model, [self.a.agy_cmd, "--output-format", "json", "--model", model,
+                            "--disable-slash-commands", "--dangerously-skip-permissions", "--sandbox",
+                            "--add-dir", str(self.tree), f"--print={prompt}"], False)
+
+        if self.a.gpt_gemini:
+            gpt = (self.a.gpt_model, [
+                self.a.codex_cmd, "-a", "never", "exec", "--ephemeral", "--json",
+                "--skip-git-repo-check", "--sandbox", "workspace-write",
+                "--add-dir", str(self.tree), "--add-dir", str(self.clone),
+                "--model", self.a.gpt_model, "-",
+            ], True)
+            high, medium = gemini(self.a.gemini_model), gemini(self.a.gemini_skeptic_model)
+            if self.a.claude_after is None:
+                return [{"auditor_a": medium, "auditor_b": high}.get(kind, gpt)]
+            opus = (self.a.worker_model, [self.a.claude_cmd, "-p", "--output-format", "json",
+                    "--no-session-persistence", "--allowedTools", AGENT_TOOLS,
+                    "--add-dir", str(self.tree), "--add-dir", str(self.clone),
+                    "--model", self.a.worker_model], True)
+            def claude_variant(model: str) -> tuple[str, list[str], bool]:
+                return (model, [*opus[1][:-1], model], True)
+
+            fable = claude_variant(self.a.director_model)
+            sonnet = claude_variant("sonnet")
+            routes = {"planner": [fable, opus, gpt, high],
+                      "director": [opus, gpt, high], "worker": [gpt, opus, high],
+                      "auditor_a": [medium, sonnet, opus, gpt],
+                      "auditor_b": [high, opus, sonnet, gpt]}[kind]
+            return [r for r in routes if r[1][0] != self.a.claude_cmd or time.time() >= self.a.claude_after]
+
         claude = [self.a.claude_cmd, "-p", "--output-format", "json", "--no-session-persistence",
                   "--allowedTools", AGENT_TOOLS, "--add-dir", str(self.tree), "--add-dir", str(self.clone)]
         ladder: list[tuple[str, list[str], bool]] = []
@@ -169,42 +229,58 @@ class Driver:
             ladder.append((self.a.director_model,
                            [*claude, "--model", self.a.director_model, "--fallback-model", self.a.worker_model], True))
         if kind == "auditor_b" and self.a.gemini_model and time.time() >= self.a.gemini_after:
-            ladder.append((self.a.gemini_model,
-                           [self.a.agy_cmd, "--output-format", "json", "--model", self.a.gemini_model,
-                            "--disable-slash-commands", "--dangerously-skip-permissions", "--sandbox",
-                            "--add-dir", str(self.tree),
-                            f"--print={prompt}"], False))
+            ladder.append(gemini(self.a.gemini_model))
         ladder.append((self.a.worker_model, [*claude, "--model", self.a.worker_model], True))
+        return ladder
+
+    def agent(self, kind: str, prompt: str, *, cwd: Path, tag: str, timeout: float,
+              expect: Path | None = None) -> str:
+        """One headless agent session. kind: director | worker | auditor_a | auditor_b.
+        `expect` is a file the session must leave behind; without it the call counts as failed.
+        Retries with backoff while the configured provider is down."""
+        if (self.a.claude_after is not None and kind == "director"
+                and re.fullmatch(r"w[0-9]+_(?:plan|repair[0-9]+|audit_repair[0-9]*)", tag)):
+            kind = "planner"
+        agents = self.tree / "agents"
+        agents.mkdir(exist_ok=True)
 
         delay, deadline = 300.0, time.time() + self.a.agent_wait_max
-        attempt = 0
+        attempt = max((int(path.name.removesuffix(".raw.txt").rsplit(".", 1)[-1])
+                       for path in agents.glob(f"{tag}.[0-9]*.raw.txt")), default=0)
         while True:
-            for label, argv, via_stdin in ladder:
+            for label, argv, via_stdin in self.agent_routes(kind, prompt):
                 attempt += 1
                 t0 = time.time()
                 try:
-                    proc = subprocess.run(argv, cwd=cwd, input=prompt if via_stdin else None,
-                                          capture_output=True, text=True, timeout=timeout)
-                    out, err, rc = proc.stdout, proc.stderr, proc.returncode
-                except subprocess.TimeoutExpired as exc:
-                    out, err, rc = (exc.stdout or ""), f"timeout after {timeout}s", 124
-                    if isinstance(out, bytes):
-                        out = out.decode("utf-8", "replace")
+                    self.log(f"agent {tag} attempt {attempt} via {label} start")
+                    out, err, rc = run_agent_process(argv, cwd, prompt if via_stdin else None,
+                                                     timeout, argv[0] == self.a.codex_cmd)
+                except OSError as exc:
+                    out, err, rc = "", str(exc), 127
                 self.check_integrity()
-                try:
-                    data = json.loads(out.strip()) if out.strip() else {}
-                except json.JSONDecodeError:
-                    data = {}
-                ok = rc == 0 and isinstance(data, dict) and not data.get("is_error") and bool(data)
+                if self.a.gpt_gemini and argv[0] == self.a.codex_cmd:
+                    events = _parse_json_or_jsonl(out)
+                    completed = next((e for e in reversed(events) if e.get("type") == "turn.completed"), {})
+                    messages = [e["item"].get("text") for e in events
+                                if e.get("type") == "item.completed" and e.get("item", {}).get("type") == "agent_message"]
+                    data = {**completed, "result": messages[-1] if messages else "",
+                            "is_error": not completed or any(e.get("type") == "turn.failed" for e in events)}
+                else:
+                    try:
+                        data = json.loads(out)
+                    except json.JSONDecodeError:
+                        data = {}
+                ok = rc == 0 and isinstance(data, dict) and bool(data) and not (
+                    data.get("is_error") or data.get("error") or data.get("status") == "ERROR")
                 ok = ok and (expect is None or expect.is_file())
                 rec = {"ts": now(), "tag": tag, "kind": kind, "requested_model": label, "attempt": attempt,
                        "ok": ok, "returncode": rc, "duration_s": round(time.time() - t0, 1),
                        # Raw provider usage, never estimated. Absent means unknown, not zero.
                        "usage": data.get("usage") if isinstance(data, dict) else None,
-                       "model_usage": data.get("modelUsage") if isinstance(data, dict) else None}
-                with (self.tree / "agents" / "calls.jsonl").open("a", encoding="utf-8") as f:
+                       "model_usage": (data.get("modelUsage") or data.get("stats")) if isinstance(data, dict) else None}
+                (agents / f"{tag}.{attempt}.raw.txt").write_text(f"{out}\n[stderr]\n{err}", encoding="utf-8")
+                with (agents / "calls.jsonl").open("a", encoding="utf-8") as f:
                     f.write(json.dumps(rec, ensure_ascii=False) + "\n")
-                (self.tree / "agents" / f"{tag}.{attempt}.raw.txt").write_text(f"{out}\n[stderr]\n{err}", encoding="utf-8")
                 if ok:
                     text = data.get("result") or data.get("response") or ""
                     return text if isinstance(text, str) else json.dumps(text)
@@ -522,7 +598,7 @@ class Driver:
             return
         run = self.runs / f"p4-{wd.name}"
         log = wd / "run.log"
-        harness = str(REPO / ".venv" / "bin" / "harness")
+        harness = self.a.harness_bin
         if not (run / "run_config.json").is_file():
             for p in probs:
                 dst = run / "problems" / str(p["pid"])
@@ -538,8 +614,12 @@ class Driver:
                 lock = [self.a.gate_cmd, "lock", "--run-dir", str(run), "--pid", str(p["pid"]), "--replace"]
                 if self.sh(lock, cwd=Path(self.a.gate_repo), log_to=log).returncode != 0:
                     raise RuntimeError(f"gate lock failed for {p['pid']}; see {log}")
-        argv = [str(REPO / "scripts" / "run_unattended.sh"), "--run-dir", str(run), "--lean-proj", str(self.clone),
-                "--pools", self.a.pools, "--gate-cmd", self.a.gate_cmd, "--gate-repo", self.a.gate_repo,
+        pools = self.a.pools
+        if self.a.claude_after is not None and time.time() < self.a.claude_after:
+            pools = str(REPO / "configs" / "pools.p4.before-claude.json")
+        argv = ["env", f"HARNESS_BIN={harness}", str(REPO / "scripts" / "run_unattended.sh"),
+                "--run-dir", str(run), "--lean-proj", str(self.clone),
+                "--pools", pools, "--gate-cmd", self.a.gate_cmd, "--gate-repo", self.a.gate_repo,
                 "--max-cycles", str(self.a.max_cycles), "--pool-wait-max", str(self.a.pool_wait_max)]
         if self.a.allow_dirty:
             argv.append("--allow-dirty")
@@ -642,18 +722,27 @@ class Driver:
         agents = self.tree / "agents" / "calls.jsonl"
         if agents.is_file():
             for line in agents.read_text(encoding="utf-8").splitlines():
-                u = json.loads(line).get("usage")
-                if not isinstance(u, dict):
+                call = json.loads(line)
+                u = call.get("usage")
+                if not isinstance(u, dict) or all(u.get(k) is None for k in ("input_tokens", "output_tokens")):
                     unknown += 1
                     continue
-                total += sum(u.get(k) or 0 for k in ("input_tokens", "cache_creation_input_tokens", "output_tokens"))
+                cached = u.get("cached_input_tokens") or 0
+                cache_write = u.get("cache_creation_input_tokens") or u.get("cache_write_input_tokens") or 0
+                total += max(0, (u.get("input_tokens") or 0) - cached) + cache_write + (u.get("output_tokens") or 0)
         return total, unknown
 
     def stop_reason(self) -> str | None:
+        if not self.open_mandatory():
+            blocked = [r["id"] for r in read_json(self.ledger_path)["rows"]
+                       if r["track"] == "mandatory" and r["state"] == "BLOCKED"]
+            if blocked:
+                return "WAITING_FOR_REVIEW: blocked mandatory rows: " + ", ".join(blocked)
+            return "CANDIDATE_READY: no open mandatory row (external adjudication still required)"
+        if self.a.until_review:
+            return None
         elapsed_h = (datetime.now(UTC) - datetime.fromisoformat(self.state["started_at"])).total_seconds() / 3600
         spent, _ = self.tokens_spent()
-        if not self.open_mandatory():
-            return "CANDIDATE_READY: no open mandatory row (external adjudication still required)"
         if self.state["wave"] >= self.a.max_waves:
             return f"CHECKPOINT: wave limit {self.a.max_waves}"
         if elapsed_h >= self.a.max_wall_hours:
@@ -668,6 +757,15 @@ class Driver:
         rows = read_json(self.ledger_path, {"rows": []})["rows"]
         spent, unknown = self.tokens_spent()
         open_rows = [r for r in rows if r.get("state") in ("OPEN", "IN_PROGRESS", "BLOCKED")]
+        launch = [str(REPO / "scripts" / "p4" / "launch.sh")]
+        if self.a.claude_after is not None:
+            launch.extend(["--claude-after", str(self.a.claude_after), "--director-model", self.a.director_model])
+        if self.a.until_review:
+            launch.append("--until-review")
+        if self.a.gpt_gemini:
+            launch.extend(["--gpt-gemini", "--harness-bin", self.a.harness_bin, "--pools", self.a.pools,
+                           "--gpt-model", self.a.gpt_model, "--gemini-skeptic-model", self.a.gemini_skeptic_model,
+                           "--gemini-model", self.a.gemini_model])
         lines = [f"# P4 RESUME ({now()})", "", f"Status: {reason}", "",
                  f"- Contract SHA-256: `{self.a.contract_sha}`",
                  f"- Waves finished: {self.state['wave']}; dry waves in a row: {self.state['dry_waves']}",
@@ -678,7 +776,7 @@ class Driver:
                  "## Open rows", *[f"- `{r['id']}` [{r['track']}/{r['state']}] next: {r.get('next_attack', '-')}"
                                    for r in open_rows], "",
                  "## Resume", "Raise the limit that stopped the run if needed, then:", "",
-                 f"    {REPO}/scripts/p4/launch.sh", ""]
+                 f"    {shlex.join(launch)}", ""]
         (self.tree / "RESUME.md").write_text("\n".join(lines), encoding="utf-8")
 
     def crashed(self, exc: BaseException) -> bool:
@@ -705,6 +803,13 @@ class Driver:
     # ---- main ---------------------------------------------------------------
     def main(self) -> int:
         self.check_integrity()
+        if self.a.claude_after is not None:
+            self.log(f"Three-provider fallback, planner={self.a.director_model}, Claude enabled from {datetime.fromtimestamp(self.a.claude_after, UTC)}, pools={self.a.pools}")
+        elif self.a.gpt_gemini:
+            self.log(f"Routing director/worker={self.a.gpt_model}, auditor_a={self.a.gemini_skeptic_model}, "
+                     f"auditor_b={self.a.gemini_model}, pools={self.a.pools}, harness={self.a.harness_bin}")
+        if self.a.until_review:
+            self.log("Until review: outer wave, time, token and dry-wave limits disabled")
         self.phase0()
         while True:
             if self.state["wave"] == 0 or f"w{self.state['wave']:02d}.harvest" in self.state["done"]:
@@ -715,6 +820,7 @@ class Driver:
                     self.write_resume(reason)
                     self.log(reason)
                     return 0
+                self.state["status"] = "RUNNING"
                 self.state["wave"] += 1
                 self.save()
             w = f"w{self.state['wave']:02d}"
@@ -733,12 +839,18 @@ def parse(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--lean-clone", default=str(HOME / "dev" / "lean_clones" / "p4" / "lean_proj"))
     p.add_argument("--lean-main", default=str(ws / "lean_proj"))
     p.add_argument("--runs-dir", default=str(ws / "runs"))
-    p.add_argument("--pools", default=str(ws / "configs" / "pools.p4.json"))
+    p.add_argument("--pools")
     p.add_argument("--stop-conditions", default=str(REPO / "configs" / "stop_conditions.p4.json"))
     p.add_argument("--gate-cmd", default=str(HOME / "dev" / "harness-gate" / ".venv" / "bin" / "gate"))
     p.add_argument("--gate-repo", default=str(HOME / "dev" / "harness-gate"))
+    p.add_argument("--harness-bin", default=str(REPO / ".venv" / "bin" / "harness"))
     p.add_argument("--claude-cmd", default=str(HOME / ".local" / "bin" / "claude"))
     p.add_argument("--agy-cmd", default=str(HOME / ".local" / "bin" / "agy"))
+    p.add_argument("--codex-cmd", default="codex")
+    p.add_argument("--gpt-gemini", action="store_true", help="use GPT for writing and Gemini for auditing")
+    p.add_argument("--claude-after", type=float, help="enable automatic fallback, add Claude at Unix time")
+    p.add_argument("--gpt-model", default="gpt-6.2-sol")
+    p.add_argument("--gemini-skeptic-model", default="gemini-4-neon-medium")
     p.add_argument("--director-model", default="claude-fable-5-2")
     p.add_argument("--worker-model", default="opus")
     p.add_argument("--gemini-model", default="", help="second auditor; empty = Claude only")
@@ -751,12 +863,24 @@ def parse(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--max-problems", type=int, default=6)
     p.add_argument("--max-tasks", type=int, default=3)
     p.add_argument("--stretch-share", type=float, default=0.25)
+    p.add_argument("--until-review", action="store_true",
+                   help="Ignore outer wave, time, token and dry-wave limits while mandatory work remains")
     p.add_argument("--max-waves", type=int, default=12)
     p.add_argument("--max-wall-hours", type=float, default=120.0)
     p.add_argument("--max-tokens", type=int, default=600_000_000)
     p.add_argument("--max-dry-waves", type=int, default=4)
     p.add_argument("--allow-dirty", action="store_true")
-    return p.parse_args(argv)
+    args = p.parse_args(argv)
+    if args.claude_after is not None:
+        args.gpt_gemini = True
+        if args.pools is None:
+            args.pools = str(REPO / "configs" / "pools.p4.multi.json")
+    if args.gpt_gemini and not args.gemini_model:
+        args.gemini_model = "gemini-4-neon-high"
+    if args.pools is None:
+        args.pools = str(REPO / "configs" / "pools.p4.gpt-gemini.json" if args.gpt_gemini
+                         else ws / "configs" / "pools.p4.json")
+    return args
 
 
 def main() -> int:

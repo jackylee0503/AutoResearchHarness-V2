@@ -1,0 +1,102 @@
+{
+  "pools": {
+    "codex": {
+      "adapter": "codex",
+      "model": "gpt-6.2-sol",
+      "command": [
+        "codex"
+      ]
+    },
+    "gemini": {
+      "adapter": "gemini",
+      "model": "gemini-4-neon-high",
+      "command": [
+        "agy"
+      ]
+    },
+    "gemini_skeptic": {
+      "adapter": "gemini",
+      "model": "gemini-4-neon-medium",
+      "command": [
+        "agy"
+      ]
+    },
+    "opus": {
+      "adapter": "claude",
+      "model": "opus",
+      "personal": true,
+      "command": [
+        "claude"
+      ]
+    },
+    "sonnet": {
+      "adapter": "claude",
+      "model": "sonnet",
+      "personal": true,
+      "command": [
+        "claude"
+      ]
+    }
+  },
+  "roles": {
+    "scheduler": [
+      "gemini",
+      "sonnet",
+      "gemini_skeptic",
+      "opus",
+      "codex"
+    ],
+    "paper.sketchA": [
+      "opus",
+      "gemini",
+      "sonnet",
+      "codex",
+      "gemini_skeptic"
+    ],
+    "paper.sketchB": [
+      "gemini",
+      "sonnet",
+      "opus",
+      "codex",
+      "gemini_skeptic"
+    ],
+    "paper.attackA": [
+      "opus",
+      "gemini",
+      "sonnet",
+      "codex",
+      "gemini_skeptic"
+    ],
+    "paper.attackB": [
+      "gemini",
+      "sonnet",
+      "opus",
+      "codex",
+      "gemini_skeptic"
+    ],
+    "redteam": [
+      "gemini_skeptic",
+      "sonnet",
+      "opus",
+      "codex",
+      "gemini"
+    ],
+    "lean": [
+      "opus",
+      "gemini",
+      "sonnet",
+      "codex",
+      "gemini_skeptic"
+    ]
+  },
+  "cross_validation": {
+    "paper_sketch_distinct_pools": true,
+    "paper_redteam_exclude_sketch_pools": true,
+    "lean_exclude_scheduler_pool": true
+  },
+  "quota": {
+    "stop_below_fraction": 0.05,
+    "personal_account_stop_below_fraction": 0.0,
+    "hard_failure_threshold": 3
+  }
+}

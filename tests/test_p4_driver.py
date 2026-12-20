@@ -251,3 +251,70 @@ def test_wrap_closes_scopes_the_file_left_open():
     assert out.rstrip().endswith("theorem t : True := trivial\n\nend\nend P4.W03_P4Z")
     plain = p4.wrap_in_namespace("import A\ntheorem t : True := trivial\n", "W01_P4Y")
     assert plain.rstrip().endswith("trivial\n\nend W01_P4Y")
+
+
+def test_until_review_preserves_external_blocks_and_resume(tmp_path):
+    d = make(tmp_path, {}, max_wall_hours=1, max_tokens=1, max_dry_waves=1)
+    d.a.until_review = True
+    d.state.update(wave=13, dry_waves=5, started_at="2025-01-01T00:00:00+00:00")
+    d.tokens_spent = lambda: (700_000_000, 0)
+    external = row("V.5.1", "V", state="BLOCKED")
+    p4.write_json(d.ledger_path, {"rows": [row("C.6", "C"), external]})
+    assert d.stop_reason() is None
+    d.write_resume("RUNNING")
+    assert "--until-review" in (d.tree / "RESUME.md").read_text()
+    p4.write_json(d.ledger_path, {"rows": [external]})
+    assert d.stop_reason() == "WAITING_FOR_REVIEW: blocked mandatory rows: V.5.1"
+    p4.write_json(d.ledger_path, {"rows": [row("C.6", "C", state="DISCHARGED")]})
+    assert d.stop_reason().startswith("CANDIDATE_READY")
+
+
+def test_silent_gpt_and_active_gpt(tmp_path):
+    out, err, rc = p4.run_agent_process([sys.executable, "-c", "import time; time.sleep(8)"],
+                                        tmp_path, None, 4, True, startup=0.1)
+    assert rc == 124 and "startup timeout" in err
+    out, err, rc = p4.run_agent_process([sys.executable, "-c",
+        "import time; print(input(), flush=True); time.sleep(.6); print('ok')"],
+        tmp_path, "hello", 4, True, startup=.4, idle=2)
+    assert rc == 0 and out == "hello\nok\n"
+
+
+def test_multi_routes_and_failover(tmp_path, monkeypatch):
+    d = make(tmp_path, {}, claude_after=9999999999)
+    assert [route[0] for route in d.agent_routes("director", "")] == [d.a.gpt_model, d.a.gemini_model]
+    d.a.claude_after = 0
+    assert [route[0] for route in d.agent_routes("director", "")] == [
+        d.a.worker_model, d.a.gpt_model, d.a.gemini_model]
+    responses = iter([("", "quota", 1), ("", "timeout", 124), ('{"result":"done"}', "", 0)])
+    monkeypatch.setattr(p4, "run_agent_process", lambda *args: next(responses))
+    monkeypatch.setattr(d, "check_integrity", lambda: None)
+    assert p4.Driver.agent(d, "director", "prompt", cwd=tmp_path, tag="test", timeout=1) == "done"
+
+
+def test_inner_router_single_provider_outage():
+    from harness.pools.router import load_router, RoleKind
+    for unavailable in ("claude", "gemini", "codex"):
+        router = load_router(p4.REPO / "configs/pools.p4.multi.json")
+        for key in {"claude": ["opus", "sonnet"], "gemini": ["gemini", "gemini_skeptic"],
+                    "codex": ["codex"]}[unavailable]:
+            router.report_rate_limited(key)
+        used = [router.adapter_for(role)[0] for role in (
+            RoleKind.PAPER_SKETCH_A, RoleKind.PAPER_SKETCH_B, RoleKind.REDTEAM)]
+        assert len(set(used)) == 3
+
+
+def test_fable_plans_and_claude_takes_gemini_failures(tmp_path, monkeypatch):
+    d = make(tmp_path, {}, claude_after=0)
+    recorded = []
+    def respond(argv, *args):
+        recorded.append(argv[argv.index("--model") + 1])
+        if argv[0] == d.a.agy_cmd:
+            return "", "quota", 1
+        return '{"result":"ok"}', "", 0
+    monkeypatch.setattr(p4, "run_agent_process", respond)
+    monkeypatch.setattr(d, "check_integrity", lambda: None)
+    for kind, tag in [("director", "w13_plan"), ("director", "w13_audit_repair"),
+                      ("director", "w13_harvest"), ("auditor_a", "a"), ("auditor_b", "b")]:
+        assert p4.Driver.agent(d, kind, "test", cwd=tmp_path, tag=tag, timeout=1) == "ok"
+    assert recorded == ["claude-fable-5-2", "claude-fable-5-2", "opus",
+                        d.a.gemini_skeptic_model, "sonnet", d.a.gemini_model, "opus"]
