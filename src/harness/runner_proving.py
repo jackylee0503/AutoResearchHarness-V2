@@ -6,14 +6,18 @@ its children's proofs and its skeleton. Both are judged by the gate, nothing els
 
 from __future__ import annotations
 
+import json
+import re
 from dataclasses import replace
 from typing import Any
 
 from harness.core.hashing import sha256_bytes
 from harness.core.schemas import (
+    CacheEntry,
     EventKind,
     FailureKind,
     NodeStatus,
+    PaperVerdict,
     RegisterPacket,
     RootKind,
     ViolationKind,
@@ -34,6 +38,32 @@ from harness.roles import AgentCallError, run_prover
 from harness.runner_base import RunnerBase
 
 
+SPLIT_REQUEST_RE = re.compile(r"^\s*SPLIT_REQUEST:\s*(.+?)\s*$", re.MULTILINE)
+EMPTY_ATTEMPT_ERROR = (
+    "Attempt.lean is empty: no proof was written, so the gate was not run. Write a complete proof "
+    "of the target, or leave the file empty and end your reply with a SPLIT_REQUEST line."
+)
+
+
+def parse_split_request(raw: str | None) -> list[str] | None:
+    """Pieces named on the prover's last `SPLIT_REQUEST:` line, or None if there is none.
+
+    The line should carry a JSON list of sub-goals; any other text counts as one piece.
+    """
+    if not isinstance(raw, str):
+        return None
+    found = SPLIT_REQUEST_RE.findall(raw)
+    if not found:
+        return None
+    text = found[-1]
+    try:
+        loaded = json.loads(text)
+    except json.JSONDecodeError:
+        loaded = [text]
+    pieces = [str(p).strip() for p in (loaded if isinstance(loaded, list) else [loaded]) if str(p).strip()]
+    return pieces or None
+
+
 class ProvingSteps(RunnerBase):
     def _sprint(self, cycle: int, pid: str, nid: str, state: SSDState) -> SSDState:
         bp = state.blueprints[pid]
@@ -46,8 +76,9 @@ class ProvingSteps(RunnerBase):
         register = build_register_packet(node=replace(node, lean_stmt=stmt), cache=cache,
                                          last_errors=self._last_gate_errors(nid), write_path=write_path)
         before = snapshot(self.cfg.lean_proj)
+        raw: str | None = None
         try:
-            run_prover(self.caller.bind(cycle=cycle, pid=pid, node=nid), register)
+            raw = run_prover(self.caller.bind(cycle=cycle, pid=pid, node=nid), register)
         except (AgentCallError, NoPoolAvailable):
             pass  # the file may still hold a usable attempt; scope check and gate decide
         call_id = self.caller.last_call_id
@@ -59,6 +90,11 @@ class ProvingSteps(RunnerBase):
             _, state = self.events.append(cycle=cycle, pid=pid, node=nid, event=EventKind.GATE, detail={
                 "result": GateResult.VIOLATION.value, "source": "workspace",
                 "errors": [f"write outside allowed file: {p}" for p in offending]})
+        elif self._attempt_is_empty(write_path):
+            pieces = parse_split_request(raw)
+            if pieces is not None:
+                return self._prover_split_request(cycle, pid, nid, cache, pieces, state)
+            state = self._empty_attempt(cycle, pid, nid, state)
         else:
             state = self._gate(cycle, pid, nid, write_path, stmt, state, before=before, call_id=call_id)
 
@@ -96,6 +132,8 @@ class ProvingSteps(RunnerBase):
             _, state = self.events.append(cycle=cycle, pid=pid, node=nid, event=EventKind.GATE, detail={
                 "result": GateResult.VIOLATION.value, "source": "workspace",
                 "errors": [f"write outside allowed file: {p}" for p in offending]})
+        elif self._attempt_is_empty(write_path):
+            state = self._empty_attempt(cycle, pid, nid, state)
         else:
             state = self._gate(cycle, pid, nid, write_path, stmt, state, before=before, call_id=call_id)
 
@@ -105,6 +143,33 @@ class ProvingSteps(RunnerBase):
         errs = self._last_gate_errors(nid)
         reason = "; ".join(errs) if errs else "fast-track Lean attempt failed"
         return self._fail(cycle, pid, nid, FailureKind.GATE_FAIL, reason, "", state)
+
+    def _attempt_is_empty(self, write_path: str) -> bool:
+        path = self.cfg.lean_proj / write_path
+        return not path.is_file() or not path.read_text(encoding="utf-8", errors="replace").strip()
+
+    def _empty_attempt(self, cycle: int, pid: str, nid: str, state: SSDState) -> SSDState:
+        """Count an empty Attempt.lean as a failed attempt with a plain message, without the gate.
+
+        Gating an empty file "builds successfully" and fails with no message, and that build log
+        then reaches the next prover as if it were feedback on a proof.
+        """
+        _, state = self.events.append(cycle=cycle, pid=pid, node=nid, event=EventKind.GATE, detail={
+            "result": GateResult.FAIL.value, "source": "workspace", "errors": [EMPTY_ATTEMPT_ERROR]})
+        return state
+
+    def _prover_split_request(self, cycle: int, pid: str, nid: str, cache: CacheEntry,
+                              pieces: list[str], state: SSDState) -> SSDState:
+        """The prover left the file empty and asked for a split: reopen the node with a GAP
+        verdict naming its pieces, so the scheduler splits it instead of re-sprinting it."""
+        node = state.blueprints[pid].nodes[nid]
+        self.cache.put(pid, CacheEntry(node=nid, lean_stmt_sha=node.lean_stmt_sha, verdict=PaperVerdict.GAP,
+                                       outline=list(cache.outline), gaps=pieces, refs=list(cache.refs),
+                                       session=f"cycle{cycle}-prover"))
+        _, state = self.events.append(cycle=cycle, pid=pid, node=nid, event=EventKind.PAPER_VERDICT, detail={
+            "verdict": PaperVerdict.GAP.value, "source": "prover",
+            "reason": f"prover requested a split into {len(pieces)} pieces"})
+        return state
 
     def _gate(self, cycle: int, pid: str, nid: str, write_path: str, stmt: str, state: SSDState, *,
               before: Snapshot | None, call_id: str | None) -> SSDState:

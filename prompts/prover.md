@@ -9,3 +9,8 @@ Rules:
 - Do NOT modify any other file in the repository.
 - `write_path` must start with the exact preamble shown at the top of `lean_stmt` (imports, opens, definitions), unchanged.
 - Keep the target declaration's name and statement exactly as given. Put any helper lemmas inside `namespace Aux_<target name>` ... `end Aux_<target name>` so they cannot clash with other nodes' helpers.
+- Attempt the proof. If the target is too large for one attempt, do not write a partial file: leave
+  `Attempt.lean` empty and end your reply with one line
+  `SPLIT_REQUEST: ["<sub-goal 1>", "<sub-goal 2>", ...]`
+  (a JSON list of 2–6 independent intermediate statements, each precise enough to become its own
+  Lean lemma). The node is then split along those pieces instead of being retried as a whole.

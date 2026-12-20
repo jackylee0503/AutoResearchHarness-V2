@@ -364,3 +364,48 @@ def test_lean_proj_run_lock_refuses_a_second_run(tmp_path: Path) -> None:
         pass
     with lean_proj_run_lock(tmp_path, holder="run_id=b"):
         pass  # released after the first run exits
+
+
+def test_empty_attempt_skips_gate_and_says_so(tmp_path: Path) -> None:
+    script = base_script()
+    script["lean"] = [{"stdout": "I did not write anything"}, {"writes": {ATTEMPT: GOOD_PROOF}}]
+    runner = make_runner(tmp_path, script)
+    assert runner.run() == {"P1": ProblemOutcome.SOLVED}
+
+    run_dir = runner.cfg.run_dir
+    records, _ = EventStore(run_dir).replay(verify_disk_ssd=True)
+    gates = [r.detail for r in records if r.event.value == "gate"]
+    assert gates[0]["result"] == "FAIL" and gates[0]["source"] == "workspace"
+    assert "Attempt.lean is empty" in gates[0]["errors"][0]
+    second_lean = ArchiveStore(run_dir).read_call_logs()[-1]
+    assert "Attempt.lean is empty" in (run_dir / second_lean.instruction.prompt_path).read_text()
+
+
+def test_prover_split_request_reopens_node_for_the_scheduler(tmp_path: Path) -> None:
+    script = split_script()
+    script["redteam"] = [passed for passed in script["redteam"][1:]]
+    script["redteam"].insert(0, {"stdout": {"verdict": "PASS", "outline": ["chain the hops"], "gaps": [],
+                                           "refs": []}})
+    script["lean"].insert(0, {"stdout": 'Too large for one attempt.\nSPLIT_REQUEST: ["first hop", "second hop"]'})
+    runner = make_runner(tmp_path, script,
+                         problems={"P1/Target.lean": SPLIT_TARGET, "P1/informal.md": "p→q→r chains"})
+    assert runner.run() == {"P1": ProblemOutcome.SOLVED}
+
+    run_dir = runner.cfg.run_dir
+    records, state = EventStore(run_dir).replay(verify_disk_ssd=True)
+    events = [(r.cycle, r.node, r.event.value, r.detail.get("result") or r.detail.get("verdict"),
+               r.detail.get("source")) for r in records]
+    assert (1, "P1.root", "paper_verdict", "GAP", "prover") in events
+    assert not any(e[1] == "P1.root" and e[2] == "gate" and e[0] == 1 for e in events)  # no gate on the empty file
+    assert (2, "P1.root", "split_check", "PASS", None) in events
+    assert state.blueprints["P1"].nodes["P1.root"].attempts == 1  # only the assembled proof was gated
+
+
+def test_parse_split_request_variants() -> None:
+    from harness.runner_proving import parse_split_request
+
+    assert parse_split_request('x\nSPLIT_REQUEST: ["a", " b "]\n') == ["a", "b"]
+    assert parse_split_request("SPLIT_REQUEST: split along the outline") == ["split along the outline"]
+    assert parse_split_request("no request here") is None
+    assert parse_split_request(None) is None
+    assert parse_split_request("SPLIT_REQUEST: []") is None
