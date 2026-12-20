@@ -11,6 +11,7 @@ Token mapping follows context/phase0_findings.md §2:
 from __future__ import annotations
 
 import json
+import os
 import re
 from pathlib import Path
 from typing import Any
@@ -131,6 +132,16 @@ def parse_result(proc: ProcessResult, *, default_model: str = "") -> AdapterResu
     )
 
 
+def worker_env() -> dict[str, str]:
+    """Environment for a `claude -p` worker: no auto-memory.
+
+    With auto-memory on, a worker writes notes under ~/.claude/projects/<cwd>/memory that every
+    later call in the same folder reads, so one call's verdict ("this node is too big, just ask
+    for a split") silently becomes the next call's instruction.
+    """
+    return {**os.environ, "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"}
+
+
 class ClaudeAdapter:
     def __init__(
         self,
@@ -164,5 +175,6 @@ class ClaudeAdapter:
             cwd=cwd,
             stdin_text=prompt,
             timeout_s=timeout_s,
+            env=worker_env(),
         )
         return parse_result(proc, default_model=self.model)

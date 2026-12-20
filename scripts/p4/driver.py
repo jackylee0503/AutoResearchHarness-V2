@@ -96,8 +96,9 @@ def write_json(path: Path, data) -> None:
 
 def run_agent_process(argv, cwd, prompt, timeout, codex, startup=180, idle=1200):
     """Bound startup and JSON event silence separately from the total proof budget."""
+    env = {**os.environ, "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"}  # workers must not leave notes for later calls
     proc = subprocess.Popen(argv, cwd=cwd, stdin=subprocess.PIPE if prompt is not None else subprocess.DEVNULL,
-                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True)
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True, env=env)
     deadline = time.monotonic() + timeout
     data = prompt.encode() if prompt is not None else None
     size = 0

@@ -267,3 +267,21 @@ def test_claude_model_is_the_one_that_wrote_the_output_not_the_first_listed() ->
     data["modelUsage"]["claude-opus-5-5"]["outputTokens"] = 4
     assert parse_result(ProcessResult(0, json.dumps(data), ""), default_model="opus").model == "claude-opus-5-5"
     assert parse_result(ProcessResult(0, json.dumps(data), ""), default_model="haiku").model == "claude-haiku-5-5"
+
+
+def test_claude_worker_env_disables_auto_memory(monkeypatch, tmp_path) -> None:
+    from harness.pools.adapters import claude as mod
+
+    seen = {}
+
+    def fake_run_process(argv, *, cwd, stdin_text, timeout_s, env=None):
+        seen["env"] = env
+        raise RuntimeError("stop")
+
+    monkeypatch.setattr(mod, "run_process", fake_run_process)
+    try:
+        mod.ClaudeAdapter("c", model="opus").run("x", role="lean", cwd=tmp_path, timeout_s=1)
+    except RuntimeError:
+        pass
+    assert seen["env"]["CLAUDE_CODE_DISABLE_AUTO_MEMORY"] == "1"
+    assert "PATH" in seen["env"]

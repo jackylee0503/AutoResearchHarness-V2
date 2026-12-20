@@ -82,10 +82,10 @@
       "gemini"
     ],
     "lean": [
+      "codex",
       "opus",
       "gemini",
       "sonnet",
-      "codex",
       "gemini_skeptic"
     ]
   },
