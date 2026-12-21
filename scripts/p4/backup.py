@@ -15,6 +15,7 @@ Every failure is logged and the pass ends; nothing here raises into a caller.
 from __future__ import annotations
 
 import argparse
+import os
 import shutil
 import subprocess
 import sys
@@ -35,9 +36,37 @@ def git(repo: Path, *args: str, check: bool = True, timeout: float = 300) -> sub
     return res
 
 
+SHELLS = {"sh", "bash", "zsh", "dash", "fish"}
+
+
+def is_harness_command(command: str) -> bool:
+    """True for a harness run/init process or a run_unattended.sh launcher.
+
+    A shell started with -c is never one, even when its script text names the
+    harness: matching the whole command line with pgrep -f once mistook such
+    a shell (a watcher waiting for the run to end) for the run itself, and
+    every backup pass was skipped while it lived.
+    """
+    argv = command.split()
+    if not argv:
+        return False
+    if os.path.basename(argv[0]) in SHELLS and len(argv) > 1 and argv[1] == "-c":
+        return False
+    for i, tok in enumerate(argv):
+        if tok.endswith("run_unattended.sh"):
+            return True
+        if os.path.basename(tok) == "harness" and argv[i + 1:i + 3] in (["run", "--run-dir"], ["init", "--run-dir"]):
+            return True
+    return False
+
+
 def harness_running() -> bool:
-    res = subprocess.run(["pgrep", "-f", "harness run --run-dir"], capture_output=True, text=True)
-    return res.returncode == 0
+    out = subprocess.run(["ps", "-axo", "pid=,command="], capture_output=True, text=True, check=True).stdout
+    for line in out.splitlines():
+        pid, _, command = line.strip().partition(" ")
+        if pid != str(os.getpid()) and is_harness_command(command):
+            return True
+    return False
 
 
 def is_ancestor(repo: Path, a: str, b: str) -> bool:
